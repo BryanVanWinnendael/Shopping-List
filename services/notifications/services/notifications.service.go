@@ -145,7 +145,8 @@ func (ns *NotificationsService) PushUserNotificationByType(notifType models.Noti
 
 	notificationBody := GetNotificationBody(notifType, user)
 	for _, n := range *subscriptions {
-		if n.Type == notifType && (notifType != "timed" || n.User == user) {
+		// timed: only the user themselves; added/removed: everyone except the user who triggered it
+		if n.Type == notifType && (n.User == user) == (notifType == models.NotificationTimed) {
 			if err := ns.expo.PushNotificationToUser(
 				n.Token,
 				"Shopping List",
