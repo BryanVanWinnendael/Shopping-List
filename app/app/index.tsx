@@ -8,12 +8,10 @@ import Animated, {
     withTiming,
 } from "react-native-reanimated"
 import List from "@/components/products-list/list"
-import BottomSheet from "@/components/products-list/products-search/bottomSheet"
 import { Modal } from "@/components/inputs/update/modal"
 import ProductInput from "@/components/inputs/productInput"
 import { useUpdateProduct } from "@/hooks/products-list/useUpdateProduct"
 import { useUpdateProductModal } from "@/hooks/products-list/useUpdateProductModal"
-import { useProductsSearchList } from "@/hooks/products-search/useProductsSearchList"
 import useThemes from "@/hooks/themes/useThemes"
 
 const SCROLL_THRESHOLD = 3
@@ -29,7 +27,6 @@ export default function Index() {
     const { vars } = useThemes()
     const { actions: editItemActions, states: editItemStates } = useUpdateProduct()
     const { actions: editModalActions, states: editModalStates } = useUpdateProductModal()
-    const { actions: productsSearchActions, states: productsSearchStates } = useProductsSearchList()
 
     const inputScale = useSharedValue(FULL_SCALE)
     const isShrunk = useSharedValue(false)
@@ -85,9 +82,6 @@ export default function Index() {
                 <List
                     setProduct={editItemActions.setProduct}
                     openEditModal={editModalActions.open}
-                    openSearchProductsBottomSheet={productsSearchActions.open}
-                    setQuery={productsSearchActions.setQuery}
-                    searchProduct={productsSearchActions.searchProduct}
                     onScroll={handleScroll}
                 />
 
@@ -96,8 +90,6 @@ export default function Index() {
                         <ProductInput onFocus={handleInputFocus} onBlur={handleInputBlur} />
                     </Animated.View>
                 </View>
-
-                <BottomSheet onClose={productsSearchActions.close} sheetRef={productsSearchStates.bottomSheetRef} />
             </View>
 
             <Modal

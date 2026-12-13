@@ -14,7 +14,6 @@ import { useProductsListStore } from "@/stores/useProductsListStore"
 import Product from "@/components/products-list/product"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import useThemes from "@/hooks/themes/useThemes"
-import { Category } from "@/types/generated/models/category"
 import { HEADER_HEIGHT } from "@/lib/constants"
 
 const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
@@ -26,11 +25,8 @@ const addedAt = (items: ProductType[]) => Math.min(...items.map((item) => item.d
 const keyExtractor = (item: Row) => item.key
 
 type Props = {
-    openSearchProductsBottomSheet: () => void
     openEditModal: () => void
     setProduct: (product: ProductType) => void
-    searchProduct: (product: string, category: Category) => void
-    setQuery: (query: string | null) => void
     // A Reanimated scroll handler (UI thread) or a plain JS one.
     onScroll: ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | ReturnType<typeof useAnimatedScrollHandler>
 }
@@ -54,21 +50,14 @@ function SectionHeader({ title, count }: { title: string; count: number }) {
     )
 }
 
-export default function List({
-    openSearchProductsBottomSheet,
-    openEditModal,
-    setProduct,
-    searchProduct,
-    setQuery,
-    onScroll,
-}: Props) {
+export default function List({ openEditModal, setProduct, onScroll }: Props) {
     const products = useProductsListStore((state) => state.products)
     const scrollRef = useRef<FlatList>(null)
 
     // Keep the latest callbacks in a ref so the row props stay stable and the
     // memoized rows don't all re-render whenever the parent does.
-    const callbacks = useRef({ setProduct, openEditModal, openSearchProductsBottomSheet, searchProduct, setQuery })
-    callbacks.current = { setProduct, openEditModal, openSearchProductsBottomSheet, searchProduct, setQuery }
+    const callbacks = useRef({ setProduct, openEditModal })
+    callbacks.current = { setProduct, openEditModal }
 
     const rowActions = useMemo(
         () => ({
@@ -76,9 +65,6 @@ export default function List({
                 callbacks.current.setProduct(product)
                 callbacks.current.openEditModal()
             },
-            openSearchProductsBottomSheet: () => callbacks.current.openSearchProductsBottomSheet(),
-            searchProduct: (name: string, category: Category) => callbacks.current.searchProduct(name, category),
-            setQuery: (query: string | null) => callbacks.current.setQuery(query),
         }),
         []
     )

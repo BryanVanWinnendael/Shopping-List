@@ -49,7 +49,7 @@ export default function Header() {
                 ) : currentRouteName !== "index" ? (
                     getCustomHeaderTitle()
                 ) : totalProducts > 0 ? (
-                    <ListHeader maxWidth={CONTENT_MAX_WIDTH} />
+                    <ListHeader />
                 ) : (
                     <Text
                         numberOfLines={1}

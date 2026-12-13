@@ -18,7 +18,6 @@ import { deleteProduct } from "@/hooks/products-list/useProductsList"
 import useThemes from "@/hooks/themes/useThemes"
 import { Pencil, Trash } from "lucide-react-native"
 import CustomImage from "@/components/customImage"
-import { Category } from "@/types/generated/models/category"
 import { BORDER_RADIUS_L } from "@/lib/theme"
 
 const SWIPE_DISTANCE = -140
@@ -27,9 +26,6 @@ const OVER_SWIPE_DISTANCE = 120
 const ACTION_SIZE = 56
 const ICON_SIZE = 22
 
-const SHOW_SEARCH_DELAY = 1000
-const OPEN_SHEET_DELAY = 3000
-const LONG_PRESS_DURATION = 2000
 const PRESS_RESET_DURATION = 150
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
@@ -39,66 +35,16 @@ type Props = {
     product: ProductType
     scrollRef: RefObject<FlatList | null>
     openEditProductModal: (product: ProductType) => void
-    openSearchProductsBottomSheet: () => void
-    setQuery: (query: string | null) => void
-    searchProduct: (product: string, category: Category) => void
 }
 
 export default memo(Product)
 
-function Product({
-    product,
-    scrollRef,
-    openEditProductModal,
-    openSearchProductsBottomSheet,
-    setQuery,
-    searchProduct,
-}: Props) {
+function Product({ product, scrollRef, openEditProductModal }: Props) {
     const { vars, actions: themesActions } = useThemes()
 
     const offsetX = useSharedValue(0)
     const startX = useSharedValue(0)
-    const pressed = useSharedValue(false)
     const triggeredHaptic = useSharedValue(false)
-    const longPressProgress = useSharedValue(0)
-    const searchingDelay = useSharedValue(0)
-    const openSheetDelay = useSharedValue(0)
-
-    const handlePressIn = () => {
-        if (product.type === "image") return
-        pressed.value = true
-
-        // Restart staged press timers: show search hint, open sheet, trigger search.
-        searchingDelay.value = 0
-        openSheetDelay.value = 0
-
-        searchingDelay.value = withTiming(1, { duration: SHOW_SEARCH_DELAY }, (finished) => {
-            if (finished) {
-                scheduleOnRN(setQuery, product.name)
-            }
-        })
-
-        openSheetDelay.value = withTiming(1, { duration: OPEN_SHEET_DELAY }, (finished) => {
-            if (finished) {
-                scheduleOnRN(openSearchProductsBottomSheet)
-            }
-        })
-
-        longPressProgress.value = withTiming(1, { duration: LONG_PRESS_DURATION }, (finished) => {
-            if (finished) scheduleOnRN(searchProduct, product.name, product.category)
-        })
-    }
-
-    const handlePressOut = () => {
-        pressed.value = false
-
-        searchingDelay.value = 0
-        openSheetDelay.value = 0
-
-        scheduleOnRN(setQuery, null)
-
-        longPressProgress.value = withTiming(0, { duration: PRESS_RESET_DURATION })
-    }
 
     const handleEditPress = () => {
         offsetX.value = withTiming(0, { duration: PRESS_RESET_DURATION }, (finished) => {
@@ -143,7 +89,7 @@ function Product({
 
     const backgroundAnimatedStyle = useAnimatedStyle(() => ({
         backgroundColor: interpolateColor(
-            pressed.value || offsetX.value < 0 ? 1 : 0,
+            offsetX.value < 0 ? 1 : 0,
             [0, 1],
             [vars.backgroundColor, vars.secondaryBackgroundColor]
         ),
@@ -192,11 +138,7 @@ function Product({
 
             <GestureDetector gesture={panGesture}>
                 <Animated.View style={[styles.container, animatedStyle, backgroundAnimatedStyle]}>
-                    <PressableScale
-                        style={styles.pressableContent}
-                        onPressIn={handlePressIn}
-                        onPressOut={handlePressOut}
-                    >
+                    <View style={styles.pressableContent}>
                         {product.url && (
                             <CustomImage style={styles.productImage} url={product.url} height={100} width={90} />
                         )}
@@ -232,7 +174,7 @@ function Product({
                                 added by {product.user}
                             </Text>
                         </View>
-                    </PressableScale>
+                    </View>
                 </Animated.View>
             </GestureDetector>
         </View>
