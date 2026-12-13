@@ -5,16 +5,15 @@ import { useHeaderStore } from "@/stores/useHeaderStore"
 import { useViewLaterStore } from "@/stores/useViewLaterStore"
 import { OnlineRecipeFilter } from "@/types/generated/models/online_recipe_filter"
 
-// View-later recipes float to the top, keeping their original order.
-const pinFirst = (recipes: OnlineRecipe[], pinnedUrls: string[]) => {
-    if (!pinnedUrls.length) return recipes
+// View-later recipes always sit at the top, even if their page isn't loaded yet.
+// While searching, only pinned recipes that match the search float up.
+const pinFirst = (recipes: OnlineRecipe[], pinnedRecipes: OnlineRecipe[], isSearching: boolean) => {
+    if (!pinnedRecipes.length) return recipes
 
-    const pinned = new Set(pinnedUrls)
+    const pinned = new Set(pinnedRecipes.map((recipe) => recipe.url))
+    const top = isSearching ? recipes.filter((recipe) => pinned.has(recipe.url)) : pinnedRecipes
 
-    return [
-        ...recipes.filter((recipe) => pinned.has(recipe.url)),
-        ...recipes.filter((recipe) => !pinned.has(recipe.url)),
-    ]
+    return [...top, ...recipes.filter((recipe) => !pinned.has(recipe.url))]
 }
 
 export default function useOnlineRecipes() {
@@ -176,8 +175,10 @@ export default function useOnlineRecipes() {
         getPage(0)
     }, [getPage])
 
-    const pinnedUrls = useMemo(() => viewLater.map((recipe) => recipe.url), [viewLater])
-    const orderedRecipes = useMemo(() => pinFirst(recipes, pinnedUrls), [recipes, pinnedUrls])
+    const orderedRecipes = useMemo(
+        () => pinFirst(recipes, viewLater, isSearching),
+        [recipes, viewLater, isSearching]
+    )
 
     return {
         states: {
