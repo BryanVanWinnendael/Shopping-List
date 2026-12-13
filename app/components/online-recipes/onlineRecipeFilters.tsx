@@ -106,13 +106,25 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
 
     // Runs for the pan-down gesture and the backdrop too, so every way out of
     // the sheet applies whatever is staged.
+    // The native sheet only fires onClose for user dismissals, so "Show results"
+    // applies directly. Tracking what was last applied keeps a sheet that also
+    // fires onClose on programmatic close from sending the request twice.
+    const appliedRef = useRef(filter)
+    appliedRef.current = filter
+
     const handleClose = () => {
         setOpenGroup(null)
         setSearch("")
 
-        if (isDifferent(draftRef.current, filter)) {
+        if (isDifferent(draftRef.current, appliedRef.current)) {
+            appliedRef.current = draftRef.current
             onApply(draftRef.current)
         }
+    }
+
+    const showResults = () => {
+        handleClose()
+        sheetRef.current?.close()
     }
 
     return (
@@ -319,7 +331,7 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                             </PressableScale>
 
                             <PressableScale
-                                onPress={() => sheetRef.current?.close()}
+                                onPress={showResults}
                                 accessibilityRole="button"
                                 accessibilityLabel="Show results"
                                 style={[styles.applyButton, { backgroundColor: vars.accentColor }]}
