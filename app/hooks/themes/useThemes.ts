@@ -1,8 +1,60 @@
-import { useCallback, useMemo, useRef } from "react"
+import { useCallback, useRef } from "react"
 
 import { useSettingsStore } from "@/stores/useSettingsStore"
-import { User } from "@/types"
+import { Theme, User } from "@/types"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
+
+type Palette = {
+    background: string // systemBackground
+    secondaryBackground: string // secondarySystemBackground (cards, pressed rows)
+    groupedBackground: string // systemGroupedBackground (Settings-style screens)
+    groupedCell: string // secondarySystemGroupedBackground (cells on a grouped screen)
+    separator: string
+    opaqueSeparator: string
+    label: string
+    secondaryLabel: string
+    strongLabel: string // between label and secondaryLabel, for dense body text
+    red: string
+}
+
+const IOS_PALETTE: Record<Theme, Palette> = {
+    light: {
+        background: "#FFFFFF",
+        secondaryBackground: "#F2F2F7",
+        groupedBackground: "#F2F2F7",
+        groupedCell: "#FFFFFF",
+        separator: "#E5E5EA",
+        opaqueSeparator: "#C6C6C8",
+        label: "#000000",
+        secondaryLabel: "#8A8A8E",
+        strongLabel: "#3C3C43",
+        red: "#FF3B30",
+    },
+    dark: {
+        background: "#1C1C1E",
+        secondaryBackground: "#2C2C2E",
+        groupedBackground: "#1C1C1E",
+        groupedCell: "#2C2C2E",
+        separator: "#38383A",
+        opaqueSeparator: "#48484A",
+        label: "#FFFFFF",
+        secondaryLabel: "#98989F",
+        strongLabel: "#EBEBF5",
+        red: "#FF453A",
+    },
+    "true dark": {
+        background: "#000000",
+        secondaryBackground: "#1C1C1E",
+        groupedBackground: "#000000",
+        groupedCell: "#1C1C1E",
+        separator: "#2C2C2E",
+        opaqueSeparator: "#38383A",
+        label: "#FFFFFF",
+        secondaryLabel: "#98989F",
+        strongLabel: "#EBEBF5",
+        red: "#FF453A",
+    },
+}
 
 function capitalize(str: string) {
     if (!str) return str
@@ -22,87 +74,17 @@ export default function useThemes() {
         bottomSheetRef.current?.close()
     }, [])
 
-    const backgroundColor = useMemo(() => {
-        switch (theme) {
-            case "dark":
-                return "#080808"
-            case "true dark":
-                return "#000000"
-            default:
-                return "white"
-        }
-    }, [theme])
-
-    const secondaryBackgroundColor = useMemo(() => {
-        switch (theme) {
-            case "dark":
-                return "#0F0F0F"
-            case "true dark":
-                return "#070707"
-            default:
-                return "#F2F2F2"
-        }
-    }, [theme])
-
-    const borderColor = useMemo(() => {
-        switch (theme) {
-            case "dark":
-                return "#0f0f0f"
-            case "true dark":
-                return "#070707"
-            default:
-                return "#f4f2f2"
-        }
-    }, [theme])
-
-    const secondaryBorderColor = useMemo(() => {
-        switch (theme) {
-            case "dark":
-                return "#171717"
-            case "true dark":
-                return "#0F0F0F"
-            default:
-                return "#e5e7eb"
-        }
-    }, [theme])
-
-    const textColor = useMemo(() => {
-        if (theme === "light") return "black"
-        return "white"
-    }, [theme])
-
-    const secondaryTextColor = useMemo(() => {
-        switch (theme) {
-            case "light":
-                return "#9CA3AF"
-            case "dark":
-                return "#A1A1AA"
-            case "true dark":
-                return "#8A8A8A"
-            default:
-                return "#9CA3AF"
-        }
-    }, [theme])
-
-    const tertiaryTextColor = useMemo(() => {
-        switch (theme) {
-            case "light":
-                return "#4B5563"
-            case "dark":
-                return "#D4D4D8"
-            case "true dark":
-                return "#B8B8B8"
-            default:
-                return "#4B5563"
-        }
-    }, [theme])
+    // iOS system palette (UIKit semantic colors, resolved to hex so they can be
+    // mixed with alpha suffixes and passed to Reanimated). "dark" uses the
+    // elevated dark surfaces, "true dark" the pure-black base surfaces.
+    const palette = IOS_PALETTE[theme] ?? IOS_PALETTE.light
 
     const textSize = fontSize / 2
     const labelSize = fontSize / 3
 
     const getLabelColor = useCallback(
         (givenUser?: User) => {
-            const defaultColor = theme === "light" ? "#9ca3af" : "#50555C"
+            const defaultColor = palette.secondaryLabel
 
             if (!userColors.enabled) return defaultColor
             if (!user) return defaultColor
@@ -129,13 +111,16 @@ export default function useThemes() {
         },
 
         vars: {
-            backgroundColor,
-            secondaryBackgroundColor,
-            borderColor,
-            secondaryBorderColor,
-            textColor,
-            secondaryTextColor,
-            tertiaryTextColor,
+            backgroundColor: palette.background,
+            secondaryBackgroundColor: palette.secondaryBackground,
+            groupedBackgroundColor: palette.groupedBackground,
+            groupedCellColor: palette.groupedCell,
+            borderColor: palette.separator,
+            secondaryBorderColor: palette.opaqueSeparator,
+            textColor: palette.label,
+            secondaryTextColor: palette.secondaryLabel,
+            tertiaryTextColor: palette.strongLabel,
+            dangerColor: palette.red,
             accentColor: aColor,
             textSize,
             labelSize,

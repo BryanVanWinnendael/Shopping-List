@@ -14,7 +14,7 @@ export default function BottomSheetButton({ open }: Props) {
 
     return (
         <PressableScale style={[styles.button, { backgroundColor: vars.secondaryBackgroundColor }]} onPress={open}>
-            <Text style={[styles.label, { color: theme === "light" ? "#5C5C5C" : "#88888C" }]}>{user || "None"}</Text>
+            <Text style={[styles.label, { color: vars.secondaryTextColor }]}>{user || "None"}</Text>
         </PressableScale>
     )
 }

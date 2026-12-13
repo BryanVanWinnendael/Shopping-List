@@ -7,12 +7,13 @@ type Props = {
     children: ReactNode
 }
 
+// iOS inset-grouped section: small uppercase header above the cells.
 export default function Section({ title, children }: Props) {
     const { vars } = useThemes()
 
     return (
         <View style={styles.section}>
-            <Text style={[styles.heading, { color: vars.textColor }]}>{title}</Text>
+            <Text style={[styles.heading, { color: vars.secondaryTextColor }]}>{title.toUpperCase()}</Text>
 
             <View style={styles.children}>{children}</View>
         </View>
@@ -21,14 +22,13 @@ export default function Section({ title, children }: Props) {
 
 const styles = StyleSheet.create({
     section: {
-        marginBottom: 28,
+        marginBottom: 32,
     },
     heading: {
-        marginHorizontal: 16,
-        marginBottom: 10,
-        fontSize: 14,
-        fontWeight: "600",
-        opacity: 0.2,
+        marginHorizontal: 32,
+        marginBottom: 8,
+        fontSize: 13,
+        fontWeight: "400",
     },
     children: {
         gap: 12,

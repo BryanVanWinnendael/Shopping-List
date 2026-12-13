@@ -102,12 +102,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                     <View style={styles.switchTextBlock}>
                                         <Text style={[styles.switchTitle, { color: vars.textColor }]}>Saved</Text>
 
-                                        <Text
-                                            style={[
-                                                styles.switchSubtitle,
-                                                { color: theme === "light" ? "#6b7280" : "#8b9199" },
-                                            ]}
-                                        >
+                                        <Text style={[styles.switchSubtitle, { color: vars.secondaryTextColor }]}>
                                             Only show recipes you saved from the online recipe section.
                                         </Text>
                                     </View>

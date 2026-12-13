@@ -7,7 +7,7 @@ import uuid from "react-native-uuid"
 import { useProductsListStore } from "@/stores/useProductsListStore"
 import useThemes from "@/hooks/themes/useThemes"
 import LiquidGlassView from "@/components/native/liquidGlassView"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L } from "@/lib/theme"
+import { BORDER_RADIUS_FULL } from "@/lib/theme"
 
 export default function TestList() {
     const { vars } = useThemes()
@@ -45,8 +45,7 @@ export default function TestList() {
                 style={[
                     styles.container,
                     {
-                        backgroundColor: vars.secondaryBackgroundColor,
-                        borderColor: vars.secondaryBorderColor,
+                        backgroundColor: vars.groupedCellColor,
                     },
                 ]}
             >
@@ -83,8 +82,7 @@ export default function TestList() {
                 style={[
                     styles.container,
                     {
-                        backgroundColor: vars.secondaryBackgroundColor,
-                        borderColor: vars.secondaryBorderColor,
+                        backgroundColor: vars.groupedCellColor,
                     },
                 ]}
             >
@@ -122,11 +120,11 @@ export default function TestList() {
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: 26,
+        borderCurve: "continuous",
         paddingHorizontal: 16,
-        marginHorizontal: 8,
+        marginHorizontal: 16,
         paddingBottom: 16,
-        borderWidth: 1,
         overflow: "hidden",
     },
     row: {

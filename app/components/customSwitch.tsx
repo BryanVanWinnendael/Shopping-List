@@ -1,4 +1,4 @@
-import { StyleSheet, Switch, View } from "react-native"
+import { Switch } from "react-native"
 import useThemes from "@/hooks/themes/useThemes"
 
 type Props = {
@@ -7,28 +7,9 @@ type Props = {
     disabled?: boolean
 }
 
+// Native UISwitch: keep the system "off" track and only tint the "on" state with the accent color.
 export default function CustomSwitch({ value, onChange, disabled = false }: Props) {
     const { vars } = useThemes()
 
-    return (
-        <View style={styles.container}>
-            <Switch
-                value={value}
-                onValueChange={onChange}
-                disabled={disabled}
-                trackColor={{
-                    false: vars.backgroundColor,
-                    true: vars.accentColor,
-                }}
-                ios_backgroundColor={vars.secondaryBorderColor}
-            />
-        </View>
-    )
+    return <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: vars.accentColor }} />
 }
-
-const styles = StyleSheet.create({
-    container: {
-        justifyContent: "center",
-        alignItems: "center",
-    },
-})

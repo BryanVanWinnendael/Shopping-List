@@ -34,7 +34,7 @@ export default function UserColor({ user }: Props) {
 
     const [modalVisible, setModalVisible] = useState(false)
 
-    const resetColor = theme === "light" ? "#9ca3af" : "#50555C"
+    const resetColor = vars.secondaryTextColor
 
     const [pickedColor, setPickedColor] = useState(userColors.colors[user] ? userColors.colors[user] : resetColor)
 
@@ -164,7 +164,7 @@ export default function UserColor({ user }: Props) {
                                         style={[
                                             styles.modalSubtitle,
                                             {
-                                                color: theme === "light" ? "#6b7280" : "#9ca3af",
+                                                color: vars.secondaryTextColor,
                                             },
                                         ]}
                                     >

@@ -1,13 +1,11 @@
 import { StyleSheet, Text, View } from "react-native"
 import { Bell, BellRing } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 
 import Accordion from "@/components/accordion"
 import SettingRow from "@/components/settings/notifications/settingsRow"
 import { useNotifications } from "@/hooks/notifications/useNotifications"
 import CustomSwitch from "@/components/customSwitch"
 import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L } from "@/lib/theme"
 
 export default function Notifications() {
     const { vars, theme } = useThemes()
@@ -18,22 +16,19 @@ export default function Notifications() {
             style={[
                 styles.container,
                 {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor: vars.secondaryBorderColor,
+                    backgroundColor: vars.groupedCellColor,
                 },
             ]}
         >
             <View style={styles.header}>
                 <View style={styles.titleContainer}>
-                    <LiquidGlassView style={styles.iconGlass}>
-                        <View style={styles.iconWrapper}>
-                            {states.masterEnabled ? (
-                                <BellRing size={18} strokeWidth={2} color={vars.accentColor} />
-                            ) : (
-                                <Bell size={18} strokeWidth={2} color={vars.accentColor} />
-                            )}
-                        </View>
-                    </LiquidGlassView>
+                    <View style={[styles.iconWrapper, { backgroundColor: vars.accentColor }]}>
+                        {states.masterEnabled ? (
+                            <BellRing size={18} strokeWidth={2} color="#FFFFFF" />
+                        ) : (
+                            <Bell size={18} strokeWidth={2} color="#FFFFFF" />
+                        )}
+                    </View>
 
                     <View style={styles.textContainer}>
                         <Text
@@ -51,7 +46,7 @@ export default function Notifications() {
                             style={[
                                 styles.subtitle,
                                 {
-                                    color: theme === "light" ? "#6b7280" : "#9ca3af",
+                                    color: vars.secondaryTextColor,
                                 },
                             ]}
                         >
@@ -97,11 +92,11 @@ export default function Notifications() {
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: BORDER_RADIUS_L,
-        marginHorizontal: 8,
+        borderRadius: 26,
+        borderCurve: "continuous",
+        marginHorizontal: 16,
         paddingHorizontal: 18,
         paddingTop: 18,
-        borderWidth: 1,
         overflow: "hidden",
     },
     header: {
@@ -119,28 +114,17 @@ const styles = StyleSheet.create({
     textContainer: {
         flex: 1,
     },
-    iconGlass: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
     iconWrapper: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
+        width: 30,
+        height: 30,
+        borderRadius: 7,
+        borderCurve: "continuous",
         justifyContent: "center",
         alignItems: "center",
     },
     title: {
-        fontSize: 18,
-        fontWeight: "700",
+        fontSize: 17,
+        fontWeight: "400",
     },
     subtitle: {
         fontSize: 13,

@@ -20,7 +20,7 @@ export default function Settings() {
 
     return (
         <ScrollView
-            style={[styles.container, { backgroundColor: vars.backgroundColor }]}
+            style={[styles.container, { backgroundColor: vars.groupedBackgroundColor }]}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
         >

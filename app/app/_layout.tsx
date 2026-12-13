@@ -5,6 +5,7 @@ import Drawer from "expo-router/drawer"
 import { usePathname } from "expo-router"
 import { PressablesConfig } from "pressto"
 import * as Haptics from "expo-haptics"
+import { SFSymbol, SymbolView } from "expo-symbols"
 import Toast, { ToastConfig } from "react-native-toast-message"
 import {
     Bookmark,
@@ -52,20 +53,28 @@ const softHaptic = () => {
 type DrawerScreen = {
     name: string
     label: string
+    // SF Symbol on iOS, Lucide icon everywhere else.
+    sf: SFSymbol
     Icon: LucideIcon
     adminOnly?: boolean
 }
 
 const DRAWER_SCREENS: DrawerScreen[] = [
-    { name: "index", label: "List", Icon: List },
-    { name: "recipes", label: "Recipes", Icon: Bookmark },
-    { name: "online-recipes", label: "Online Recipes", Icon: TextSearch },
-    { name: "searchProducts", label: "Search Products", Icon: Search },
-    { name: "weekly", label: "Weekly List", Icon: CalendarPlus },
-    { name: "logs", label: "Logs", Icon: BookOpen, adminOnly: true },
-    { name: "categories", label: "Categories", Icon: TagIcon, adminOnly: true },
-    { name: "weeklyCategories", label: "Weekly Categories", Icon: CalendarCog, adminOnly: true },
-    { name: "settings", label: "Settings", Icon: Settings },
+    { name: "index", label: "List", sf: "checklist", Icon: List },
+    { name: "recipes", label: "Recipes", sf: "bookmark", Icon: Bookmark },
+    { name: "online-recipes", label: "Online Recipes", sf: "globe", Icon: TextSearch },
+    { name: "searchProducts", label: "Search Products", sf: "magnifyingglass", Icon: Search },
+    { name: "weekly", label: "Weekly List", sf: "calendar.badge.plus", Icon: CalendarPlus },
+    { name: "logs", label: "Logs", sf: "doc.text", Icon: BookOpen, adminOnly: true },
+    { name: "categories", label: "Categories", sf: "tag", Icon: TagIcon, adminOnly: true },
+    {
+        name: "weeklyCategories",
+        label: "Weekly Categories",
+        sf: "calendar.badge.clock",
+        Icon: CalendarCog,
+        adminOnly: true,
+    },
+    { name: "settings", label: "Settings", sf: "gearshape", Icon: Settings },
 ]
 
 const PRESSABLES_ANIMATION_CONFIG = { damping: 30, stiffness: 200 }
@@ -153,9 +162,10 @@ export default function RootLayout() {
                             lazy: true,
                             detachInactiveScreens: true,
                             drawerType: "slide",
-                            drawerActiveTintColor: vars.textColor,
+                            // iOS sidebar: tinted rounded highlight on the selected row.
+                            drawerActiveTintColor: vars.accentColor,
                             drawerInactiveTintColor: vars.textColor,
-                            drawerActiveBackgroundColor: "transparent",
+                            drawerActiveBackgroundColor: `${vars.accentColor}1F`,
                             drawerLabelStyle: styles.drawerLabel,
                         })}
                         drawerContent={(props) => (
@@ -166,14 +176,21 @@ export default function RootLayout() {
                             />
                         )}
                     >
-                        {DRAWER_SCREENS.map(({ name, label, Icon, adminOnly }) => (
+                        {DRAWER_SCREENS.map(({ name, label, sf, Icon, adminOnly }) => (
                             <Drawer.Screen
                                 key={name}
                                 name={name}
                                 options={{
                                     drawerLabel: label,
-                                    drawerIcon: ({ color }) => <Icon color={color} size={ICON_SIZE} strokeWidth={2} />,
-                                    drawerItemStyle: adminOnly && !isAdmin ? styles.hidden : undefined,
+                                    drawerIcon: ({ color, focused }) => (
+                                        <SymbolView
+                                            name={sf}
+                                            size={ICON_SIZE + 2}
+                                            tintColor={focused ? vars.accentColor : color}
+                                            fallback={<Icon color={color} size={ICON_SIZE} strokeWidth={2} />}
+                                        />
+                                    ),
+                                    drawerItemStyle: adminOnly && !isAdmin ? styles.hidden : styles.drawerItem,
                                 }}
                             />
                         ))}
@@ -202,9 +219,13 @@ const styles = StyleSheet.create({
     transparentHeader: {
         backgroundColor: "transparent",
     },
+    drawerItem: {
+        borderRadius: 10,
+        borderCurve: "continuous",
+    },
     drawerLabel: {
-        fontSize: 15,
-        fontWeight: "500",
+        fontSize: 17,
+        fontWeight: "400",
     },
     hidden: {
         display: "none",

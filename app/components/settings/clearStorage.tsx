@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import { PressableScale } from "pressto"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L } from "@/lib/theme"
+import { BORDER_RADIUS_FULL } from "@/lib/theme"
 
 export default function ClearStorage() {
     const { vars } = useThemes()
@@ -17,8 +17,7 @@ export default function ClearStorage() {
             style={[
                 styles.container,
                 {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor: vars.secondaryBorderColor,
+                    backgroundColor: vars.groupedCellColor,
                 },
             ]}
         >
@@ -46,11 +45,11 @@ export default function ClearStorage() {
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: 26,
+        borderCurve: "continuous",
         paddingHorizontal: 16,
         paddingBottom: 16,
-        marginHorizontal: 8,
-        borderWidth: 1,
+        marginHorizontal: 16,
         overflow: "hidden",
     },
     row: {

@@ -92,18 +92,15 @@ export default function AColor() {
             style={[
                 styles.container,
                 {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor: vars.secondaryBorderColor,
+                    backgroundColor: vars.groupedCellColor,
                 },
             ]}
         >
             <View style={styles.header}>
                 <View style={styles.titleContainer}>
-                    <LiquidGlassView style={styles.iconGlass}>
-                        <View style={styles.iconWrapper}>
-                            <Palette size={18} strokeWidth={2} color={vars.accentColor} />
-                        </View>
-                    </LiquidGlassView>
+                    <View style={[styles.iconWrapper, { backgroundColor: vars.accentColor }]}>
+                        <Palette size={18} strokeWidth={2} color="#FFFFFF" />
+                    </View>
 
                     <View style={styles.flex1}>
                         <Text
@@ -121,7 +118,7 @@ export default function AColor() {
                             style={[
                                 styles.subtitle,
                                 {
-                                    color: theme === "light" ? "#6b7280" : "#9ca3af",
+                                    color: vars.secondaryTextColor,
                                 },
                             ]}
                         >
@@ -163,7 +160,7 @@ export default function AColor() {
                         style={[
                             styles.description,
                             {
-                                color: theme === "light" ? "#6b7280" : "#9ca3af",
+                                color: vars.secondaryTextColor,
                             },
                         ]}
                     >
@@ -198,7 +195,7 @@ export default function AColor() {
                                         style={[
                                             styles.modalSubtitle,
                                             {
-                                                color: theme === "light" ? "#6b7280" : "#9ca3af",
+                                                color: vars.secondaryTextColor,
                                             },
                                         ]}
                                     >
@@ -258,11 +255,11 @@ export default function AColor() {
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: BORDER_RADIUS_L,
-        marginHorizontal: 8,
+        borderRadius: 26,
+        borderCurve: "continuous",
+        marginHorizontal: 16,
         paddingHorizontal: 18,
         paddingTop: 18,
-        borderWidth: 1,
         overflow: "hidden",
     },
     header: {
@@ -278,28 +275,17 @@ const styles = StyleSheet.create({
         flex: 1,
         gap: 12,
     },
-    iconGlass: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
     iconWrapper: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
+        width: 30,
+        height: 30,
+        borderRadius: 7,
+        borderCurve: "continuous",
         justifyContent: "center",
         alignItems: "center",
     },
     title: {
-        fontSize: 18,
-        fontWeight: "700",
+        fontSize: 17,
+        fontWeight: "400",
     },
     subtitle: {
         fontSize: 13,

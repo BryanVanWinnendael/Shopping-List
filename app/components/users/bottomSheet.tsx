@@ -41,7 +41,7 @@ export default function BottomSheet({ close, sheetRef }: Props) {
                     style={[
                         styles.sheetTitle,
                         {
-                            color: theme === "light" ? "#6b7280" : "#9ca3af",
+                            color: vars.secondaryTextColor,
                         },
                     ]}
                 >
