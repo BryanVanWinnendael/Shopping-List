@@ -45,14 +45,18 @@ const getProducts = async (setProducts: (products: Products) => any) => {
     await ensureAuth()
 
     const productsRef = database().ref("products")
+    let logged = false
     productsRef.on(
         "value",
         (snapshot) => {
             const data: Products = snapshot.val()
             setProducts(sortProductsByCategory(data))
 
-            const msg = "Get product list"
-            logsClient.createLog(msg, "GET")
+            // Log the initial load only, not a request for every change on every device.
+            if (!logged) {
+                logged = true
+                logsClient.createLog("Get product list", "GET")
+            }
         },
         (error) => {
             const msg = `Error: get product list ${error.message}`
@@ -86,7 +90,8 @@ const updateCategory = async (product: Product, category: Category) => {
     try {
         await ensureAuth()
 
-        product.category = category
+        // Don't mutate the caller's object (it may be the product in the store).
+        product = { ...product, category }
 
         await database().ref(`products/${product.id}`).set(product)
         const request: CreateCategoryRequest = {

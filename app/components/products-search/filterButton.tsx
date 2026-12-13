@@ -2,9 +2,19 @@ import { PressableScale } from "pressto"
 import useThemes from "@/hooks/themes/useThemes"
 import { ListFilter } from "lucide-react-native"
 import { StyleSheet, Text, View } from "react-native"
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, withTiming } from "react-native-reanimated"
+import { useEffect } from "react"
+import Animated, {
+    Easing,
+    FadeIn,
+    FadeOut,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
+} from "react-native-reanimated"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { BORDER_RADIUS_FULL, DOCK_BOTTOM, DOCK_SIDE, FAB_ICON_SIZE, FAB_SIZE } from "@/lib/theme"
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
 
 type Props = {
     open: () => void
@@ -15,19 +25,19 @@ type Props = {
 export default function FilterButton({ open, count = 0, shifted }: Props) {
     const { vars } = useThemes()
 
-    const animatedStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                translateX: withTiming(shifted ? 8 : 0, { duration: 250 }),
-            },
-            {
-                translateY: withTiming(shifted ? 6 : 0, { duration: 250 }),
-            },
-            {
-                scale: withTiming(shifted ? 0.96 : 1, { duration: 250 }),
-            },
-        ],
-    }))
+    // One progress value driven from the prop; the style just maps it.
+    const progress = useSharedValue(shifted ? 1 : 0)
+
+    useEffect(() => {
+        progress.set(withTiming(shifted ? 1 : 0, { duration: 200, easing: EASE_OUT }))
+    }, [shifted, progress])
+
+    const animatedStyle = useAnimatedStyle(() => {
+        const p = progress.get()
+        return {
+            transform: [{ translateX: 8 * p }, { translateY: 6 * p }, { scale: 1 - 0.04 * p }],
+        }
+    })
 
     return (
         <View style={styles.wrapper}>

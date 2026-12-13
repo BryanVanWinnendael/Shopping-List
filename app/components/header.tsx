@@ -18,20 +18,18 @@ const CONTENT_MAX_WIDTH = HEADER_MAX_WIDTH - HEADER_HORIZONTAL_PADDING
 
 export default function Header() {
     const { vars } = useThemes()
-    const { products } = useProductsListStore()
-    const { headers } = useHeaderStore()
     const pathname = usePathname()
-
-    const totalProducts = products ? Object.keys(products).length : 0
-
     const currentRouteName = pathname === "/" ? "index" : (pathname.split("/").filter(Boolean).pop() ?? "index")
+
+    // Select only what's shown, so the header doesn't re-render on every product edit.
+    const loading = useProductsListStore((state) => state.products === null)
+    const totalProducts = useProductsListStore((state) => (state.products ? Object.keys(state.products).length : 0))
+    const text = useHeaderStore((state) => state.headers[currentRouteName as keyof typeof state.headers])
 
     const headerTitle =
         ROUTE_TITLES[currentRouteName] ?? currentRouteName.charAt(0).toUpperCase() + currentRouteName.slice(1)
 
     const getCustomHeaderTitle = () => {
-        const text = headers[currentRouteName as keyof typeof headers]
-
         return (
             <Text
                 numberOfLines={1}
@@ -46,7 +44,7 @@ export default function Header() {
     return (
         <View style={styles.outerContainer}>
             <LiquidGlassView style={styles.glass} isInteractive>
-                {products === null ? (
+                {loading ? (
                     <ActivityIndicator size="small" color={vars.textColor} />
                 ) : currentRouteName !== "index" ? (
                     getCustomHeaderTitle()

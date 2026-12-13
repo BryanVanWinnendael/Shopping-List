@@ -1,4 +1,6 @@
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native"
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native"
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
+import { scheduleOnRN } from "react-native-worklets"
 import * as ImagePicker from "expo-image-picker"
 import { PressableScale } from "pressto"
 import { SaveFormat, useImageManipulator } from "expo-image-manipulator"
@@ -18,6 +20,10 @@ type Props = {
 
 const FIFTEEN_MB = 15 * 1024 * 1024
 
+const MENU_START_SCALE = 0.82
+const MENU_SPRING = { duration: 300, dampingRatio: 0.8 }
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+
 export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = () => {} }: Props) {
     const { vars, theme } = useThemes()
 
@@ -35,7 +41,10 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
      *
      * Do NOT animate opacity on a parent of GlassView.
      */
-    const menuScale = useRef(new Animated.Value(0.82)).current
+    const menuScale = useSharedValue(MENU_START_SCALE)
+    const menuStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: menuScale.get() }],
+    }))
 
     const manipulator = useImageManipulator(pickedUri ?? "")
 
@@ -44,28 +53,18 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
 
         setMenuVisible(true)
 
-        menuScale.setValue(0.82)
-
-        requestAnimationFrame(() => {
-            Animated.spring(menuScale, {
-                toValue: 1,
-                friction: 8,
-                tension: 110,
-                useNativeDriver: true,
-            }).start()
-        })
+        menuScale.set(MENU_START_SCALE)
+        menuScale.set(withSpring(1, MENU_SPRING))
     }
 
     const closeMenu = () => {
         onBlur()
 
-        Animated.timing(menuScale, {
-            toValue: 0.96,
-            duration: 70,
-            useNativeDriver: true,
-        }).start(() => {
-            setMenuVisible(false)
-        })
+        menuScale.set(
+            withTiming(0.96, { duration: 90, easing: EASE_OUT }, (finished) => {
+                if (finished) scheduleOnRN(setMenuVisible, false)
+            })
+        )
     }
 
     const pickImageLibrary = async () => {
@@ -164,17 +163,7 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
                     <Pressable onPress={closeMenu} style={styles.menuBackdrop} />
 
                     <Animated.View
-                        style={[
-                            styles.menuWrapper,
-                            type === "recipe" && styles.recipeMenuWrapper,
-                            {
-                                transform: [
-                                    {
-                                        scale: menuScale,
-                                    },
-                                ],
-                            },
-                        ]}
+                        style={[styles.menuWrapper, type === "recipe" && styles.recipeMenuWrapper, menuStyle]}
                     >
                         <LiquidGlassView key={theme} style={styles.menu} isInteractive>
                             <PressableScale onPress={openCamera} style={styles.menuItem}>

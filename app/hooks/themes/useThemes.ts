@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react"
+import { useShallow } from "zustand/react/shallow"
 
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { Theme, User } from "@/types"
@@ -62,7 +63,17 @@ function capitalize(str: string) {
 }
 
 export default function useThemes() {
-    const { theme, aColor, userColors, fontSize, user } = useSettingsStore()
+    // Select only what the theme needs: without a selector every component using
+    // this hook (~100 of them) re-rendered on any settings store change.
+    const { theme, aColor, userColors, fontSize, user } = useSettingsStore(
+        useShallow((state) => ({
+            theme: state.theme,
+            aColor: state.aColor,
+            userColors: state.userColors,
+            fontSize: state.fontSize,
+            user: state.user,
+        }))
+    )
 
     const bottomSheetRef = useRef<BottomSheetRef>(null)
 

@@ -1,5 +1,14 @@
-import { useMemo, useRef } from "react"
-import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View } from "react-native"
+import { useCallback, useMemo, useRef } from "react"
+import {
+    FlatList,
+    ListRenderItemInfo,
+    NativeScrollEvent,
+    NativeSyntheticEvent,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native"
+import Animated, { useAnimatedScrollHandler } from "react-native-reanimated"
 import { Product as ProductType } from "@/types/list"
 import { useProductsListStore } from "@/stores/useProductsListStore"
 import Product from "@/components/products-list/product"
@@ -14,13 +23,16 @@ const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
 // so deleting any other product in the group leaves the block where it is.
 const addedAt = (items: ProductType[]) => Math.min(...items.map((item) => item.date))
 
+const keyExtractor = (item: Row) => item.key
+
 type Props = {
     openSearchProductsBottomSheet: () => void
     openEditModal: () => void
     setProduct: (product: ProductType) => void
     searchProduct: (product: string, category: Category) => void
     setQuery: (query: string | null) => void
-    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+    // A Reanimated scroll handler (UI thread) or a plain JS one.
+    onScroll: ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | ReturnType<typeof useAnimatedScrollHandler>
 }
 
 type Row =
@@ -50,13 +62,36 @@ export default function List({
     setQuery,
     onScroll,
 }: Props) {
-    const { products } = useProductsListStore()
+    const products = useProductsListStore((state) => state.products)
     const scrollRef = useRef<FlatList>(null)
 
-    const openEditProductModal = (product: ProductType) => {
-        setProduct(product)
-        openEditModal()
-    }
+    // Keep the latest callbacks in a ref so the row props stay stable and the
+    // memoized rows don't all re-render whenever the parent does.
+    const callbacks = useRef({ setProduct, openEditModal, openSearchProductsBottomSheet, searchProduct, setQuery })
+    callbacks.current = { setProduct, openEditModal, openSearchProductsBottomSheet, searchProduct, setQuery }
+
+    const rowActions = useMemo(
+        () => ({
+            openEditProductModal: (product: ProductType) => {
+                callbacks.current.setProduct(product)
+                callbacks.current.openEditModal()
+            },
+            openSearchProductsBottomSheet: () => callbacks.current.openSearchProductsBottomSheet(),
+            searchProduct: (name: string, category: Category) => callbacks.current.searchProduct(name, category),
+            setQuery: (query: string | null) => callbacks.current.setQuery(query),
+        }),
+        []
+    )
+
+    const renderItem = useCallback(
+        ({ item }: ListRenderItemInfo<Row>) =>
+            item.kind === "header" ? (
+                <SectionHeader title={item.title} count={item.count} />
+            ) : (
+                <Product product={item.product} scrollRef={scrollRef} {...rowActions} />
+            ),
+        [rowActions]
+    )
 
     const rows = useMemo<Row[] | null>(() => {
         if (!products) return null
@@ -123,27 +158,15 @@ export default function List({
     }
 
     return (
-        <FlatList
+        <Animated.FlatList
             onScroll={onScroll}
+            scrollEventThrottle={16}
             ref={scrollRef}
             data={rows}
-            keyExtractor={(item) => item.key}
+            keyExtractor={keyExtractor}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.contentContainer}
-            renderItem={({ item }) =>
-                item.kind === "header" ? (
-                    <SectionHeader title={item.title} count={item.count} />
-                ) : (
-                    <Product
-                        product={item.product}
-                        scrollRef={scrollRef}
-                        openEditProductModal={openEditProductModal}
-                        openSearchProductsBottomSheet={openSearchProductsBottomSheet}
-                        searchProduct={searchProduct}
-                        setQuery={setQuery}
-                    />
-                )
-            }
+            renderItem={renderItem}
         />
     )
 }

@@ -24,6 +24,8 @@ export default {
             infoPlist: {
                 ITSAppUsesNonExemptEncryption: false,
                 CFBundleDisplayName: "Shopping List",
+                // Let animations run at 120fps on ProMotion iPhones instead of the 60fps cap.
+                CADisableMinimumFrameDurationOnPhone: true,
             },
             googleServicesFile: process.env.GOOGLE_SERVICES_PLIST,
             config: {

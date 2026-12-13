@@ -1,5 +1,14 @@
 import { BlurView } from "expo-blur"
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import {
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    type ScrollViewInstance,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from "react-native"
 import { RefObject, useRef } from "react"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import MealTypeSegment from "@/components/recipes/mealTypeSegment"
@@ -22,7 +31,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
 
     const { activeFilter, updateFilter, setActiveFilter } = useRecipesStore()
 
-    const scrollViewRef = useRef<ScrollView>(null)
+    const scrollViewRef = useRef<ScrollViewInstance>(null)
     const maxTimeY = useRef(0)
 
     const handleMaxTimeFocus = () => {

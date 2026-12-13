@@ -1,13 +1,20 @@
-import { RefObject } from "react"
+import { memo, RefObject } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler"
+import Animated, {
+    Easing,
+    interpolateColor,
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+    withTiming,
+} from "react-native-reanimated"
+import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import * as Haptics from "expo-haptics"
 import { PressableScale } from "pressto"
 import { scheduleOnRN } from "react-native-worklets"
 import { Product as ProductType } from "@/types/list"
 import CategoryIcon from "@/components/categoryIcon"
-import { useProductsList } from "@/hooks/products-list/useProductsList"
+import { deleteProduct } from "@/hooks/products-list/useProductsList"
 import useThemes from "@/hooks/themes/useThemes"
 import { Pencil, Trash } from "lucide-react-native"
 import CustomImage from "@/components/customImage"
@@ -25,6 +32,9 @@ const OPEN_SHEET_DELAY = 3000
 const LONG_PRESS_DURATION = 2000
 const PRESS_RESET_DURATION = 150
 
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const SNAP_SPRING = { duration: 400, dampingRatio: 0.8 }
+
 type Props = {
     product: ProductType
     scrollRef: RefObject<FlatList | null>
@@ -34,7 +44,9 @@ type Props = {
     searchProduct: (product: string, category: Category) => void
 }
 
-export default function Product({
+export default memo(Product)
+
+function Product({
     product,
     scrollRef,
     openEditProductModal,
@@ -43,7 +55,6 @@ export default function Product({
     searchProduct,
 }: Props) {
     const { vars, actions: themesActions } = useThemes()
-    const { actions: productsListActions } = useProductsList()
 
     const offsetX = useSharedValue(0)
     const startX = useSharedValue(0)
@@ -104,21 +115,25 @@ export default function Product({
         .onUpdate((e) => {
             const newX = startX.value + e.translationX
             offsetX.value = Math.min(0, newX)
+
+            // One haptic when the delete point is crossed (only scheduled on the crossing, not per frame).
+            const passedDeletePoint = offsetX.value < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE
+            if (passedDeletePoint !== triggeredHaptic.value) {
+                triggeredHaptic.value = passedDeletePoint
+                if (passedDeletePoint) scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium)
+            }
         })
-        .onEnd(() => {
+        .onEnd((e) => {
             if (offsetX.value < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE) {
-                offsetX.value = withTiming(-500, { duration: 200 }, (finished) => {
-                    if (finished) scheduleOnRN(productsListActions.deleteProduct, product)
+                offsetX.value = withTiming(-500, { duration: 180, easing: EASE_OUT }, (finished) => {
+                    if (finished) scheduleOnRN(deleteProduct, product)
                 })
                 return
             }
-            const distanceToClosed = Math.abs(offsetX.value)
-            const distanceToOpen = Math.abs(offsetX.value - SWIPE_DISTANCE)
-            if (distanceToOpen < distanceToClosed) {
-                offsetX.value = withTiming(SWIPE_DISTANCE, { duration: 200 })
-            } else {
-                offsetX.value = withTiming(0, { duration: 200 })
-            }
+            // Snap open or closed by distance or a flick, carrying the finger's velocity.
+            const projected = offsetX.value + e.velocityX * 0.1
+            const target = Math.abs(projected - SWIPE_DISTANCE) < Math.abs(projected) ? SWIPE_DISTANCE : 0
+            offsetX.value = withSpring(target, { ...SNAP_SPRING, velocity: e.velocityX })
         })
         .simultaneousWithExternalGesture(scrollRef as any)
 
@@ -141,13 +156,6 @@ export default function Product({
         const baseWidth = isVisible ? 48 : 0
         const extraWidth = isVisible ? Math.max(0, -(offsetX.value - SWIPE_DISTANCE)) : 0
 
-        if (passedDeletePoint && !triggeredHaptic.value) {
-            triggeredHaptic.value = true
-            scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium)
-        } else if (!passedDeletePoint) {
-            triggeredHaptic.value = false
-        }
-
         return {
             width: baseWidth + extraWidth,
             opacity: isVisible ? 1 : 0,
@@ -159,80 +167,75 @@ export default function Product({
     })
 
     return (
-        <GestureHandlerRootView>
-            <View style={styles.wrapper}>
-                <View style={styles.deleteBackground}>
-                    <View
-                        style={[
-                            styles.editIconWrapper,
-                            {
-                                backgroundColor: vars.secondaryBackgroundColor,
-                                borderColor: vars.secondaryBorderColor,
-                            },
-                        ]}
-                    >
-                        <PressableScale onPress={handleEditPress}>
-                            <Pencil size={ICON_SIZE} color={vars.textColor} />
-                        </PressableScale>
-                    </View>
-
-                    <Animated.View style={[styles.deleteBackgroundInner, deleteBackgroundStyle]}>
-                        <PressableScale
-                            onPress={() => productsListActions.deleteProduct(product)}
-                            style={styles.deleteIconWrapper}
-                        >
-                            <Trash size={ICON_SIZE} color="white" />
-                        </PressableScale>
-                    </Animated.View>
+        <View style={styles.wrapper}>
+            <View style={styles.deleteBackground}>
+                <View
+                    style={[
+                        styles.editIconWrapper,
+                        {
+                            backgroundColor: vars.secondaryBackgroundColor,
+                            borderColor: vars.secondaryBorderColor,
+                        },
+                    ]}
+                >
+                    <PressableScale onPress={handleEditPress}>
+                        <Pencil size={ICON_SIZE} color={vars.textColor} />
+                    </PressableScale>
                 </View>
 
-                <GestureDetector gesture={panGesture}>
-                    <Animated.View style={[styles.container, animatedStyle, backgroundAnimatedStyle]}>
-                        <PressableScale
-                            style={styles.pressableContent}
-                            onPressIn={handlePressIn}
-                            onPressOut={handlePressOut}
-                        >
-                            {product.url && (
-                                <CustomImage style={styles.productImage} url={product.url} height={100} width={90} />
-                            )}
-
-                            {!product.url && (
-                                <View style={styles.iconContainer}>
-                                    <CategoryIcon category={product.category} />
-                                </View>
-                            )}
-
-                            <View style={[styles.textContainer, { borderColor: vars.borderColor }]}>
-                                <Text
-                                    style={[
-                                        styles.productName,
-                                        {
-                                            fontSize: vars.textSize,
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                >
-                                    {product.name}
-                                </Text>
-
-                                <Text
-                                    style={[
-                                        styles.addedBy,
-                                        {
-                                            fontSize: vars.labelSize,
-                                            color: themesActions.getLabelColor(product.user),
-                                        },
-                                    ]}
-                                >
-                                    added by {product.user}
-                                </Text>
-                            </View>
-                        </PressableScale>
-                    </Animated.View>
-                </GestureDetector>
+                <Animated.View style={[styles.deleteBackgroundInner, deleteBackgroundStyle]}>
+                    <PressableScale onPress={() => deleteProduct(product)} style={styles.deleteIconWrapper}>
+                        <Trash size={ICON_SIZE} color="white" />
+                    </PressableScale>
+                </Animated.View>
             </View>
-        </GestureHandlerRootView>
+
+            <GestureDetector gesture={panGesture}>
+                <Animated.View style={[styles.container, animatedStyle, backgroundAnimatedStyle]}>
+                    <PressableScale
+                        style={styles.pressableContent}
+                        onPressIn={handlePressIn}
+                        onPressOut={handlePressOut}
+                    >
+                        {product.url && (
+                            <CustomImage style={styles.productImage} url={product.url} height={100} width={90} />
+                        )}
+
+                        {!product.url && (
+                            <View style={styles.iconContainer}>
+                                <CategoryIcon category={product.category} />
+                            </View>
+                        )}
+
+                        <View style={[styles.textContainer, { borderColor: vars.borderColor }]}>
+                            <Text
+                                style={[
+                                    styles.productName,
+                                    {
+                                        fontSize: vars.textSize,
+                                        color: vars.textColor,
+                                    },
+                                ]}
+                            >
+                                {product.name}
+                            </Text>
+
+                            <Text
+                                style={[
+                                    styles.addedBy,
+                                    {
+                                        fontSize: vars.labelSize,
+                                        color: themesActions.getLabelColor(product.user),
+                                    },
+                                ]}
+                            >
+                                added by {product.user}
+                            </Text>
+                        </View>
+                    </PressableScale>
+                </Animated.View>
+            </GestureDetector>
+        </View>
     )
 }
 

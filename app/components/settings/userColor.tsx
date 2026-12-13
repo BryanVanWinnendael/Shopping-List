@@ -1,15 +1,8 @@
 import { useState } from "react"
 import { Modal, StyleSheet, Text, View } from "react-native"
 import ColorPicker, { type ColorFormatsObject, HueCircular, Panel1 } from "reanimated-color-picker"
-import Animated, {
-    Easing,
-    FadeIn,
-    FadeOut,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withTiming,
-} from "react-native-reanimated"
+import Animated from "react-native-reanimated"
+import { useModalAnimation } from "@/hooks/useModalAnimation"
 import * as Haptics from "expo-haptics"
 import { BlurView } from "expo-blur"
 import LiquidGlassView from "@/components/native/liquidGlassView"
@@ -26,29 +19,14 @@ type Props = {
 
 export default function UserColor({ user }: Props) {
     const { vars, theme, appearance } = useThemes()
-    const { setUserColors, userColors } = useSettingsStore()
+    const userColors = useSettingsStore((state) => state.userColors)
+    const setUserColors = useSettingsStore((state) => state.setUserColors)
 
-    const currentColor = useSharedValue(vars.accentColor)
-    const scale = useSharedValue(0.96)
-    const opacity = useSharedValue(0)
-
-    const [modalVisible, setModalVisible] = useState(false)
+    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
 
     const resetColor = vars.secondaryTextColor
 
     const [pickedColor, setPickedColor] = useState(userColors.colors[user] ? userColors.colors[user] : resetColor)
-
-    const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: scale.value }],
-        opacity: opacity.value,
-    }))
-
-    const onColorChange = (color: ColorFormatsObject) => {
-        "worklet"
-
-        currentColor.value = color.hex
-        scale.value = withSpring(1.05)
-    }
 
     const onColorPick = (color: ColorFormatsObject) => {
         setUserColors({
@@ -60,7 +38,6 @@ export default function UserColor({ user }: Props) {
         })
 
         setPickedColor(color.hex)
-        scale.value = withSpring(1)
 
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     }
@@ -78,37 +55,7 @@ export default function UserColor({ user }: Props) {
         })
 
         setPickedColor(resetColor)
-        setModalVisible(false)
-    }
-
-    const openModal = () => {
-        setModalVisible(true)
-
-        opacity.value = withTiming(1, {
-            duration: 140,
-            easing: Easing.out(Easing.quad),
-        })
-
-        scale.value = withSpring(1, {
-            damping: 18,
-            stiffness: 240,
-            mass: 0.6,
-        })
-    }
-
-    const closeModal = () => {
-        opacity.value = withTiming(0, {
-            duration: 110,
-            easing: Easing.in(Easing.quad),
-        })
-
-        scale.value = withTiming(0.96, {
-            duration: 110,
-        })
-
-        setTimeout(() => {
-            setModalVisible(false)
-        }, 110)
+        closeModal()
     }
 
     return (
@@ -125,7 +72,13 @@ export default function UserColor({ user }: Props) {
             </Text>
 
             <LiquidGlassView style={styles.buttonGlass} isInteractive>
-                <PressableScale onPress={openModal} style={styles.button}>
+                <PressableScale
+                    onPress={() => {
+                        setPickedColor(userColors.colors[user] ?? resetColor)
+                        openModal()
+                    }}
+                    style={styles.button}
+                >
                     <View
                         style={[
                             styles.colorPreview,
@@ -148,13 +101,9 @@ export default function UserColor({ user }: Props) {
                 </PressableScale>
             </LiquidGlassView>
 
-            <Modal visible={modalVisible} transparent animationType="none" onRequestClose={closeModal}>
+            <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={closeModal}>
                 <BlurView intensity={24} tint={appearance} style={styles.modalOverlay}>
-                    <Animated.View
-                        entering={FadeIn.duration(180)}
-                        exiting={FadeOut.duration(120)}
-                        style={[styles.animatedModal, animatedStyle]}
-                    >
+                    <Animated.View style={[styles.animatedModal, animatedStyle]}>
                         <LiquidGlassView style={styles.modalContent}>
                             <View style={styles.modalHeader}>
                                 <View>
@@ -184,7 +133,6 @@ export default function UserColor({ user }: Props) {
                                     value={pickedColor}
                                     sliderThickness={20}
                                     thumbSize={24}
-                                    onChange={onColorChange}
                                     onCompleteJS={onColorPick}
                                     boundedThumb
                                     style={styles.colorPicker}

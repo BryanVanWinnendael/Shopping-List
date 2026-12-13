@@ -77,8 +77,10 @@ const DRAWER_SCREENS: DrawerScreen[] = [
     { name: "settings", label: "Settings", sf: "gearshape", Icon: Settings },
 ]
 
-const PRESSABLES_ANIMATION_CONFIG = { damping: 30, stiffness: 200 }
-const PRESSABLES_CONFIG = { minScale: 0.9, activeOpacity: 0.6 }
+// Press feedback: quick, critically damped (no wobble), and still interruptible.
+// The old damping/stiffness spring took 400ms+ to settle on every button and row.
+const PRESSABLES_ANIMATION_CONFIG = { duration: 200, dampingRatio: 1 }
+const PRESSABLES_CONFIG = { minScale: 0.95, activeOpacity: 0.6 }
 const PRESSABLES_HANDLERS = { onPress: softHaptic }
 
 const TOAST_CONFIG: ToastConfig = {
@@ -119,11 +121,16 @@ export default function RootLayout() {
         loadProvider()
     }, [loadProvider])
 
+    // Settings once on startup (loadSettings also sets `user`, so it must not
+    // depend on it); user-scoped data whenever the user changes.
     useEffect(() => {
         loadSettings()
+    }, [loadSettings])
+
+    useEffect(() => {
         loadRecipes()
         loadNotifications()
-    }, [user])
+    }, [user, loadRecipes, loadNotifications])
 
     useEffect(() => {
         Appearance.setColorScheme(appearance ?? null) // null = follow system

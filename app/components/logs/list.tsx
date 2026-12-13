@@ -59,7 +59,7 @@ export default function List({ traces, loading, onEndReached, refreshing, onRefr
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
             ListEmptyComponent={isInitialLoading ? <SkeletonRows /> : <EmptyState />}
-            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : null}
+            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : undefined}
         />
     )
 }

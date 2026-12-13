@@ -6,7 +6,11 @@ import { Category } from "@/types/generated/models/category"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 
 export function useProductsSearchList() {
-    const { products: response, setProducts, setQuery } = useProductsSearchStore()
+    // Selectors, not the whole store: `query` changes on every product press, and
+    // subscribing to it re-rendered the entire home screen each time.
+    const response = useProductsSearchStore((state) => state.products)
+    const setProducts = useProductsSearchStore((state) => state.setProducts)
+    const setQuery = useProductsSearchStore((state) => state.setQuery)
 
     const bottomSheetRef = useRef<BottomSheetRef>(null)
     const flatListRef = useRef<FlatList>(null)
@@ -31,22 +35,28 @@ export function useProductsSearchList() {
 
         isFetching.current = true
 
-        const res = await productsSearchClient.fuzzySearchProducts(product, category, nextPage)
-        if (res) {
-            setProducts({
-                ...res,
-                products: [...products, ...res.products],
-            })
+        try {
+            const res = await productsSearchClient.fuzzySearchProducts(product, category, nextPage)
+            if (res) {
+                setProducts({
+                    ...res,
+                    products: [...products, ...res.products],
+                })
+            }
+        } finally {
+            // A failed request must not block paging forever.
+            isFetching.current = false
         }
-
-        isFetching.current = false
     }, [response])
 
-    const searchProduct = async (product: string, category: Category) => {
-        const res = await productsSearchClient.fuzzySearchProducts(product, category, 0)
-        if (!res) return
-        setProducts(res)
-    }
+    const searchProduct = useCallback(
+        async (product: string, category: Category) => {
+            const res = await productsSearchClient.fuzzySearchProducts(product, category, 0)
+            if (!res) return
+            setProducts(res)
+        },
+        [setProducts]
+    )
 
     useEffect(() => {
         flatListRef.current?.scrollToOffset({ offset: 0, animated: true })

@@ -44,8 +44,8 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
             onEndReached={onEndReached}
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-            ListEmptyComponent={isInitialLoading ? <InitialSkeleton /> : null}
-            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : null}
+            ListEmptyComponent={isInitialLoading ? <InitialSkeleton /> : undefined}
+            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : undefined}
         />
     )
 }

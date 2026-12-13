@@ -10,24 +10,41 @@ import * as ImagePicker from "expo-image-picker"
 import { storageClient } from "@/lib/storage"
 import { useEffect, useState } from "react"
 import { useProductsListStore } from "@/stores/useProductsListStore"
-import { useNotifications } from "@/hooks/notifications/useNotifications"
+import { pushNotification } from "@/hooks/notifications/useNotifications"
 import { Category } from "@/types/generated/models/category"
 
+// The products listener is app-wide: attach it once, no matter how many
+// components using this hook mount before the first snapshot arrives.
+let listening = false
+
+const listenToProducts = () => {
+    if (listening) return
+    listening = true
+    getFirebaseProducts(useProductsListStore.getState().setProducts).catch(() => {
+        // Allow the next mount to try again.
+        listening = false
+    })
+}
+
+// Plain function (no hook): list rows call this without subscribing to any store.
+export const deleteProduct = async (product: Product) => {
+    await deleteFirebaseProduct(product)
+    pushNotification("removed")
+}
+
+const cleanName = (name: string) => name.trim().replace(/\.$/, "")
+
 export function useProductsList() {
-    const { actions } = useNotifications()
-    const { user } = useSettingsStore()
-    const { products, setProducts } = useProductsListStore()
+    const user = useSettingsStore((state) => state.user)
 
     const [loading, setLoading] = useState<boolean>(false)
 
-    const createText = async (product?: string | null, category?: Category | null, recipe?: Product["recipe"]) => {
+    const createText = (product?: string | null, category?: Category | null, recipe?: Product["recipe"]) => {
         if (!user || !product) return
-
-        const clean = product.trim().replace(/\.$/, "")
 
         return {
             id: uuid.v4(),
-            name: clean,
+            name: cleanName(product),
             type: "text",
             user: user,
             date: Date.now(),
@@ -46,23 +63,16 @@ export function useProductsList() {
         if (!user) return
 
         const id = uuid.v4()
-        let clean = ""
         let uploadUrl
-
-        if (product) {
-            clean = product.trim().replace(/\.$/, "")
-        }
 
         if (image) {
             const response = await storageClient.uploadListImage(image, id)
-            if (response?.large) {
-                uploadUrl = response?.large
-            }
+            uploadUrl = response?.large
         }
 
         return {
             id,
-            name: clean,
+            name: product ? cleanName(product) : "",
             type: "image",
             user: user,
             date: Date.now(),
@@ -81,29 +91,21 @@ export function useProductsList() {
     ) => {
         setLoading(true)
 
-        let newProduct
-        if (url || image) {
-            newProduct = await createImage(product, url, image, recipe)
-        } else {
-            newProduct = await createText(product, category, recipe)
-        }
+        try {
+            const newProduct =
+                url || image ? await createImage(product, url, image, recipe) : createText(product, category, recipe)
 
-        if (newProduct) {
-            await createFirebaseProduct(newProduct)
-            actions.pushNotification("added")
+            if (newProduct) {
+                await createFirebaseProduct(newProduct)
+                pushNotification("added")
+            }
+        } finally {
+            // Always clear the spinner, also when the upload or write fails.
+            setLoading(false)
         }
-
-        setLoading(false)
     }
 
-    const deleteProduct = async (product: Product) => {
-        await deleteFirebaseProduct(product)
-        actions.pushNotification("removed")
-    }
-
-    useEffect(() => {
-        if (!products) getFirebaseProducts(setProducts)
-    }, [setProducts])
+    useEffect(listenToProducts, [])
 
     return {
         actions: {
@@ -112,7 +114,6 @@ export function useProductsList() {
         },
         states: {
             loading,
-            products,
         },
     }
 }

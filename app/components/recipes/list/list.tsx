@@ -45,9 +45,9 @@ export default function RecipesList({ toggleFavorite, sections, getNextPage, ref
             renderItem={renderRecipe}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
-            ListEmptyComponent={isInitialLoading ? <InitialSkeleton /> : null}
+            ListEmptyComponent={isInitialLoading ? <InitialSkeleton /> : undefined}
             ListFooterComponent={
-                loading && !isInitialLoading ? <ActivityIndicator style={styles.footerLoader} /> : null
+                loading && !isInitialLoading ? <ActivityIndicator style={styles.footerLoader} /> : undefined
             }
         />
     )

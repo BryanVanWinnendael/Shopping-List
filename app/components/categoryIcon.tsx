@@ -1,7 +1,7 @@
 import { CategoriesColors, Theme } from "@/types"
 import Svg, { Circle, Defs, G, Line, Path, Polyline, Rect } from "react-native-svg"
 import { View, StyleSheet } from "react-native"
-import { ReactNode } from "react"
+import { memo, ReactNode } from "react"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import useThemes from "@/hooks/themes/useThemes"
 import { Category } from "@/types/generated/models/category"
@@ -91,7 +91,10 @@ const styles = StyleSheet.create({
     },
 })
 
-export default function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
+// Memoized: it's in every list row and builds a sizeable SVG tree.
+export default memo(CategoryIcon)
+
+function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
     const { theme } = useThemes()
     const safeCategory: Category = category in backgroundColors ? category : "remaining"
 

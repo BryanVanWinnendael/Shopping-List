@@ -21,6 +21,7 @@ type ListHeaderProps = {
 
 const DOT_BOUNCE_HEIGHT = -6
 const DOT_STEP_DURATION = 300
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
 
 const hitBottomHaptic = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)
@@ -72,19 +73,16 @@ function useDotAnimation(isSearching: boolean, delay = 0) {
 
 export default function ListHeader({ maxWidth }: ListHeaderProps) {
     const { vars } = useThemes()
-    const { query } = useProductsSearchStore()
-    const { products } = useProductsListStore()
+    const query = useProductsSearchStore((state) => state.query)
+    const totalProducts = useProductsListStore((state) => (state.products ? Object.keys(state.products).length : 0))
 
     const isSearching = !!query
-    const totalProducts = products ? Object.keys(products).length : 0
 
     const progress = useSharedValue(isSearching ? 1 : 0)
 
     useEffect(() => {
-        progress.value = withTiming(isSearching ? 1 : 0, {
-            duration: 300,
-        })
-    }, [isSearching])
+        progress.set(withTiming(isSearching ? 1 : 0, { duration: 200, easing: EASE_OUT }))
+    }, [isSearching, progress])
 
     const countStyle = useAnimatedStyle(() => ({
         opacity: 1 - progress.value,

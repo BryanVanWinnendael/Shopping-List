@@ -16,10 +16,12 @@ type Props = {
 const HIDDEN_SCALE = 0.96
 const CLOSE_DURATION = 110
 
-const OPEN_FADE = { duration: 140, easing: Easing.out(Easing.quad) }
-const OPEN_SPRING = { damping: 18, stiffness: 240, mass: 0.6 }
-const CLOSE_FADE = { duration: CLOSE_DURATION, easing: Easing.in(Easing.quad) }
-const CLOSE_SCALE = { duration: CLOSE_DURATION }
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const OPEN_FADE = { duration: 140, easing: EASE_OUT }
+const OPEN_SPRING = { duration: 300, dampingRatio: 0.8 }
+// Ease-out on exit too: ease-in starts slow, which reads as lag right after the tap.
+const CLOSE_FADE = { duration: CLOSE_DURATION, easing: EASE_OUT }
+const CLOSE_SCALE = { duration: CLOSE_DURATION, easing: EASE_OUT }
 
 function formatBody(body: string | null) {
     if (!body) return ""

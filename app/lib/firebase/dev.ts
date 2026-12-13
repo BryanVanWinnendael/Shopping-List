@@ -11,7 +11,7 @@ import { logsClient } from "@/lib/logs"
 
 const createProduct = async (product: Product) => {
     try {
-        if (product.type == "text" && product.category === "remaining") {
+        if (product.type === "text" && product.category === "remaining") {
             const response = await categoryClient.getCategory(product.name)
             if (response) {
                 product.category = response.category
@@ -39,13 +39,16 @@ const createTestProduct = async (product: Product) => {
 const getProducts = async (setProducts: (products: Products) => any) => {
     try {
         const productsRef = ref(db, "products")
+        let logged = false
         onValue(productsRef, (snapshot) => {
             const data: Products = snapshot.val()
-            const sortedData = sortProductsByCategory(data)
-            setProducts(sortedData)
+            setProducts(sortProductsByCategory(data))
 
-            const msg = "Get product list"
-            logsClient.createLog(msg, "GET")
+            // Log the initial load only, not a request for every change on every device.
+            if (!logged) {
+                logged = true
+                logsClient.createLog("Get product list", "GET")
+            }
         })
     } catch (error) {
         console.error("Error getting products: ", error)

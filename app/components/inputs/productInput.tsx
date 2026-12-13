@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ActivityIndicator, Image, StyleSheet, TextInput, View } from "react-native"
+import { ActivityIndicator, Image, StyleSheet, TextInput, type TextInputInstance, View } from "react-native"
 import { PressableScale } from "pressto"
 import * as ImagePicker from "expo-image-picker"
 import { useSharedValue, withTiming } from "react-native-reanimated"
@@ -30,7 +30,7 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
     const { vars, appearance } = useThemes()
     const { actions, states } = useProductsList()
 
-    const inputRef = useRef<TextInput>(null)
+    const inputRef = useRef<TextInputInstance>(null)
     const previewHeight = useSharedValue(0)
 
     const [productName, setProductName] = useState("")

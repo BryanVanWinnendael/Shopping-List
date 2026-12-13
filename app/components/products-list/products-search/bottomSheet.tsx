@@ -48,7 +48,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                     ListEmptyComponent={
                         states.products.length === 0 ? (
                             <Text style={[styles.emptyText, { color: vars.textColor }]}>No results found</Text>
-                        ) : null
+                        ) : undefined
                     }
                     onEndReached={actions.getNextPage}
                     onEndReachedThreshold={0.5}

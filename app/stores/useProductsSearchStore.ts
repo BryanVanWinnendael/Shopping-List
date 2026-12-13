@@ -8,7 +8,7 @@ type SearchProductsState = {
     setProducts: (products: ProductsSearchResponse) => void
 }
 
-export const useProductsSearchStore = create<SearchProductsState>((set) => ({
+export const useProductsSearchStore = create<SearchProductsState>((set, get) => ({
     products: {
         products: [],
         dateUpdated: "",
@@ -25,7 +25,9 @@ export const useProductsSearchStore = create<SearchProductsState>((set) => ({
         set({ products })
     },
 
+    // Product rows clear the query on every press-out; skip the no-op updates.
     setQuery: (query: string | null) => {
+        if (get().query === query) return
         set({ query })
     },
 }))

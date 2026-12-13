@@ -41,55 +41,32 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     aColor: DEFAULT_ACOLOR,
     aColorUse: DEFAULT_ACOLORUSE,
     userColors: DEFAULT_USER_COLORS,
-    menuIcon: true,
     showFontSizeSheet: false,
-    recipes: [],
-    showUserSheet: false,
-    favoriteRecipes: [],
-    notifications: {
-        create: false,
-        delete: false,
-        cron: false,
-        expoToken: null,
-    },
     newUI: true,
-    useHeaderColor: false,
 
+    // Read everything in parallel and apply it in one update, so the app
+    // re-renders once on startup instead of once per setting.
     loadSettings: async () => {
-        const storedFontSize = await getFontSize()
-        if (storedFontSize !== null) {
-            set({ fontSize: parseInt(storedFontSize, 10) })
-        }
+        const [fontSize, user, theme, aColor, aColorUse, userColors, newUI] = await Promise.all([
+            getFontSize(),
+            getUser(),
+            getTheme(),
+            getAColor(),
+            getAColorUse(),
+            getUserColors(),
+            getNewUI(),
+        ])
 
-        const storedUser = await getUser()
-        if (storedUser !== null) {
-            set({ user: storedUser })
-        }
+        const next: Partial<SettingsState> = {}
+        if (fontSize !== null) next.fontSize = parseInt(fontSize, 10)
+        if (user !== null) next.user = user
+        if (theme !== null) next.theme = theme as Theme
+        if (aColor !== null) next.aColor = aColor
+        if (aColorUse !== null) next.aColorUse = aColorUse
+        if (userColors !== null) next.userColors = userColors
+        if (newUI !== null) next.newUI = newUI
 
-        const storedTheme = await getTheme()
-        if (storedTheme !== null) {
-            set({ theme: storedTheme as Theme })
-        }
-
-        const storedAColor = await getAColor()
-        if (storedAColor !== null) {
-            set({ aColor: storedAColor })
-        }
-
-        const storedAColorUse = await getAColorUse()
-        if (storedAColorUse !== null) {
-            set({ aColorUse: storedAColorUse })
-        }
-
-        const storedUserColors = await getUserColors()
-        if (storedUserColors !== null) {
-            set({ userColors: storedUserColors })
-        }
-
-        const storedNewUI = await getNewUI()
-        if (storedNewUI !== null) {
-            set({ newUI: storedNewUI })
-        }
+        set(next)
     },
 
     setUser: async (user: User) => {

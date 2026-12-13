@@ -1,15 +1,8 @@
 import { useState } from "react"
 import { Modal, StyleSheet, Text, View } from "react-native"
 import Slider from "@react-native-community/slider"
-import Animated, {
-    Easing,
-    FadeIn,
-    FadeOut,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withTiming,
-} from "react-native-reanimated"
+import Animated from "react-native-reanimated"
+import { useModalAnimation } from "@/hooks/useModalAnimation"
 import * as Haptics from "expo-haptics"
 import { BlurView } from "expo-blur"
 import LiquidGlassView from "@/components/native/liquidGlassView"
@@ -23,62 +16,23 @@ import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, SHEET_CTA_HEIGHT 
 
 export default function FontSize() {
     const { vars, theme, appearance } = useThemes()
-    const { fontSize, setFontSize } = useSettingsStore()
+    const fontSize = useSettingsStore((state) => state.fontSize)
+    const setFontSize = useSettingsStore((state) => state.setFontSize)
 
-    const scale = useSharedValue(0.96)
-    const opacity = useSharedValue(0)
-
-    const [modalVisible, setModalVisible] = useState(false)
+    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
     const [tempFontSize, setTempFontSize] = useState(fontSize)
 
     const getTextSize = tempFontSize / 2
     const getLabelSize = tempFontSize / 3
 
     const resetFontSize = () => {
-        scale.value = withSpring(1)
-
         setTempFontSize(DEFAULT_FONT_SIZE)
         setFontSize(DEFAULT_FONT_SIZE)
     }
 
     const applyFontSize = () => {
         setFontSize(tempFontSize)
-        setModalVisible(false)
-    }
-
-    const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: scale.value }],
-        opacity: opacity.value,
-    }))
-
-    const openModal = () => {
-        setModalVisible(true)
-
-        opacity.value = withTiming(1, {
-            duration: 140,
-            easing: Easing.out(Easing.quad),
-        })
-
-        scale.value = withSpring(1, {
-            damping: 18,
-            stiffness: 240,
-            mass: 0.6,
-        })
-    }
-
-    const closeModal = () => {
-        opacity.value = withTiming(0, {
-            duration: 110,
-            easing: Easing.in(Easing.quad),
-        })
-
-        scale.value = withTiming(0.96, {
-            duration: 110,
-        })
-
-        setTimeout(() => {
-            setModalVisible(false)
-        }, 110)
+        closeModal()
     }
 
     return (
@@ -122,19 +76,22 @@ export default function FontSize() {
                 </View>
 
                 <LiquidGlassView style={styles.editGlass} isInteractive>
-                    <PressableScale onPress={openModal} style={styles.editButton}>
+                    <PressableScale
+                        onPress={() => {
+                            // Start from the saved size (it may have loaded after mount, or a previous edit was cancelled).
+                            setTempFontSize(fontSize)
+                            openModal()
+                        }}
+                        style={styles.editButton}
+                    >
                         <Text style={[styles.editText, { color: vars.textColor }]}>Edit</Text>
                     </PressableScale>
                 </LiquidGlassView>
             </View>
 
-            <Modal visible={modalVisible} transparent animationType="none" onRequestClose={closeModal}>
+            <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={closeModal}>
                 <BlurView intensity={24} tint={appearance} style={styles.modalOverlay}>
-                    <Animated.View
-                        entering={FadeIn.duration(180)}
-                        exiting={FadeOut.duration(120)}
-                        style={[styles.animatedModal, animatedStyle]}
-                    >
+                    <Animated.View style={[styles.animatedModal, animatedStyle]}>
                         <LiquidGlassView style={styles.modalContent}>
                             <View style={styles.modalHeader}>
                                 <View>
@@ -169,14 +126,7 @@ export default function FontSize() {
                                     value={tempFontSize}
                                     onValueChange={(val) => setTempFontSize(Math.round(val))}
                                     minimumTrackTintColor={vars.accentColor}
-                                    onSlidingStart={() => {
-                                        scale.value = withSpring(1.02)
-
-                                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                                    }}
-                                    onSlidingComplete={() => {
-                                        scale.value = withSpring(1)
-                                    }}
+                                    onSlidingStart={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
                                 />
                             </View>
 
