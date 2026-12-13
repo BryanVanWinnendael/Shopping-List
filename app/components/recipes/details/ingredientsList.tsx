@@ -22,9 +22,10 @@ export default function IngredientsList({ recipe }: Props) {
 
     const selectedSet = useMemo(() => new Set(selected), [selected])
     const ingredients = recipe?.ingredients ?? []
+    // Only public recipes get their own block in the shopping list; private recipe items land in the normal list
     const recipeRef = useMemo(
-        () => (recipe ? { id: recipe.id, title: recipe.title } : null),
-        [recipe?.id, recipe?.title]
+        () => (recipe?.public ? { id: recipe.id, title: recipe.title } : null),
+        [recipe?.id, recipe?.title, recipe?.public]
     )
 
     const allAdded = ingredients.length > 0 && selected.length === ingredients.length
