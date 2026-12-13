@@ -2,12 +2,15 @@ import React, { forwardRef, useImperativeHandle, useMemo, useState } from "react
 import { StyleSheet, View } from "react-native"
 import { BottomSheet, Button, Group, Host, RNHostView } from "@expo/ui/swift-ui"
 import { presentationBackground, presentationDetents, presentationDragIndicator } from "@expo/ui/swift-ui/modifiers"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { BottomSheetProps, BottomSheetRef } from "./appBottomSheet"
+import { glassScrim } from "./glassScrim"
 
 const ProductionBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
     ({ children, index = -1, snapPoints = [], onClose, backgroundMode = "default", backgroundColor }, ref) => {
         const [isPresented, setIsPresented] = useState(index >= 0)
         const [currentIndex, setCurrentIndex] = useState(Math.max(index, 0))
+        const insets = useSafeAreaInsets()
 
         const detents = useMemo(() => {
             return snapPoints.map((point) => {
@@ -165,6 +168,16 @@ const ProductionBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
                     <Group modifiers={modifiers}>
                         <RNHostView>
                             <View style={styles.content}>
+                                {backgroundColor && !shouldUseCustomBackground && (
+                                    <View
+                                        pointerEvents="none"
+                                        style={[
+                                            styles.scrim,
+                                            { bottom: -insets.bottom, backgroundColor: glassScrim(backgroundColor) },
+                                        ]}
+                                    />
+                                )}
+
                                 <View style={styles.children}>{children}</View>
                             </View>
                         </RNHostView>
@@ -186,6 +199,15 @@ const styles = StyleSheet.create({
     content: {
         flex: 1,
         backgroundColor: "transparent",
+        overflow: "visible",
+    },
+    // Bleeds into the grabber strip above and the home-indicator inset below,
+    // like the development sheet's backdrop.
+    scrim: {
+        position: "absolute",
+        top: -20,
+        left: 0,
+        right: 0,
     },
     children: {
         flex: 1,

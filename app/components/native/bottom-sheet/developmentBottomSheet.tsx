@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import CommunityBottomSheet from "@expo/ui/community/bottom-sheet"
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import type { BottomSheetProps, BottomSheetRef } from "./appBottomSheet"
+import { glassScrim } from "./glassScrim"
 
 // The sheet's own material stays untouched so liquid glass keeps showing
 // through; the app background is painted on a backdrop layer that fades in.
@@ -99,9 +100,11 @@ const DevelopmentBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
             [backdrop, currentIndex, snapPoints, span, windowHeight]
         )
 
+        const scrim = backgroundColor ? glassScrim(backgroundColor) : GLASS_BACKDROP
+
         const backdropStyle = useAnimatedStyle(() => ({
             backgroundColor: backgroundColor
-                ? interpolateColor(backdrop.value, [0, 1], [GLASS_BACKDROP, backgroundColor])
+                ? interpolateColor(backdrop.value, [0, 1], [scrim, backgroundColor])
                 : GLASS_BACKDROP,
         }))
 
