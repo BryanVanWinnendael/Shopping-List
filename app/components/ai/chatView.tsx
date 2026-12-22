@@ -10,7 +10,7 @@ import {
     View,
 } from "react-native"
 import { useGlobalSearchParams } from "expo-router"
-import { ArrowUp, Check, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
+import { ArrowUp, Check, ChevronDown, ChevronUp, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { PressableScale } from "pressto"
 import * as Haptics from "expo-haptics"
@@ -24,7 +24,7 @@ import { runAction, type ActionReceipt, type ChatCard } from "@/lib/ai/actions"
 import ChatCards from "@/components/ai/recipeCards"
 import { chat } from "@/lib/ai/chat"
 import { getCapabilitiesReply, isCapabilitiesQuestion } from "@/lib/ai/capabilities"
-import { formatTokens, loadTokenUsage, useTokenUsage } from "@/lib/ai/usage"
+import UsagePanel, { useUsageSummary } from "@/components/ai/usagePanel"
 import { CloudError } from "@/lib/ai/fallbackChat"
 import {
     BAR_FONT_SIZE,
@@ -80,7 +80,7 @@ const friendlyError = (error: unknown) => {
         }
 
         if (error.status === 402) {
-            return `${name} is out of credit. It will try the next provider.`
+            return `${name} is out of credit. Resend to try again later.`
         }
 
         if (error.status === 429) {
@@ -276,19 +276,16 @@ export default function ChatView({ pathname, provider }: Props) {
     )
     const canSend = !!input.trim() && !sending
 
-    const { totalTokens, window } = useTokenUsage()
-    const usageSummary = window
-        ? `${formatTokens(Math.max(0, window.limit - window.remaining))}/${formatTokens(window.limit)}`
-        : totalTokens > 0
-          ? `${formatTokens(totalTokens)} lifetime`
-          : ""
+    // Short usage line in the header; tap it for the full overview.
+    const usageSummary = useUsageSummary()
+    const showsUsage = provider === "cloud"
+    const [usageOpen, setUsageOpen] = useState(false)
 
     // Counter-based ids can't collide the way Date.now() can for two messages in the same millisecond.
     const createId = (prefix: string) => `${prefix}-${++idCounter.current}`
 
     // One conversation for the whole app: it stays when the user changes screen.
     useEffect(() => {
-        loadTokenUsage()
         void prepareAiContext()
     }, [])
 
@@ -493,10 +490,29 @@ export default function ChatView({ pathname, provider }: Props) {
                     <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
                         Assistant
                     </Text>
-                    <Text style={[styles.context, { color: vars.secondaryTextColor }]} numberOfLines={1}>
-                        {PROVIDER_LABELS[provider]}
-                        {usageSummary ? ` · ${usageSummary}` : ""}
-                    </Text>
+                    {showsUsage ? (
+                        <PressableScale
+                            onPress={() => setUsageOpen((open) => !open)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`AI usage${usageSummary ? `: ${usageSummary}` : ""}`}
+                            accessibilityState={{ expanded: usageOpen }}
+                            hitSlop={6}
+                            style={styles.contextButton}
+                        >
+                            <Text style={[styles.context, { color: vars.secondaryTextColor }]} numberOfLines={1}>
+                                {usageSummary || "AI usage"}
+                            </Text>
+                            {usageOpen ? (
+                                <ChevronUp size={14} color={vars.secondaryTextColor} strokeWidth={2.4} />
+                            ) : (
+                                <ChevronDown size={14} color={vars.secondaryTextColor} strokeWidth={2.4} />
+                            )}
+                        </PressableScale>
+                    ) : (
+                        <Text style={[styles.context, { color: vars.secondaryTextColor }]} numberOfLines={1}>
+                            {PROVIDER_LABELS[provider]}
+                        </Text>
+                    )}
                 </View>
 
                 {messages.length > 0 && (
@@ -512,6 +528,12 @@ export default function ChatView({ pathname, provider }: Props) {
                     </PressableScale>
                 )}
             </View>
+
+            {showsUsage && usageOpen && (
+                <View style={[styles.usageCard, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
+                    <UsagePanel />
+                </View>
+            )}
 
             <KeyboardAvoidingView
                 style={styles.keyboard}
@@ -697,6 +719,20 @@ const styles = StyleSheet.create({
     },
     messageTheirs: {
         alignSelf: "flex-start",
+    },
+    contextButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 3,
+        marginTop: 1,
+    },
+    usageCard: {
+        marginHorizontal: 16,
+        marginBottom: SPACING.m,
+        padding: SPACING.l,
+        borderRadius: 22,
+        borderCurve: "continuous",
     },
     newChat: {
         width: 36,

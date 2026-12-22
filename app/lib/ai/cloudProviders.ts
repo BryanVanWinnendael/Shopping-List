@@ -14,6 +14,11 @@ type CloudProvider = {
     extraHeaders?: Record<string, string>
 }
 
+/**
+ * Tried in this order. Groq first: fast, good at actions, and its free tier
+ * only has rate limits (most often tokens per minute). OpenRouter's free
+ * models catch the overflow.
+ */
 export const CLOUD_PROVIDERS: CloudProvider[] = [
     {
         id: "groq",
@@ -43,8 +48,7 @@ export type CloudTarget = {
 
 /**
  * Providers the app can actually use right now, in order of preference.
- * Only providers with a configured key are included, and only their first
- * two models — enough for a fallback without hammering rate limits.
+ * Only providers with a configured key are included.
  */
 const cleanKey = (key: string | undefined) => key?.trim().replace(/^["']|["']$/g, "") || undefined
 

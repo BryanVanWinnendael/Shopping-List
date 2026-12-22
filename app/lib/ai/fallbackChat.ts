@@ -9,7 +9,7 @@ import {
     type ActionReceipt,
     type ChatCard,
 } from "./actions"
-import { recordTokenUsage } from "./usage"
+import { recordAiFailure, recordAiSuccess } from "./usage"
 import { ChatOptions, ChatReply } from "@/types/ai"
 
 type ChatMessage = {
@@ -24,6 +24,7 @@ type ChatMessage = {
 }
 
 const MAX_TOOL_ROUNDS = 4
+const MAX_TOKENS = 1200
 
 class CloudError extends Error {
     status: number
@@ -39,6 +40,16 @@ class CloudError extends Error {
 
 export { CloudError }
 
+/**
+ * Provider hiccups are expected (free tiers hit limits all the time) and the
+ * next provider takes over, so they're logged quietly: console.warn/error
+ * would pop up as a LogBox banner in dev builds. Only a failure of the last
+ * provider reaches the user, as the chat's error message.
+ */
+const quiet = (...args: unknown[]) => {
+    if (__DEV__) console.log("[ai]", ...args)
+}
+
 async function requestCloud(target: CloudTarget, messages: ChatMessage[], withTools: boolean) {
     const response = await fetch(`${target.provider.baseUrl}/chat/completions`, {
         method: "POST",
@@ -51,15 +62,16 @@ async function requestCloud(target: CloudTarget, messages: ChatMessage[], withTo
             model: target.model,
             messages,
             temperature: 0.3,
-            max_completion_tokens: 1200,
+            max_completion_tokens: MAX_TOKENS,
             ...(withTools ? { tools: AI_TOOLS, tool_choice: "auto" } : {}),
         }),
     })
 
     if (!response.ok) {
         const errorText = await response.text()
+        recordAiFailure(target, response.status, response.headers)
 
-        console.error(`${target.provider.name} request failed (${target.model}, ${response.status})`, errorText)
+        quiet(`${target.provider.name} request failed (${target.model}, ${response.status})`, errorText)
 
         throw new CloudError(
             response.status,
@@ -70,9 +82,8 @@ async function requestCloud(target: CloudTarget, messages: ChatMessage[], withTo
 
     const data = await response.json()
 
-    // Meter every cloud call: lifetime totals persist locally, and the
-    // provider's rate-limit headers expose the remaining window when present.
-    void recordTokenUsage(`${target.provider.id}:${target.model}`, data?.usage, response.headers)
+    // Meter every call: tokens on this phone, and the provider's own limits from its headers.
+    recordAiSuccess(target, response.headers)
 
     return data
 }
@@ -236,7 +247,7 @@ async function completeWithTarget(
             if (withTools && error instanceof CloudError && error.status === 400) {
                 // After actions ran, a plain retry would lose their results: write the closing reply instead.
                 if (run.acted) return finishWithoutTools(target, run)
-                console.warn(`${target.provider.name} (${target.model}) rejected tools, retrying without them.`)
+                quiet(`${target.provider.name} (${target.model}) rejected tools, retrying without them.`)
                 withTools = false
                 current = stripToolHistory(current)
                 data = await requestCloud(target, current, false)
@@ -259,7 +270,7 @@ async function completeWithTarget(
             // Reasoning models sometimes answer an action result with nothing at all.
             if (run.acted) return finishWithoutTools(target, run)
 
-            console.error(`${target.provider.name} (${target.model}) returned an empty response.`, data)
+            quiet(`${target.provider.name} (${target.model}) returned an empty response.`, data)
             throw new Error(`${target.provider.name} returned an empty response`)
         }
 
@@ -337,27 +348,16 @@ export async function completeFallbackChat({
                     try {
                         return reply(await finishWithoutTools(next, run), run)
                     } catch (finishError) {
-                        console.warn(
-                            `${next.provider.name} (${next.model}) couldn't write the closing reply.`,
-                            finishError
-                        )
+                        quiet(`${next.provider.name} (${next.model}) couldn't write the closing reply.`, finishError)
                     }
                 }
                 return reply("", run)
             }
 
-            // Auth, quota, and rate problems are worth retrying elsewhere;
-            // anything else is a real failure worth surfacing.
-            if (
-                error instanceof CloudError &&
-                (error.status === 429 || error.status === 402 || error.status === 403 || error.status === 401)
-            ) {
-                console.warn(`${target.provider.name} (${target.model}) unavailable, trying next provider.`)
-                continue
-            }
-
-            console.error(`${target.provider.name} failed. Not falling back.`, error)
-            throw error
+            // Nothing ran yet, so any failure (quota, overload, a retired model,
+            // the network) is safe to retry on the next provider. The last error
+            // is reported when they all fail.
+            quiet(`${target.provider.name} (${target.model}) failed, trying the next provider.`, error)
         }
     }
 

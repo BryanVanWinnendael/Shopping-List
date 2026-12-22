@@ -1,5 +1,5 @@
 import { db } from "@/config/firebase"
-import { onValue, ref, set } from "firebase/database"
+import { onValue, ref, runTransaction, set } from "firebase/database"
 import { categoryClient } from "../category"
 import { storageClient } from "@/lib/storage"
 import { sortProductsByCategory } from "."
@@ -112,6 +112,25 @@ const updateProduct = async (product: Product) => {
     }
 }
 
+// Shared daily counter of free AI requests (one small node: { date, count }).
+const AI_COUNTER_PATH = "aiUsage/freeRequests"
+
+type AiCounter = { date: string; count: number } | null
+
+const countAiRequest = async (date: string) => {
+    await runTransaction(ref(db, AI_COUNTER_PATH), (value: AiCounter) =>
+        value && value.date === date ? { date, count: value.count + 1 } : { date, count: 1 }
+    )
+}
+
+const watchAiRequests = async (onChange: (value: AiCounter) => void) =>
+    onValue(
+        ref(db, AI_COUNTER_PATH),
+        (snapshot) => onChange(snapshot.val()),
+        // Not allowed or offline: stay silent, the app falls back to its own count.
+        () => {}
+    )
+
 export const dev = {
     getProducts,
     createProduct,
@@ -119,4 +138,6 @@ export const dev = {
     deleteProduct,
     updateCategory,
     updateProduct,
+    countAiRequest,
+    watchAiRequests,
 }

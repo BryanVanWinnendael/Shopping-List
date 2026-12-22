@@ -11,7 +11,7 @@ import { AIProvider } from "@/types/ai"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 import { supportsOnDeviceAI } from "@/lib/ai/settings"
 import { CLOUD_PROVIDERS } from "@/lib/ai/cloudProviders"
-import { formatTokens, loadTokenUsage, useTokenUsage } from "@/lib/ai/usage"
+import UsagePanel from "@/components/ai/usagePanel"
 
 const getProviderLabel = (provider: AIProvider | null) => {
     switch (provider) {
@@ -61,7 +61,6 @@ export default function AiModel() {
         }
 
         initialize()
-        loadTokenUsage()
 
         return () => {
             mounted = false
@@ -130,7 +129,11 @@ export default function AiModel() {
                         selected={provider === "cloud"}
                         disabled={checkingBuiltInSupport}
                         onPress={(enabled) => handleSelectProvider("cloud", enabled)}
-                        footer={<TokenUsage />}
+                        footer={
+                            <View style={styles.usage}>
+                                <UsagePanel />
+                            </View>
+                        }
                     />
 
                     <ProviderOption
@@ -145,47 +148,6 @@ export default function AiModel() {
                 </View>
             </Accordion>
         </SettingsRow>
-    )
-}
-
-function TokenUsage() {
-    const { vars } = useThemes()
-    const { totalTokens, window } = useTokenUsage()
-
-    const used = window ? Math.max(0, window.limit - window.remaining) : 0
-    const fraction = window && window.limit > 0 ? Math.min(1, used / window.limit) : 0
-    const subColor = vars.secondaryTextColor
-
-    return (
-        <View style={styles.usage}>
-            {window ? (
-                <>
-                    <View style={[styles.progressTrack, { backgroundColor: vars.secondaryBorderColor, marginTop: 0 }]}>
-                        <View
-                            style={[
-                                styles.progressFill,
-                                { backgroundColor: vars.accentColor, width: `${Math.round(fraction * 100)}%` },
-                            ]}
-                        />
-                    </View>
-                    <Text style={[styles.usageText, { color: vars.textColor }]}>
-                        {formatTokens(used)} of {formatTokens(window.limit)} tokens used
-                    </Text>
-                    <Text style={[styles.usageSub, { color: subColor }]}>
-                        {window.reset ? `Resets in ${window.reset} - ` : ""}
-                        {formatTokens(totalTokens)} lifetime tokens
-                    </Text>
-                </>
-            ) : totalTokens > 0 ? (
-                <Text style={[styles.usageSub, { color: subColor }]}>
-                    {formatTokens(totalTokens)} lifetime tokens - window usage appears after your next chat
-                </Text>
-            ) : (
-                <Text style={[styles.usageSub, { color: subColor }]}>
-                    Token usage appears here after your first chat.
-                </Text>
-            )}
-        </View>
     )
 }
 
@@ -320,14 +282,5 @@ const styles = StyleSheet.create({
     usage: {
         marginTop: 10,
         gap: 4,
-    },
-
-    usageText: {
-        fontSize: 13,
-        fontWeight: "600",
-    },
-
-    usageSub: {
-        fontSize: 12,
     },
 })

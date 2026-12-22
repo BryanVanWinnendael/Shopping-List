@@ -42,6 +42,18 @@ export const updateProduct = async (product: Product) => {
     return await module.updateProduct(product)
 }
 
+/** Adds one to the shared count of free AI requests today (all phones together). */
+export const countAiRequest = async (date: string) => {
+    const module = await getModule()
+    await module.countAiRequest(date)
+}
+
+/** Follows the shared count; returns a function that stops following. */
+export const watchAiRequests = async (onChange: (value: { date: string; count: number } | null) => void) => {
+    const module = await getModule()
+    return module.watchAiRequests(onChange)
+}
+
 // Sorts the given products-list of products based on predefined categories order
 export const CATEGORY_PRIORITY: { [key in Category]: number } = CATEGORY_ORDER.reduce(
     (acc, category, index) => {
