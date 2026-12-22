@@ -10,7 +10,15 @@ import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_deta
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { scaleIngredientName } from "./amounts"
 import { findRecipe, knownSummaries, RecipeQuery } from "./recipeLookup"
-import { AiAction } from "./types"
+import { AiAction, ChatCard } from "./types"
+
+/**
+ * Card data rides along on the result under a symbol key: JSON.stringify
+ * skips it, so image urls and such never cost the model any tokens.
+ */
+const CARD = Symbol("card")
+type WithCard = { [CARD]?: ChatCard }
+const cardOf = (result: unknown) => (result as WithCard | null)?.[CARD] ?? null
 
 const MEAL_TYPES: MealType[] = ["Breakfast", "Lunch", "Dinner", "Dessert"]
 
@@ -39,13 +47,26 @@ export const getRecipe: AiAction<RecipeQuery> = {
     label: "Looking up the recipe",
     changesData: false,
     description:
-        "Get a recipe's title, id, serving size and ingredients. Use it when the user talks about a recipe that isn't open on screen, e.g. 'add the lasagna ingredients to my list' from any screen. With no id or title it returns the recipe that's open.",
+        "Get a saved recipe's title, id, serving size and ingredients. Use it when the user talks about a recipe that isn't open on screen, e.g. 'add the lasagna ingredients to my list' from any screen, or to show one of their recipes (the app shows it as a card). With no id or title it returns the recipe that's open.",
     parameters: { type: "object", properties: recipeParams },
 
     async run(args, context) {
         const found = await findRecipe(args, context)
-        return "recipe" in found ? found.recipe : found
+        if (!("recipe" in found)) return found
+        const { id, title, persons, ingredients, time, image, source } = found.recipe
+        return {
+            id,
+            title,
+            persons,
+            time,
+            ingredients,
+            [CARD]: {
+                kind: "recipe",
+                recipe: { title, image, time, persons, ingredients, source, recipeId: id },
+            },
+        }
     },
+    card: cardOf,
 }
 
 type ConvertArgs = RecipeQuery & { persons?: number; items?: string[]; fromPersons?: number }
@@ -223,7 +244,7 @@ export const findOnlineRecipes: AiAction<{ query?: string }> = {
     label: "Searching recipes online",
     changesData: false,
     description:
-        "Search recipes online ('something with chicken and rice', 'quick vegetarian pasta'). Returns titles and urls. Show the titles as a short list; the user can then ask to add the ingredients, save one, or open one.",
+        "Search recipes online ('something with chicken and rice', 'quick vegetarian pasta'). Returns titles and urls. The app shows the results as picture cards the user can tap, so don't list the titles again; just add a short line. The user can then ask to see, add, save or open one.",
     parameters: {
         type: "object",
         properties: { query: { type: "string", description: "A few search words." } },
@@ -234,10 +255,13 @@ export const findOnlineRecipes: AiAction<{ query?: string }> = {
         const response = await onlineRecipesClient.searchOnlineRecipes(query.trim(), EMPTY_FILTER, 1)
         const recipes = (response?.recipes ?? []).slice(0, 8)
         recipes.forEach((recipe) => seenOnline.set(recipe.url, recipe))
-        return recipes.length
-            ? { recipes: recipes.map(({ title, url }) => ({ title, url })) }
-            : { error: `Nothing found online for "${query}".` }
+        if (!recipes.length) return { error: `Nothing found online for "${query}".` }
+        return {
+            recipes: recipes.map(({ title, url }) => ({ title, url })),
+            [CARD]: { kind: "recipes", recipes: recipes.map(({ title, url, image }) => ({ title, url, image })) },
+        }
     },
+    card: cardOf,
 }
 
 /** The online recipe that's open, or one from a search, in full. */
@@ -251,14 +275,33 @@ export const getOnlineRecipe: AiAction<{ url?: string }> = {
     label: "Reading the recipe",
     changesData: false,
     description:
-        "Get an online recipe's ingredients, steps, serving size and time, by url from find_online_recipes. Without a url it returns the online recipe that's open.",
+        "Get an online recipe's ingredients, steps, serving size and time, by url from find_online_recipes. Without a url it returns the online recipe that's open. The app shows it as a card with its photo, ingredients, source link and buttons to add it to the list, save it or open it.",
     parameters: { type: "object", properties: { url: { type: "string" } } },
     async run({ url }, context) {
         const details = await onlineDetails(url, context.openOnlineRecipe)
         if (!details) return { error: "No online recipe is open and no url was given." }
-        const { title, ingredients, instructions, persons, time } = details
-        return { title, ingredients, instructions, persons, time }
+        const { title, ingredients, instructions, persons, time, image, source } = details
+        return {
+            title,
+            ingredients,
+            instructions,
+            persons,
+            time,
+            [CARD]: {
+                kind: "recipe",
+                recipe: {
+                    title,
+                    image: image || seenOnline.get(url ?? "")?.image,
+                    time,
+                    persons,
+                    ingredients,
+                    source,
+                    url: url ?? null,
+                },
+            },
+        }
     },
+    card: cardOf,
 }
 
 export const saveOnlineRecipe: AiAction<{ url?: string }, { recipe?: RecipeSummary | null; error?: string }> = {

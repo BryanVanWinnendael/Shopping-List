@@ -12,6 +12,9 @@ export type ResolvedRecipe = {
     title: string
     persons: number | null
     ingredients: string[]
+    image: string | null
+    source: string | null
+    time: number | null
 }
 
 export type RecipeQuery = { recipeId?: string; recipeTitle?: string }
@@ -25,6 +28,9 @@ const fromSaved = (recipe: Recipe): ResolvedRecipe => ({
     title: recipe.title,
     persons: recipe.persons ?? null,
     ingredients: (recipe.ingredients ?? []).map((item) => item?.product?.trim() ?? "").filter(Boolean),
+    image: recipe.banner || null,
+    source: recipe.source || null,
+    time: recipe.time ?? null,
 })
 
 async function loadSaved(id: string, context: ActionContext): Promise<Lookup> {
@@ -78,6 +84,9 @@ export async function findRecipe({ recipeId, recipeTitle }: RecipeQuery, context
                     title: online.title,
                     persons: online.persons ?? null,
                     ingredients: online.ingredients.map((item) => item.trim()).filter(Boolean),
+                    image: online.image || null,
+                    source: online.source || null,
+                    time: online.time || null,
                 },
             }
         }

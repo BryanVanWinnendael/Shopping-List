@@ -20,5 +20,5 @@ export async function completeLocalChat({
 
     const result = await generateText(llmMessages)
 
-    return { text: result.text.trim(), receipts: [] }
+    return { text: result.text.trim(), receipts: [], cards: [] }
 }

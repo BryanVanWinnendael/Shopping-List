@@ -11,9 +11,9 @@ import {
 } from "./recipes"
 import { deleteRecipe, updateRecipe } from "./manageRecipes"
 import { changeAccentColor, changeTextSize, changeTheme, openScreen, searchProducts } from "./app"
-import { ActionContext, ActionReceipt, AiAction } from "./types"
+import { ActionContext, ActionReceipt, AiAction, ChatCard } from "./types"
 
-export type { ActionContext, ActionReceipt, AiAction } from "./types"
+export type { ActionContext, ActionReceipt, AiAction, ChatCard, RecipeCardData } from "./types"
 
 /**
  * Everything the assistant can do, on every screen except the admin ones.
@@ -65,6 +65,8 @@ export type ActionOutcome = {
     content: string
     /** For the user, only when data changed. */
     receipt: ActionReceipt | null
+    /** Rich content for the chat, e.g. a recipe card. */
+    card?: ChatCard | null
 }
 
 const fail = (error: string): ActionOutcome => ({ content: JSON.stringify({ error }), receipt: null })
@@ -91,7 +93,7 @@ export async function runAction(name: string, rawArgs: unknown, context: ActionC
     try {
         const result = await action.run(args, context)
         const receipt = action.changesData ? (action.receipt?.(result) ?? null) : null
-        return { content: JSON.stringify(result), receipt }
+        return { content: JSON.stringify(result), receipt, card: action.card?.(result) ?? null }
     } catch (error) {
         return {
             content: JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),

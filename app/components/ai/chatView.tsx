@@ -20,7 +20,8 @@ import { Chip, DisplayText } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { getActionContext, getAiContext, getPageTitle, isAdminPage, prepareAiContext } from "@/lib/ai/context"
 import { getSuggestions } from "@/lib/ai/suggestions"
-import type { ActionReceipt } from "@/lib/ai/actions"
+import { runAction, type ActionReceipt, type ChatCard } from "@/lib/ai/actions"
+import ChatCards from "@/components/ai/recipeCards"
 import { chat } from "@/lib/ai/chat"
 import { getCapabilitiesReply, isCapabilitiesQuestion } from "@/lib/ai/capabilities"
 import { formatTokens, loadTokenUsage, useTokenUsage } from "@/lib/ai/usage"
@@ -60,11 +61,15 @@ type Message = {
     error?: string
     /** What the assistant actually changed, shown under its reply. */
     receipts?: UiReceipt[]
+    /** Recipe cards and such, under the reply. */
+    cards?: ChatCard[]
 }
 
 type UiReceipt = ActionReceipt & { state?: "undoing" | "undone" }
 
 type UndoHandler = (messageId: string, index: number) => void
+
+type CardActionHandler = (messageId: string, name: string, args: Record<string, unknown>) => Promise<boolean>
 
 const friendlyError = (error: unknown) => {
     if (error instanceof CloudError) {
@@ -102,10 +107,12 @@ const MessageBubble = memo(function MessageBubble({
     message,
     onResend,
     onUndo,
+    onCardAction,
 }: {
     message: Message
     onResend: (id: string, content: string) => void
     onUndo: UndoHandler
+    onCardAction: CardActionHandler
 }) {
     const { vars } = useThemes()
     const mine = message.role === "user"
@@ -134,7 +141,14 @@ const MessageBubble = memo(function MessageBubble({
     )
 
     return (
-        <View style={[styles.messageWrap, mine ? styles.messageMine : styles.messageTheirs]}>
+        <View
+            style={
+                // Cards use the full width; plain messages stay bubble-sized.
+                message.cards?.length
+                    ? styles.messageWide
+                    : [styles.messageWrap, mine ? styles.messageMine : styles.messageTheirs]
+            }
+        >
             {/* No text (the model couldn't write a reply after acting): the receipts say what happened. */}
             {!!message.content && (
                 <View
@@ -156,6 +170,10 @@ const MessageBubble = memo(function MessageBubble({
                         <Markdown style={markdownStyles}>{message.content}</Markdown>
                     )}
                 </View>
+            )}
+
+            {!!message.cards?.length && (
+                <ChatCards cards={message.cards} onAction={(name, args) => onCardAction(message.id, name, args)} />
             )}
 
             {!!message.receipts?.length && (
@@ -348,8 +366,12 @@ export default function ChatView({ pathname, provider }: Props) {
                     {
                         id: createId("assistant"),
                         role: "assistant",
-                        content: reply.text || (reply.receipts.length ? "" : "I couldn't generate a response."),
+                        // No text but cards or receipts: those are the answer, so no error and no empty bubble.
+                        content:
+                            reply.text ||
+                            (reply.receipts.length || reply.cards.length ? "" : "I couldn't generate a response."),
                         receipts: reply.receipts,
+                        cards: reply.cards,
                     },
                 ])
             } catch (error) {
@@ -388,6 +410,30 @@ export default function ChatView({ pathname, provider }: Props) {
                     : message
             )
         )
+
+    // Card buttons (Add to list, Save, Open) run the same actions the assistant uses,
+    // and their receipt (with Undo) joins the message they belong to.
+    const pathnameRef = useRef(pathname)
+    pathnameRef.current = pathname
+
+    const runCardAction = useCallback<CardActionHandler>(async (messageId, name, args) => {
+        const outcome = await runAction(name, args, getActionContext(pathnameRef.current))
+        const receipt = outcome.receipt
+        if (receipt) {
+            setMessages((current) =>
+                current.map((message) =>
+                    message.id === messageId
+                        ? { ...message, receipts: [...(message.receipts ?? []), receipt] }
+                        : message
+                )
+            )
+        }
+        let failed = false
+        try {
+            failed = !!JSON.parse(outcome.content)?.error
+        } catch {}
+        return receipt ? receipt.ok : !failed
+    }, [])
 
     const undo = useCallback<UndoHandler>(async (messageId, index) => {
         const receipt = messagesRef.current.find((message) => message.id === messageId)?.receipts?.[index]
@@ -432,8 +478,10 @@ export default function ChatView({ pathname, provider }: Props) {
     const mascotMood: MascotMood = sending ? "thinking" : sad ? "sad" : isWelcome ? "wave" : "calm"
 
     const renderItem = useCallback(
-        ({ item }: { item: Message }) => <MessageBubble message={item} onResend={resend} onUndo={undo} />,
-        [resend, undo]
+        ({ item }: { item: Message }) => (
+            <MessageBubble message={item} onResend={resend} onUndo={undo} onCardAction={runCardAction} />
+        ),
+        [resend, undo, runCardAction]
     )
 
     return (
@@ -637,6 +685,9 @@ const styles = StyleSheet.create({
     bubbleTheirs: {
         borderRadius: BUBBLE_RADIUS,
         borderBottomLeftRadius: BUBBLE_TAIL_RADIUS,
+    },
+    messageWide: {
+        alignSelf: "stretch",
     },
     messageWrap: {
         maxWidth: "85%",

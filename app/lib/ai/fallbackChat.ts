@@ -1,6 +1,14 @@
 import { createSystemPrompt } from "./prompt"
 import { getCloudChain, type CloudTarget } from "./cloudProviders"
-import { ACTION_NAMES, AI_TOOLS, actionLabel, runAction, type ActionContext, type ActionReceipt } from "./actions"
+import {
+    ACTION_NAMES,
+    AI_TOOLS,
+    actionLabel,
+    runAction,
+    type ActionContext,
+    type ActionReceipt,
+    type ChatCard,
+} from "./actions"
 import { recordTokenUsage } from "./usage"
 import { ChatOptions, ChatReply } from "@/types/ai"
 
@@ -150,11 +158,32 @@ type Run = {
     /** The conversation so far, including the actions taken and their results. */
     messages: ChatMessage[]
     receipts: ActionReceipt[]
+    cards: ChatCard[]
     /** True once any action ran: from then on only a closing reply is needed. */
     acted: boolean
 }
 
-const FINISH_INSTRUCTION = `You already took the actions above; their results are listed. Now tell the user what happened in one or two short, friendly sentences, in the same language as their last message. Mention anything that didn't work or that you need from them. Don't list everything again: the app shows the changes under your reply.`
+/**
+ * Which cards to show. When something changed, the receipts tell the story
+ * (a recipe looked up just to add its ingredients needs no card). A full
+ * recipe beats a list of options; the same recipe shows once.
+ */
+function pickCards({ cards, receipts }: Run): ChatCard[] {
+    if (receipts.some((receipt) => receipt.ok)) return []
+    const seen = new Set<string>()
+    const recipes = cards.filter((card) => {
+        if (card.kind !== "recipe" || seen.has(card.recipe.title)) return false
+        seen.add(card.recipe.title)
+        return true
+    })
+    if (recipes.length) return recipes
+    const lists = cards.filter((card) => card.kind === "recipes")
+    return lists.length ? [lists[lists.length - 1]] : []
+}
+
+const reply = (text: string, run: Run): ChatReply => ({ text, receipts: run.receipts, cards: pickCards(run) })
+
+const FINISH_INSTRUCTION = `You already took the actions above; their results are listed. Now tell the user what happened in one or two short, friendly sentences, in the same language as their last message. Mention anything that didn't work or that you need from them. Don't list everything again: the app shows the changes and any recipes as cards under your reply.`
 
 /**
  * Writes the closing reply after actions ran, without tools, so nothing can
@@ -171,7 +200,11 @@ async function finishWithoutTools(target: CloudTarget, run: Run): Promise<string
         target,
         [
             ...stripToolHistory(run.messages),
-            { role: "system", content: `Action results:\n${results}\n\n${FINISH_INSTRUCTION}` },
+            // As a user turn: some models answer a trailing system message with nothing.
+            {
+                role: "user",
+                content: `(Note from the app, not from the user.) Action results:\n${results}\n\n${FINISH_INSTRUCTION}`,
+            },
         ],
         false
     )
@@ -248,6 +281,7 @@ async function completeWithTarget(
             const outcome = await runAction(call.function.name, call.function.arguments, actionContext)
 
             if (outcome.receipt) run.receipts.push(outcome.receipt)
+            if (outcome.card) run.cards.push(outcome.card)
             current.push({
                 role: "tool",
                 tool_call_id: call.id,
@@ -287,12 +321,11 @@ export async function completeFallbackChat({
     // Walk the chain, falling through when a provider is out of quota or
     // returns nothing usable. The first good answer wins.
     let lastError: unknown = null
-    const run: Run = { messages: requestMessages, receipts: [], acted: false }
+    const run: Run = { messages: requestMessages, receipts: [], cards: [], acted: false }
 
     for (const [index, target] of chain.entries()) {
         try {
-            const text = await completeWithTarget(target, run, actionContext, onStage)
-            return { text, receipts: run.receipts }
+            return reply(await completeWithTarget(target, run, actionContext, onStage), run)
         } catch (error) {
             lastError = error
 
@@ -302,7 +335,7 @@ export async function completeFallbackChat({
                 onStage?.("Wrapping up…")
                 for (const next of chain.slice(index + 1)) {
                     try {
-                        return { text: await finishWithoutTools(next, run), receipts: run.receipts }
+                        return reply(await finishWithoutTools(next, run), run)
                     } catch (finishError) {
                         console.warn(
                             `${next.provider.name} (${next.model}) couldn't write the closing reply.`,
@@ -310,7 +343,7 @@ export async function completeFallbackChat({
                         )
                     }
                 }
-                return { text: "", receipts: run.receipts }
+                return reply("", run)
             }
 
             // Auth, quota, and rate problems are worth retrying elsewhere;

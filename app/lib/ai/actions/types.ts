@@ -37,7 +37,29 @@ export type AiAction<Args = any, Result = any> = {
     run: (args: Args, context: ActionContext) => Promise<Result>
     /** Receipt text for the user (only for data changes). Null hides the receipt. */
     receipt?: (result: Result) => ActionReceipt | null
+    /** Something to show in the chat, e.g. a recipe card. Null shows nothing. */
+    card?: (result: Result) => ChatCard | null
 }
+
+/** A recipe as the chat shows it: online (url) or saved (recipeId). */
+export type RecipeCardData = {
+    title: string
+    image?: string | null
+    time?: number | null
+    persons?: number | null
+    ingredients: string[]
+    /** Where the recipe comes from (a web page), shown as a link. */
+    source?: string | null
+    /** Online recipe page, for opening and saving it. */
+    url?: string | null
+    /** Saved recipe id, for opening it. */
+    recipeId?: string | null
+}
+
+/** Rich content under an assistant reply. */
+export type ChatCard =
+    | { kind: "recipe"; recipe: RecipeCardData }
+    | { kind: "recipes"; recipes: Pick<RecipeCardData, "title" | "image" | "url" | "recipeId">[] }
 
 /** A short line under the assistant's reply saying what actually changed. */
 export type ActionReceipt = {
