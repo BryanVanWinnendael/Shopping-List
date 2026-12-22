@@ -2,14 +2,7 @@ import { useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import useThemes from "@/hooks/themes/useThemes"
 import { CLOUD_PROVIDERS } from "@/lib/ai/cloudProviders"
-import {
-    formatCount,
-    formatDuration,
-    getUsageTotals,
-    loadAiUsage,
-    refreshOpenRouterAccount,
-    useAiUsage,
-} from "@/lib/ai/usage"
+import { formatCount, formatDuration, getUsageTotals, loadAiUsage, type UsageTotals, useAiUsage } from "@/lib/ai/usage"
 import { BORDER_RADIUS_FULL, SPACING } from "@/lib/theme"
 
 const hasKey = () => CLOUD_PROVIDERS.some((provider) => provider.apiKey?.trim())
@@ -28,10 +21,12 @@ function useTotals(now: number) {
     const usage = useAiUsage()
     useEffect(() => {
         void loadAiUsage()
-        void refreshOpenRouterAccount()
     }, [])
     return getUsageTotals(usage, now)
 }
+
+/** Groq can't answer right now: rate limited, or today's requests are used up. */
+const groqOut = (totals: UsageTotals) => !!totals.groqBusyUntil || (totals.known && totals.left === 0)
 
 /** One line for the chat header. Empty until there's a number to show. */
 export function useUsageSummary(): string {
@@ -39,6 +34,7 @@ export function useUsageSummary(): string {
     const totals = useTotals(now)
 
     if (totals.busyUntil) return `Busy · back in ${formatDuration(totals.busyUntil - now)}`
+    if (groqOut(totals) && totals.fallbackReady) return "Main AI busy · backup still available"
     if (!totals.known) return ""
     return `${formatCount(totals.left)} requests left today`
 }
@@ -53,7 +49,7 @@ export default function UsagePanel() {
         return <Text style={[styles.note, { color: vars.secondaryTextColor }]}>No cloud AI key is set.</Text>
     }
 
-    if (!totals.known) {
+    if (!totals.known && !totals.busyUntil && !totals.groqBusyUntil) {
         return (
             <Text style={[styles.note, { color: vars.secondaryTextColor }]}>
                 Shows up after the first message to the assistant.
@@ -86,10 +82,19 @@ export default function UsagePanel() {
                 />
             </View>
             <Text style={[styles.detail, { color: vars.secondaryTextColor }]}>{detail}</Text>
-            {totals.busyUntil && (
+            {totals.busyUntil ? (
                 <Text style={[styles.detail, { color: vars.dangerColor }]}>
                     Too many messages right now · back in {formatDuration(totals.busyUntil - now)}
                 </Text>
+            ) : (
+                groqOut(totals) && (
+                    <Text style={[styles.detail, { color: vars.textColor }]}>
+                        {totals.groqBusyUntil
+                            ? `Busy · full speed again in ${formatDuration(totals.groqBusyUntil - now)}. `
+                            : "Used up for today. "}
+                        {totals.fallbackReady ? "The backup AI still answers, so you can keep chatting." : ""}
+                    </Text>
+                )
             )}
             <Text style={[styles.note, { color: vars.secondaryTextColor }]}>Shared by everyone using the app.</Text>
         </View>

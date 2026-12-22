@@ -1,20 +1,17 @@
 import { useSyncExternalStore } from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { countAiRequest, watchAiRequests } from "@/lib/firebase"
-import { CLOUD_PROVIDERS, type CloudTarget } from "./cloudProviders"
+import { CLOUD_PROVIDERS, getCloudChain, type CloudTarget } from "./cloudProviders"
 
 /**
  * How much AI is left today, for everyone together (all phones share the keys).
  *
  * - Groq sends its real limits with every reply, counted on Groq's side for
- *   the whole key: requests per day and tokens per minute, per model.
- * - OpenRouter doesn't send its free-model quota, so every phone adds its free
- *   requests to one shared daily counter in Firebase. If that counter can't be
- *   reached, this phone's own count is used instead.
+ *   the whole key: requests per day and tokens per minute, per model. The
+ *   total is Groq's; OpenRouter is only the fallback and isn't counted.
  * - A 429 marks a model as busy until it can be used again.
  */
 
-const STORAGE_KEY = "ai_usage_v3"
+const STORAGE_KEY = "ai_usage_v4"
 
 /** A limit as the provider reported it, with an absolute reset time. */
 export type Limit = { limit: number; remaining: number; resetAt: number | null }
@@ -28,36 +25,18 @@ export type ModelUsage = {
     limitedUntil?: number | null
 }
 
-export type OpenRouterAccount = { isFreeTier: boolean; fetchedAt: number }
-
-type DayCount = { date: string; count: number }
-
 export type UsageState = {
     /** Per "provider:model". */
     models: Record<string, ModelUsage>
-    openRouterAccount: OpenRouterAccount | null
-    /** Free OpenRouter requests today, all phones (from Firebase). Null until known. */
-    freeShared: DayCount | null
-    /** The same, this phone only: the fallback when Firebase can't be reached. */
-    freeLocal: DayCount
 }
 
-/** OpenRouter's free quota resets at 00:00 UTC, so its days are UTC days. */
-const utcDate = () => new Date().toISOString().slice(0, 10)
-
-let state: UsageState = {
-    models: {},
-    openRouterAccount: null,
-    freeShared: null,
-    freeLocal: { date: utcDate(), count: 0 },
-}
+let state: UsageState = { models: {} }
 const listeners = new Set<() => void>()
 
 function update(next: UsageState) {
     state = next
     listeners.forEach((listener) => listener())
-    const { freeShared, ...persisted } = state
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(persisted)).catch(() => {})
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {})
 }
 
 export function useAiUsage() {
@@ -70,24 +49,53 @@ export function useAiUsage() {
     )
 }
 
-let started = false
+let loaded = false
 
-/** Loads what's known and starts following the shared counter. Safe to call often. */
+/** Loads the last known limits and fills in any Groq model not seen yet. Safe to call often. */
 export async function loadAiUsage() {
-    if (started) return
-    started = true
+    if (loaded) return
+    loaded = true
 
     try {
         const raw = await AsyncStorage.getItem(STORAGE_KEY)
-        if (raw) state = { ...state, ...JSON.parse(raw), freeShared: state.freeShared }
+        if (raw) state = { ...state, ...JSON.parse(raw) }
     } catch {
         // Start fresh; usage is informational only.
     }
     listeners.forEach((listener) => listener())
 
-    watchAiRequests((value) => update({ ...state, freeShared: value ?? { date: "", count: 0 } })).catch(() => {
-        // No shared counter (offline or not allowed): the local count stays in use.
-    })
+    void probeUnseenGroqModels()
+}
+
+/**
+ * A Groq model only reports its limits when it answers, and the backup model
+ * rarely does. So each model without numbers gets one tiny request (costs one
+ * of its daily requests) to complete the total.
+ */
+async function probeUnseenGroqModels() {
+    const unseen = getCloudChain().filter(
+        (target) => target.provider.id === "groq" && !state.models[keyOf(target)]?.requests
+    )
+
+    await Promise.all(
+        unseen.map(async (target) => {
+            try {
+                const response = await fetch(`${target.provider.baseUrl}/chat/completions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${target.apiKey}` },
+                    body: JSON.stringify({
+                        model: target.model,
+                        messages: [{ role: "user", content: "hi" }],
+                        max_completion_tokens: 8,
+                    }),
+                })
+                if (response.ok) recordAiSuccess(target, response.headers)
+                else recordAiFailure(target, response.status, response.headers)
+            } catch {
+                // Offline: the model fills in after its first real answer.
+            }
+        })
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -130,84 +138,35 @@ function limitedUntil(headers: Headers): number {
     return Date.now() + (fromGroq ?? 60_000)
 }
 
-const isFreeOpenRouterModel = (target: CloudTarget) =>
-    target.provider.id === "openrouter" && (target.model.endsWith(":free") || target.model === "openrouter/free")
-
 const keyOf = (target: CloudTarget) => `${target.provider.id}:${target.model}`
 
 // ---------------------------------------------------------------------------
 // Recording
 
-export function recordAiSuccess(target: CloudTarget, headers: Headers) {
+function record(target: CloudTarget, headers: Headers, busyUntil: number | null) {
     const key = keyOf(target)
     const previous = state.models[key] ?? {}
-    let { freeLocal } = state
-
-    if (isFreeOpenRouterModel(target)) {
-        const date = utcDate()
-        freeLocal = { date, count: freeLocal.date === date ? freeLocal.count + 1 : 1 }
-        void countAiRequest(date).catch(() => {})
-    }
 
     update({
         ...state,
-        freeLocal,
         models: {
             ...state.models,
             [key]: {
                 requests: readLimit(headers, "requests") ?? previous.requests,
                 tokens: readLimit(headers, "tokens") ?? previous.tokens,
-                limitedUntil: null,
+                limitedUntil: busyUntil,
             },
         },
     })
+}
+
+export function recordAiSuccess(target: CloudTarget, headers: Headers) {
+    record(target, headers, null)
 }
 
 export function recordAiFailure(target: CloudTarget, status: number, headers: Headers) {
-    if (status !== 429) return
-    const key = keyOf(target)
-    const previous = state.models[key] ?? {}
-
-    update({
-        ...state,
-        models: {
-            ...state.models,
-            [key]: {
-                requests: readLimit(headers, "requests") ?? previous.requests,
-                tokens: readLimit(headers, "tokens") ?? previous.tokens,
-                limitedUntil: limitedUntil(headers),
-            },
-        },
-    })
+    if (status === 429) record(target, headers, limitedUntil(headers))
 }
-
-// ---------------------------------------------------------------------------
-// OpenRouter account (decides its free quota)
-
-const OPENROUTER_REFRESH_MS = 10 * 60_000
-
-export async function refreshOpenRouterAccount() {
-    const provider = CLOUD_PROVIDERS.find((entry) => entry.id === "openrouter")
-    const apiKey = provider?.apiKey?.trim().replace(/^["']|["']$/g, "")
-    if (!provider || !apiKey) return
-    if (state.openRouterAccount && Date.now() - state.openRouterAccount.fetchedAt < OPENROUTER_REFRESH_MS) return
-
-    try {
-        const response = await fetch(`${provider.baseUrl}/key`, { headers: { Authorization: `Bearer ${apiKey}` } })
-        if (!response.ok) return
-        const data = (await response.json())?.data
-        if (!data) return
-        update({ ...state, openRouterAccount: { isFreeTier: !!data.is_free_tier, fetchedAt: Date.now() } })
-    } catch {
-        // Offline: keep the last known status.
-    }
-}
-
-/**
- * OpenRouter's free-model requests per day: 50 on a free account, 1,000 once
- * the account bought credits. (OpenRouter can change these.)
- */
-const openRouterFreeDailyLimit = (account: OpenRouterAccount | null) => (account && !account.isFreeTier ? 1000 : 50)
 
 // ---------------------------------------------------------------------------
 // The total for everyone
@@ -217,64 +176,53 @@ const current = (limit: Limit, now: number): Limit =>
     limit.resetAt !== null && limit.resetAt <= now ? { ...limit, remaining: limit.limit, resetAt: null } : limit
 
 export type UsageTotals = {
-    /** Requests left today, all models together, for everyone. */
+    /** Groq requests left today, all models together, for everyone. */
     left: number
-    /** Today's total allowance. */
+    /** Groq's total allowance today. */
     limit: number
-    /** Every model is rate limited until this time; null when one is free. */
+    /** Every Groq model is rate limited until this time; null when one is free. */
+    groqBusyUntil: number | null
+    /** OpenRouter has a key and a model that isn't rate limited, so requests can still go through. */
+    fallbackReady: boolean
+    /** Every model of every provider is rate limited until this time. */
     busyUntil: number | null
-    /** False until at least one source reported a number. */
+    /** False until Groq reported a number. */
     known: boolean
 }
 
+/** Soonest time any of these models is free again, or null when one is free now. */
+function allBusyUntil(usage: UsageState, keys: string[], now: number) {
+    if (!keys.length) return null
+    const times = keys.map((key) => usage.models[key]?.limitedUntil ?? 0)
+    return times.every((time) => time > now) ? Math.min(...times) : null
+}
+
 export function getUsageTotals(usage: UsageState, now = Date.now()): UsageTotals {
+    const withKey = CLOUD_PROVIDERS.filter((provider) => provider.apiKey?.trim())
+    const keys = (id: string) =>
+        withKey.filter((provider) => provider.id === id).flatMap((provider) => provider.models.map((m) => `${id}:${m}`))
+
+    const groq = keys("groq")
+    const openRouter = keys("openrouter")
+
     let left = 0
     let limit = 0
     let known = false
-    const busyTimes: number[] = []
-    let models = 0
-
-    for (const provider of CLOUD_PROVIDERS) {
-        if (!provider.apiKey?.trim()) continue
-
-        for (const model of provider.models) {
-            models++
-            const until = usage.models[`${provider.id}:${model}`]?.limitedUntil ?? 0
-            if (until > now) busyTimes.push(until)
-        }
-
-        if (provider.id === "openrouter") {
-            const date = utcDate()
-            const shared = usage.freeShared
-            const used =
-                shared !== null
-                    ? shared.date === date
-                        ? shared.count
-                        : 0
-                    : usage.freeLocal.date === date
-                      ? usage.freeLocal.count
-                      : 0
-            const allowance = openRouterFreeDailyLimit(usage.openRouterAccount)
-            limit += allowance
-            left += Math.max(0, allowance - used)
-            known = true
-            continue
-        }
-
-        for (const model of provider.models) {
-            const requests = usage.models[`${provider.id}:${model}`]?.requests
-            if (!requests) continue
-            const { remaining, limit: max } = current(requests, now)
-            left += remaining
-            limit += max
-            known = true
-        }
+    for (const key of groq) {
+        const requests = usage.models[key]?.requests
+        if (!requests) continue
+        const reset = current(requests, now)
+        left += reset.remaining
+        limit += reset.limit
+        known = true
     }
 
     return {
         left,
         limit,
-        busyUntil: models > 0 && busyTimes.length === models ? Math.min(...busyTimes) : null,
+        groqBusyUntil: allBusyUntil(usage, groq, now),
+        fallbackReady: openRouter.length > 0 && allBusyUntil(usage, openRouter, now) === null,
+        busyUntil: allBusyUntil(usage, [...groq, ...openRouter], now),
         known,
     }
 }
