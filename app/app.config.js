@@ -38,7 +38,7 @@ export default {
         android: {
             adaptiveIcon: {
                 foregroundImage: "./assets/adaptive-icon.png",
-                backgroundColor: "#ffffff",
+                backgroundColor: "#FBF7F0",
             },
             edgeToEdgeEnabled: true,
             package: "com.bryanvw.shoppinglist",
