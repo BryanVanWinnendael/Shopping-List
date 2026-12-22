@@ -4,6 +4,7 @@ import { recipesClient } from "@/lib/recipes"
 import { Recipe } from "@/types/generated/models/recipe"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import { useAiContextStore } from "@/stores/useAiContextStore"
+import { useRecipesStore } from "@/stores/useRecipesStore"
 
 export function useRecipeDetails() {
     const { id } = useLocalSearchParams()
@@ -41,6 +42,15 @@ export function useRecipeDetails() {
     useEffect(() => {
         getRecipe()
     }, [getRecipe])
+
+    // Reload when this recipe was changed elsewhere (e.g. edited by the assistant).
+    const changedAt = useRecipesStore((state) => {
+        const changed = state.changedRecipe
+        return changed && changed.id === id ? changed.at : 0
+    })
+    useEffect(() => {
+        if (changedAt) getRecipe()
+    }, [changedAt, getRecipe])
 
     return {
         refs: {

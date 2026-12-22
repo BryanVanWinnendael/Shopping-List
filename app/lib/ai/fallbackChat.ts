@@ -1,9 +1,8 @@
 import { createSystemPrompt } from "./prompt"
 import { getCloudChain, type CloudTarget } from "./cloudProviders"
-import { AI_TOOLS, TOOL_LABELS, executeAiTool } from "./tools"
-import { ChatContext } from "@/types/ai"
+import { ACTION_NAMES, AI_TOOLS, actionLabel, runAction, type ActionContext, type ActionReceipt } from "./actions"
 import { recordTokenUsage } from "./usage"
-import { ChatOptions } from "@/types/ai"
+import { ChatOptions, ChatReply } from "@/types/ai"
 
 type ChatMessage = {
     role: "system" | "user" | "assistant" | "tool"
@@ -73,14 +72,14 @@ async function requestCloud(target: CloudTarget, messages: ChatMessage[], withTo
 const extractContent = (data: any) => data?.choices?.[0]?.message?.content?.trim()
 const extractToolCalls = (data: any) => data?.choices?.[0]?.message?.tool_calls ?? []
 
-const KNOWN_TOOL_NAMES = ["add_to_shopping_list", "remove_from_shopping_list"] as const
+const TEXT_CALL_NAME = new RegExp(`"name"\\s*:\\s*"(${ACTION_NAMES.join("|")})"`)
 
 // Some free models emit the call as raw text ({"name": ..., "arguments": {...}})
 // instead of a formal tool call. Extract it by balancing braces from the name.
 function extractTextCall(content: string | undefined | null) {
     if (!content) return null
 
-    const nameMatch = content.match(/"name"\s*:\s*"(add_to_shopping_list|remove_from_shopping_list)"/)
+    const nameMatch = content.match(TEXT_CALL_NAME)
 
     if (!nameMatch || nameMatch.index === undefined) return null
 
@@ -98,7 +97,7 @@ function extractTextCall(content: string | undefined | null) {
             try {
                 const parsed = JSON.parse(content.slice(start, i + 1))
 
-                if (parsed && KNOWN_TOOL_NAMES.includes(parsed.name)) {
+                if (parsed && ACTION_NAMES.includes(parsed.name)) {
                     return {
                         id: `textcall-${start}`,
                         type: "function" as const,
@@ -146,14 +145,50 @@ const stripToolHistory = (messages: ChatMessage[]): ChatMessage[] => {
     return clean
 }
 
+/** One answer in progress, shared across providers so actions never run twice. */
+type Run = {
+    /** The conversation so far, including the actions taken and their results. */
+    messages: ChatMessage[]
+    receipts: ActionReceipt[]
+    /** True once any action ran: from then on only a closing reply is needed. */
+    acted: boolean
+}
+
+const FINISH_INSTRUCTION = `You already took the actions above; their results are listed. Now tell the user what happened in one or two short, friendly sentences, in the same language as their last message. Mention anything that didn't work or that you need from them. Don't list everything again: the app shows the changes under your reply.`
+
+/**
+ * Writes the closing reply after actions ran, without tools, so nothing can
+ * run twice. The action results go in as plain text, since providers reject
+ * tool messages on a request without tools.
+ */
+async function finishWithoutTools(target: CloudTarget, run: Run): Promise<string> {
+    const results = run.messages
+        .filter((message) => message.role === "tool")
+        .map((message) => message.content)
+        .join("\n")
+
+    const data = await requestCloud(
+        target,
+        [
+            ...stripToolHistory(run.messages),
+            { role: "system", content: `Action results:\n${results}\n\n${FINISH_INSTRUCTION}` },
+        ],
+        false
+    )
+    const content = extractContent(data)
+    if (!content) throw new Error(`${target.provider.name} returned an empty closing reply`)
+    return content
+}
+
 async function completeWithTarget(
     target: CloudTarget,
-    messages: ChatMessage[],
-    context: ChatContext,
+    run: Run,
+    actionContext: ActionContext,
     onStage?: (stage: string | null) => void
 ): Promise<string> {
-    let withTools = true
-    let current: ChatMessage[] = [...messages]
+    // No tools at all on admin pages: the model can't even ask for an action.
+    let withTools = !actionContext.adminPage
+    let current: ChatMessage[] = [...run.messages]
 
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
         let data: any
@@ -166,6 +201,8 @@ async function completeWithTarget(
             // Some free endpoints reject function calling outright.
             // Retry once as a plain chat so the user still gets an answer.
             if (withTools && error instanceof CloudError && error.status === 400) {
+                // After actions ran, a plain retry would lose their results: write the closing reply instead.
+                if (run.acted) return finishWithoutTools(target, run)
                 console.warn(`${target.provider.name} (${target.model}) rejected tools, retrying without them.`)
                 withTools = false
                 current = stripToolHistory(current)
@@ -186,6 +223,9 @@ async function completeWithTarget(
                 return content
             }
 
+            // Reasoning models sometimes answer an action result with nothing at all.
+            if (run.acted) return finishWithoutTools(target, run)
+
             console.error(`${target.provider.name} (${target.model}) returned an empty response.`, data)
             throw new Error(`${target.provider.name} returned an empty response`)
         }
@@ -200,42 +240,40 @@ async function completeWithTarget(
         ]
 
         const labels = [
-            ...new Set(
-                calls.map((call: { function: { name: string } }) => TOOL_LABELS[call.function.name] ?? "Working…")
-            ),
+            ...new Set(calls.map((call: { function: { name: string } }) => actionLabel(call.function.name))),
         ]
         onStage?.(`${labels.join(" + ")}…`)
 
         for (const call of calls) {
-            const result = await executeAiTool(call.function.name, call.function.arguments, context)
+            const outcome = await runAction(call.function.name, call.function.arguments, actionContext)
 
+            if (outcome.receipt) run.receipts.push(outcome.receipt)
             current.push({
                 role: "tool",
                 tool_call_id: call.id,
-                content: result,
+                content: outcome.content,
             })
         }
+
+        run.messages = current
+        run.acted = true
     }
 
-    throw new Error(`${target.provider.name} did not finish after ${MAX_TOOL_ROUNDS} tool rounds`)
+    // Still calling actions after every round: stop and wrap up with what's done.
+    return finishWithoutTools(target, run)
 }
 
 export async function completeFallbackChat({
     page,
-    pathname,
     messages,
     context,
+    actionContext,
     provider,
     onStage,
-}: ChatOptions): Promise<string> {
+}: ChatOptions): Promise<ChatReply> {
     const systemMessage: ChatMessage = {
         role: "system",
-        content: createSystemPrompt({
-            page,
-            pathname,
-            context,
-            provider,
-        }),
+        content: createSystemPrompt({ page, context, provider, adminPage: actionContext.adminPage }),
     }
 
     const requestMessages: ChatMessage[] = [systemMessage, ...messages.map(({ role, content }) => ({ role, content }))]
@@ -249,12 +287,31 @@ export async function completeFallbackChat({
     // Walk the chain, falling through when a provider is out of quota or
     // returns nothing usable. The first good answer wins.
     let lastError: unknown = null
+    const run: Run = { messages: requestMessages, receipts: [], acted: false }
 
-    for (const target of chain) {
+    for (const [index, target] of chain.entries()) {
         try {
-            return await completeWithTarget(target, requestMessages, context, onStage)
+            const text = await completeWithTarget(target, run, actionContext, onStage)
+            return { text, receipts: run.receipts }
         } catch (error) {
             lastError = error
+
+            // Actions already ran: never redo them. Let the other providers only
+            // write the closing reply; if none can, the receipts speak for themselves.
+            if (run.acted) {
+                onStage?.("Wrapping up…")
+                for (const next of chain.slice(index + 1)) {
+                    try {
+                        return { text: await finishWithoutTools(next, run), receipts: run.receipts }
+                    } catch (finishError) {
+                        console.warn(
+                            `${next.provider.name} (${next.model}) couldn't write the closing reply.`,
+                            finishError
+                        )
+                    }
+                }
+                return { text: "", receipts: run.receipts }
+            }
 
             // Auth, quota, and rate problems are worth retrying elsewhere;
             // anything else is a real failure worth surfacing.

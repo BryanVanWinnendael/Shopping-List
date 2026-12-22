@@ -32,6 +32,10 @@ type RecipesState = {
     // The recipe the user just created; the list scrolls to it once, then clears it.
     lastCreatedId: string | null
     clearLastCreated: () => void
+    // Bumped when a recipe changes outside its own screen (e.g. by the assistant),
+    // so an open details screen reloads it.
+    changedRecipe: { id: string; at: number } | null
+    markRecipeChanged: (id: string) => void
     updateRecipe: (recipe: RecipeSummary) => void
     deleteRecipe: (id: string) => void
 
@@ -112,6 +116,9 @@ export const useRecipesStore = create<RecipesState>((set, get) => ({
 
     lastCreatedId: null,
     clearLastCreated: () => set({ lastCreatedId: null }),
+
+    changedRecipe: null,
+    markRecipeChanged: (id) => set({ changedRecipe: { id, at: Date.now() } }),
 
     updateRecipe: (updated) => {
         const isFavorite = get().favoriteRecipes.some((r) => r.id === updated.id)

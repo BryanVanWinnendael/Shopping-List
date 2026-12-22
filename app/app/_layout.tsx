@@ -14,6 +14,7 @@ import ThemesBottomSheet from "@/components/themes/bottomSheet"
 import UsersBottomSheet from "@/components/users/bottomSheet"
 import SelectUser from "@/components/users/selectUser"
 import AiChatBottomSheet from "@/components/ai/chatBottomSheet"
+import { registerAssistantSheet } from "@/lib/ai/assistantUi"
 import SuccessToast from "@/components/toasts/success"
 import ErrorToast from "@/components/toasts/error"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
@@ -95,6 +96,12 @@ export default function RootLayout() {
     useEffect(() => {
         loadProvider()
     }, [loadProvider])
+
+    // Lets assistant actions close the chat, e.g. after opening a screen.
+    useEffect(() => {
+        registerAssistantSheet(closeAssistant)
+        return () => registerAssistantSheet(null)
+    }, [closeAssistant])
 
     // Settings once on startup (loadSettings also sets `user`, so it must not
     // depend on it); user-scoped data whenever the user changes.

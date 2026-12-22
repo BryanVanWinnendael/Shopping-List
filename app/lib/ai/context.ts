@@ -1,81 +1,128 @@
+import { listenToProducts } from "@/hooks/products-list/useProductsList"
 import { useAiContextStore } from "@/stores/useAiContextStore"
+import { useRecipesStore } from "@/stores/useRecipesStore"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { ChatContext } from "@/types/ai"
+import { ActionContext } from "./actions"
+import { ensureWeeklyLoaded } from "./actions/weekly"
 
 // Cap list snapshots so requests stay far under per-minute token budgets
 // and on-device models stay within their context window.
 const MAX_ITEMS = 100
 
-export function getAiContext(pathname: string): ChatContext {
-    const { products, recipes, recipe, weeklyProducts, onlineRecipes, onlineRecipe, searchSnapshot } =
-        useAiContextStore.getState()
+const RECIPE_DETAIL = /^\/recipes\/[^/]+$/
 
-    if (pathname === "/") {
-        const items = products ? Object.values(products) : []
+// Admin-only screens. The assistant takes no actions and reads no data there.
+const ADMIN_PATHS = ["/logs", "/categories", "/weeklyCategories"]
 
-        return {
-            type: "shopping-list",
-            items: items.slice(0, MAX_ITEMS * 2).map((item) => item.name),
-        }
+export const isAdminPage = (pathname: string) => ADMIN_PATHS.includes(pathname)
+
+const PAGE_TITLES: Record<string, string> = {
+    "/": "Shopping List",
+    "/recipes": "Recipes",
+    "/online-recipes": "Online Recipes",
+    "/online-recipes/details": "Online recipe details",
+    "/searchProducts": "Search Products",
+    "/weekly": "Weekly List",
+    "/weeklyCategories": "Weekly Categories",
+    "/settings": "Settings",
+    "/logs": "Logs",
+    "/categories": "Categories",
+}
+
+export function getPageTitle(pathname: string) {
+    if (RECIPE_DETAIL.test(pathname)) return useAiContextStore.getState().recipe?.title || "Recipe details"
+    return PAGE_TITLES[pathname] ?? "this screen"
+}
+
+/** The recipe open on screen. The stores keep the last one, so check the route too. */
+export function getActionContext(pathname: string): ActionContext {
+    const { recipe, onlineRecipe } = useAiContextStore.getState()
+    return {
+        openRecipe: RECIPE_DETAIL.test(pathname) ? recipe : null,
+        openOnlineRecipe: pathname === "/online-recipes/details" ? onlineRecipe : null,
+        adminPage: isAdminPage(pathname),
     }
+}
+
+let userRecipesRequested = false
+
+/**
+ * Make sure the app-wide data is there before the first question, also when
+ * the user never opened those screens: the list listener and their recipes.
+ */
+export async function prepareAiContext() {
+    listenToProducts()
+    void ensureWeeklyLoaded().catch(() => {})
+
+    if (userRecipesRequested || useRecipesStore.getState().userRecipes.length) return
+    userRecipesRequested = true
+
+    const load = useRecipesStore
+        .getState()
+        .loadUserRecipes()
+        .catch(() => {
+            userRecipesRequested = false
+        })
+    // Never hold the answer up for long on a slow network.
+    await Promise.race([load, new Promise((resolve) => setTimeout(resolve, 2500))])
+}
+
+/** What's on the current screen, beyond the app-wide data. */
+function getScreen(pathname: string): Record<string, unknown> {
+    if (isAdminPage(pathname)) return { admin: true }
+
+    const { recipes, recipe, onlineRecipes, onlineRecipe, searchSnapshot } = useAiContextStore.getState()
 
     if (pathname === "/recipes") {
         return {
-            type: "recipes",
-            items: (recipes ?? []).slice(0, MAX_ITEMS * 2).map((item) => ({ id: item.id, title: item.title })),
+            visibleRecipes: (recipes ?? []).slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
         }
     }
 
-    if (/^\/recipes\/[^/]+$/.test(pathname)) {
-        return {
-            type: "recipe",
-            recipe,
-        }
-    }
-
-    if (pathname === "/weekly" || pathname === "/weeklyCategories") {
-        return {
-            type: "weekly-products",
-            items: weeklyProducts
-                .slice(0, MAX_ITEMS)
-                .map((item) => ({ product: item.product, category: item.category, user: item.user })),
-        }
+    if (RECIPE_DETAIL.test(pathname) && recipe) {
+        return { openRecipe: recipe }
     }
 
     if (pathname === "/online-recipes") {
-        return {
-            type: "online-recipes",
-            items: onlineRecipes.slice(0, MAX_ITEMS).map((item) => ({ title: item.title, url: item.url })),
-        }
+        return { onlineRecipes: onlineRecipes.slice(0, MAX_ITEMS).map((item) => ({ title: item.title })) }
     }
 
-    if (pathname === "/online-recipes/details") {
-        return {
-            type: "online-recipe",
-            recipe: onlineRecipe,
-        }
+    if (pathname === "/online-recipes/details" && onlineRecipe) {
+        return { openOnlineRecipe: onlineRecipe }
     }
 
     if (pathname === "/searchProducts") {
         return {
-            type: "search-products",
-            query: searchSnapshot?.query ?? "",
-            items: (searchSnapshot?.products ?? [])
+            searchQuery: searchSnapshot?.query ?? "",
+            searchResults: (searchSnapshot?.products ?? [])
                 .slice(0, MAX_ITEMS)
                 .map((item) => ({ name: item.name, brand: item.brand, category: item.category })),
         }
     }
 
-    if (pathname === "/settings") {
-        const { theme, user } = useSettingsStore.getState()
-        return {
-            type: "settings",
-            theme,
-            user,
-        }
-    }
+    return {}
+}
+
+/**
+ * Everything the assistant knows, read fresh on every message: the app-wide
+ * data (always, on every screen) plus what's on the current screen.
+ */
+export function getAiContext(pathname: string): ChatContext {
+    const { products, weeklyProducts } = useAiContextStore.getState()
+    const { userRecipes, favoriteRecipes } = useRecipesStore.getState()
+    const { user, theme, aColor, fontSize } = useSettingsStore.getState()
 
     return {
-        type: "none",
+        type: "app",
+        user,
+        settings: { theme, accentColor: aColor, listTextSize: fontSize },
+        currentScreen: { name: getPageTitle(pathname), ...getScreen(pathname) },
+        shoppingList: Object.values(products ?? {})
+            .slice(0, MAX_ITEMS * 2)
+            .map((item) => (item.recipe?.title ? `${item.name} (for ${item.recipe.title})` : item.name)),
+        weeklyList: weeklyProducts.slice(0, MAX_ITEMS).map((item) => item.product),
+        myRecipes: userRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
+        favourites: favoriteRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
     }
 }

@@ -1,29 +1,24 @@
 import { generateText, type LLMMessage } from "expo-ai-kit"
-import { ChatOptions } from "@/types/ai"
+import { ChatOptions, ChatReply } from "@/types/ai"
 import { createSystemPrompt } from "@/lib/ai/prompt"
 
-export async function completeLocalChat({ page, pathname, messages, context, provider }: ChatOptions): Promise<string> {
-    const system = createSystemPrompt({
-        page,
-        pathname,
-        context,
-        provider,
-    })
-
+/** On-device model: answers questions, but has no actions. */
+export async function completeLocalChat({
+    page,
+    messages,
+    context,
+    provider,
+    actionContext,
+}: ChatOptions): Promise<ChatReply> {
     const llmMessages: LLMMessage[] = [
         {
             role: "system",
-            content: system,
+            content: createSystemPrompt({ page, context, provider, adminPage: actionContext.adminPage }),
         },
-        ...messages.map(
-            (message): LLMMessage => ({
-                role: message.role,
-                content: message.content,
-            })
-        ),
+        ...messages.map((message): LLMMessage => ({ role: message.role, content: message.content })),
     ]
 
     const result = await generateText(llmMessages)
 
-    return result.text.trim()
+    return { text: result.text.trim(), receipts: [] }
 }

@@ -17,7 +17,7 @@ import { Category } from "@/types/generated/models/category"
 // components using this hook mount before the first snapshot arrives.
 let listening = false
 
-const listenToProducts = () => {
+export const listenToProducts = () => {
     if (listening) return
     listening = true
     getFirebaseProducts(useProductsListStore.getState().setProducts).catch(() => {

@@ -1,7 +1,7 @@
-import { ChatOptions } from "@/types/ai"
+import { ChatOptions, ChatReply } from "@/types/ai"
 import { completeFallbackChat } from "./fallbackChat"
 
-export async function chat(options: ChatOptions) {
+export async function chat(options: ChatOptions): Promise<ChatReply> {
     switch (options.provider) {
         case "built-in":
             return completeBuiltInChat(options)
@@ -11,7 +11,7 @@ export async function chat(options: ChatOptions) {
     }
 }
 
-async function completeBuiltInChat(options: ChatOptions) {
+async function completeBuiltInChat(options: ChatOptions): Promise<ChatReply> {
     try {
         const { completeLocalChat } = await import("./localChat")
 

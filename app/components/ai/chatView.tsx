@@ -10,14 +10,17 @@ import {
     View,
 } from "react-native"
 import { useGlobalSearchParams } from "expo-router"
-import { ArrowUp, RotateCcw } from "lucide-react-native"
+import { ArrowUp, Check, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { PressableScale } from "pressto"
+import * as Haptics from "expo-haptics"
 import Markdown from "react-native-markdown-display"
 import Mascot, { MascotArt, MascotMood } from "@/components/mascot"
 import { Chip, DisplayText } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
-import { getAiContext } from "@/lib/ai/context"
+import { getActionContext, getAiContext, getPageTitle, isAdminPage, prepareAiContext } from "@/lib/ai/context"
+import { getSuggestions } from "@/lib/ai/suggestions"
+import type { ActionReceipt } from "@/lib/ai/actions"
 import { chat } from "@/lib/ai/chat"
 import { getCapabilitiesReply, isCapabilitiesQuestion } from "@/lib/ai/capabilities"
 import { formatTokens, loadTokenUsage, useTokenUsage } from "@/lib/ai/usage"
@@ -42,13 +45,7 @@ const BUBBLE_TAIL_RADIUS = 8
 // How long the header mascot looks sad after a message fails.
 const SAD_DURATION = 2500
 
-// Starter prompts on the welcome state. They go through the same send path as
-// typed messages; "What can you do?" gets the curated capabilities reply.
-const getSuggestions = (pathname: string) => [
-    "What can you do?",
-    "What's on my list?",
-    RECIPE_DETAIL_REGEX.test(pathname) ? "Add everything to my list" : "Ideas for dinner tonight",
-]
+const RECIPE_DETAIL_REGEX = /^\/recipes\/[^/]+$/
 
 type Props = {
     pathname: string
@@ -61,7 +58,13 @@ type Message = {
     content: string
     failed?: boolean
     error?: string
+    /** What the assistant actually changed, shown under its reply. */
+    receipts?: UiReceipt[]
 }
+
+type UiReceipt = ActionReceipt & { state?: "undoing" | "undone" }
+
+type UndoHandler = (messageId: string, index: number) => void
 
 const friendlyError = (error: unknown) => {
     if (error instanceof CloudError) {
@@ -89,42 +92,20 @@ const friendlyError = (error: unknown) => {
     return "Couldn't reach the AI. Resend to try again."
 }
 
-const PAGE_TITLES: Record<string, string> = {
-    "/": "Shopping List",
-    "/recipes": "Recipes",
-    "/online-recipes": "Online Recipes",
-    "/searchProducts": "Search Products",
-    "/weekly": "Weekly List",
-    "/weeklyCategories": "Weekly Categories",
-    "/settings": "Settings",
-}
-
-const RECIPE_DETAIL_REGEX = /^\/recipes\/[^/]+$/
-
 const PROVIDER_LABELS: Record<AIProvider, string> = {
     cloud: "Cloud AI",
     "built-in": "Built-in AI",
     disabled: "AI",
 }
 
-function getPageTitle(pathname: string, recipeTitle?: string) {
-    if (RECIPE_DETAIL_REGEX.test(pathname)) {
-        return recipeTitle || "Recipe details"
-    }
-
-    if (pathname === "/online-recipes/details") {
-        return "Online recipe details"
-    }
-
-    return PAGE_TITLES[pathname] ?? "Current page"
-}
-
 const MessageBubble = memo(function MessageBubble({
     message,
     onResend,
+    onUndo,
 }: {
     message: Message
     onResend: (id: string, content: string) => void
+    onUndo: UndoHandler
 }) {
     const { vars } = useThemes()
     const mine = message.role === "user"
@@ -154,25 +135,82 @@ const MessageBubble = memo(function MessageBubble({
 
     return (
         <View style={[styles.messageWrap, mine ? styles.messageMine : styles.messageTheirs]}>
-            <View
-                style={[
-                    styles.message,
-                    mine
-                        ? [styles.messageMine, styles.bubbleMine, { backgroundColor: vars.accentColor }]
-                        : [
-                              styles.messageTheirs,
-                              styles.bubbleTheirs,
-                              { backgroundColor: vars.surfaceColor },
-                              vars.cardShadow,
-                          ],
-                ]}
-            >
-                {mine ? (
-                    <Text style={[styles.messageText, { color: vars.onAccentColor }]}>{message.content}</Text>
-                ) : (
-                    <Markdown style={markdownStyles}>{message.content}</Markdown>
-                )}
-            </View>
+            {/* No text (the model couldn't write a reply after acting): the receipts say what happened. */}
+            {!!message.content && (
+                <View
+                    style={[
+                        styles.message,
+                        mine
+                            ? [styles.messageMine, styles.bubbleMine, { backgroundColor: vars.accentColor }]
+                            : [
+                                  styles.messageTheirs,
+                                  styles.bubbleTheirs,
+                                  { backgroundColor: vars.surfaceColor },
+                                  vars.cardShadow,
+                              ],
+                    ]}
+                >
+                    {mine ? (
+                        <Text style={[styles.messageText, { color: vars.onAccentColor }]}>{message.content}</Text>
+                    ) : (
+                        <Markdown style={markdownStyles}>{message.content}</Markdown>
+                    )}
+                </View>
+            )}
+
+            {!!message.receipts?.length && (
+                <View style={styles.receipts}>
+                    {message.receipts.map((receipt, index) => {
+                        const undone = receipt.state === "undone"
+                        const tone = undone ? vars.secondaryTextColor : receipt.ok ? vars.accentColor : vars.dangerColor
+                        return (
+                            <View
+                                key={index}
+                                style={[
+                                    styles.receipt,
+                                    {
+                                        backgroundColor: undone
+                                            ? vars.secondaryBackgroundColor
+                                            : receipt.ok
+                                              ? vars.accentSoftColor
+                                              : vars.dangerSoftColor,
+                                    },
+                                ]}
+                            >
+                                {undone ? (
+                                    <Undo2 size={13} color={tone} strokeWidth={2.4} />
+                                ) : receipt.ok ? (
+                                    <Check size={13} color={tone} strokeWidth={2.8} />
+                                ) : (
+                                    <CircleAlert size={13} color={tone} strokeWidth={2.4} />
+                                )}
+                                <Text
+                                    style={[styles.receiptText, { color: tone }, undone && styles.receiptUndone]}
+                                    numberOfLines={2}
+                                >
+                                    {receipt.text}
+                                </Text>
+                                {!!receipt.undo && !undone && (
+                                    <PressableScale
+                                        onPress={() => onUndo(message.id, index)}
+                                        enabled={receipt.state !== "undoing"}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Undo: ${receipt.text}`}
+                                        hitSlop={8}
+                                        style={[styles.undo, { backgroundColor: vars.surfaceColor }]}
+                                    >
+                                        {receipt.state === "undoing" ? (
+                                            <ActivityIndicator size="small" color={tone} />
+                                        ) : (
+                                            <Text style={[styles.undoText, { color: tone }]}>Undo</Text>
+                                        )}
+                                    </PressableScale>
+                                )}
+                            </View>
+                        )
+                    })}
+                </View>
+            )}
 
             {mine && message.failed && (
                 <>
@@ -214,7 +252,10 @@ export default function ChatView({ pathname, provider }: Props) {
     messagesRef.current = messages
     sendingRef.current = sending
 
-    const pageTitle = useMemo(() => getPageTitle(pathname, recipeTitle), [pathname, recipeTitle])
+    const pageTitle = useMemo(
+        () => (RECIPE_DETAIL_REGEX.test(pathname) && recipeTitle ? recipeTitle : getPageTitle(pathname)),
+        [pathname, recipeTitle]
+    )
     const canSend = !!input.trim() && !sending
 
     const { totalTokens, window } = useTokenUsage()
@@ -227,19 +268,16 @@ export default function ChatView({ pathname, provider }: Props) {
     // Counter-based ids can't collide the way Date.now() can for two messages in the same millisecond.
     const createId = (prefix: string) => `${prefix}-${++idCounter.current}`
 
-    useEffect(() => {
-        setMessages([
-            {
-                id: `welcome-${pathname}-${recipeTitle ?? ""}`,
-                role: "assistant",
-                content: `I can help with ${pageTitle}. What would you like to do?`,
-            },
-        ])
-        setInput("")
-    }, [pathname, pageTitle, recipeTitle])
-
+    // One conversation for the whole app: it stays when the user changes screen.
     useEffect(() => {
         loadTokenUsage()
+        void prepareAiContext()
+    }, [])
+
+    const newChat = useCallback(() => {
+        if (sendingRef.current) return
+        setMessages([])
+        setInput("")
     }, [])
 
     // Scroll to the newest message, and to the thinking indicator when it appears.
@@ -272,7 +310,11 @@ export default function ChatView({ pathname, provider }: Props) {
             if (!retryId && isCapabilitiesQuestion(content)) {
                 setMessages((current) => [
                     ...current,
-                    { id: createId("assistant"), role: "assistant", content: getCapabilitiesReply(pageTitle) },
+                    {
+                        id: createId("assistant"),
+                        role: "assistant",
+                        content: getCapabilitiesReply(pageTitle, isAdminPage(pathname)),
+                    },
                 ])
                 return
             }
@@ -286,15 +328,16 @@ export default function ChatView({ pathname, provider }: Props) {
             setStage("Thinking…")
             setDownloadProgress(null)
 
-            // Read the context when the user sends, so it contains the latest app data.
-            const context = getAiContext(pathname)
-
             try {
+                // Read the context when the user sends, so it has the latest app data.
+                await prepareAiContext()
+
                 const reply = await chat({
                     page: pageTitle,
                     pathname,
-                    messages: history,
-                    context,
+                    messages: history.map(({ role, content }) => ({ role, content })),
+                    context: getAiContext(pathname),
+                    actionContext: getActionContext(pathname),
                     provider,
                     onDownloadProgress: setDownloadProgress,
                     onStage: setStage,
@@ -305,7 +348,8 @@ export default function ChatView({ pathname, provider }: Props) {
                     {
                         id: createId("assistant"),
                         role: "assistant",
-                        content: reply || "I couldn't generate a response.",
+                        content: reply.text || (reply.receipts.length ? "" : "I couldn't generate a response."),
+                        receipts: reply.receipts,
                     },
                 ])
             } catch (error) {
@@ -331,9 +375,40 @@ export default function ChatView({ pathname, provider }: Props) {
 
     const resend = useCallback((id: string, content: string) => sendContent(content, id), [sendContent])
 
-    // Only the welcome message so far: show the welcome state instead of a lone bubble.
-    const isWelcome = messages.length === 1 && messages[0].id.startsWith("welcome-") && !sending
-    const suggestions = useMemo(() => getSuggestions(pathname), [pathname])
+    const setReceiptState = (messageId: string, index: number, state: UiReceipt["state"]) =>
+        setMessages((current) =>
+            current.map((message) =>
+                message.id === messageId && message.receipts
+                    ? {
+                          ...message,
+                          receipts: message.receipts.map((receipt, i) =>
+                              i === index ? { ...receipt, state } : receipt
+                          ),
+                      }
+                    : message
+            )
+        )
+
+    const undo = useCallback<UndoHandler>(async (messageId, index) => {
+        const receipt = messagesRef.current.find((message) => message.id === messageId)?.receipts?.[index]
+        if (!receipt?.undo || receipt.state) return
+
+        setReceiptState(messageId, index, "undoing")
+        try {
+            await receipt.undo()
+            setReceiptState(messageId, index, "undone")
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+        } catch {
+            setReceiptState(messageId, index, undefined)
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {})
+        }
+    }, [])
+
+    // Nothing said yet: show the welcome state.
+    const isWelcome = messages.length === 0 && !sending
+    // Fresh per screen and whenever the welcome state shows again (e.g. after "new chat").
+    const suggestions = useMemo(() => (isWelcome ? getSuggestions(pathname) : []), [pathname, isWelcome])
+    const adminPage = isAdminPage(pathname)
 
     // The mascot looks sad for a moment when a message fails.
     const failedId = messages.length
@@ -357,8 +432,8 @@ export default function ChatView({ pathname, provider }: Props) {
     const mascotMood: MascotMood = sending ? "thinking" : sad ? "sad" : isWelcome ? "wave" : "calm"
 
     const renderItem = useCallback(
-        ({ item }: { item: Message }) => <MessageBubble message={item} onResend={resend} />,
-        [resend]
+        ({ item }: { item: Message }) => <MessageBubble message={item} onResend={resend} onUndo={undo} />,
+        [resend, undo]
     )
 
     return (
@@ -375,6 +450,19 @@ export default function ChatView({ pathname, provider }: Props) {
                         {usageSummary ? ` · ${usageSummary}` : ""}
                     </Text>
                 </View>
+
+                {messages.length > 0 && (
+                    <PressableScale
+                        onPress={newChat}
+                        enabled={!sending}
+                        accessibilityRole="button"
+                        accessibilityLabel="New chat"
+                        hitSlop={8}
+                        style={[styles.newChat, { backgroundColor: vars.accentSoftColor }]}
+                    >
+                        <SquarePen size={18} color={vars.accentColor} strokeWidth={2.2} />
+                    </PressableScale>
+                )}
             </View>
 
             <KeyboardAvoidingView
@@ -396,7 +484,9 @@ export default function ChatView({ pathname, provider }: Props) {
                             <View style={styles.welcome}>
                                 <DisplayText style={styles.welcomeTitle}>What do you need?</DisplayText>
                                 <Text style={[styles.welcomeBody, { color: vars.secondaryTextColor }]}>
-                                    {messages[0].content}
+                                    {adminPage
+                                        ? "I can't change anything on admin pages, but you can still ask me questions."
+                                        : `I work on every screen. You're on ${pageTitle} now.`}
                                 </Text>
                                 <View style={styles.suggestions}>
                                     {suggestions.map((suggestion) => (
@@ -435,7 +525,7 @@ export default function ChatView({ pathname, provider }: Props) {
                         <TextInput
                             value={input}
                             onChangeText={setInput}
-                            placeholder={`Ask about ${pageTitle.toLowerCase()}…`}
+                            placeholder="Ask anything…"
                             placeholderTextColor={vars.secondaryTextColor}
                             keyboardAppearance={appearance}
                             selectionColor={vars.accentColor}
@@ -556,6 +646,48 @@ const styles = StyleSheet.create({
     },
     messageTheirs: {
         alignSelf: "flex-start",
+    },
+    newChat: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    receipts: {
+        alignSelf: "flex-start",
+        gap: 6,
+        marginTop: 6,
+    },
+    receipt: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 28,
+        paddingHorizontal: 10,
+        borderRadius: BORDER_RADIUS_FULL,
+    },
+    receiptText: {
+        flexShrink: 1,
+        fontSize: 13,
+        fontWeight: "600",
+    },
+    receiptUndone: {
+        textDecorationLine: "line-through",
+    },
+    undo: {
+        minWidth: 52,
+        height: 24,
+        marginLeft: 4,
+        marginRight: -4,
+        paddingHorizontal: 10,
+        borderRadius: BORDER_RADIUS_FULL,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    undoText: {
+        fontSize: 12,
+        fontWeight: "700",
     },
     resend: {
         flexDirection: "row",
