@@ -10,6 +10,7 @@ import useThemes from "@/hooks/themes/useThemes"
 import { useRecipeList } from "@/hooks/recipes/useRecipeList"
 import { SearchBar } from "@/components/recipes/list/searchBar"
 import { useState } from "react"
+import { SPACING } from "@/lib/theme"
 
 export default function Recipes() {
     const { vars } = useThemes()
@@ -36,6 +37,7 @@ export default function Recipes() {
                 refresh={recipesListActions.refresh}
                 sections={recipesListStates.sections}
                 getNextPage={recipesListActions.getNextPage}
+                query={recipesListStates.query}
             />
 
             <RecipesFilterBottomSheetButton
@@ -55,6 +57,6 @@ export default function Recipes() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 12,
+        paddingHorizontal: SPACING.l,
     },
 })

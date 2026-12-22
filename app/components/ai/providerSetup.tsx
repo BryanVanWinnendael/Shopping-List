@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
+import { Cloud, LucideIcon, Power, Smartphone } from "lucide-react-native"
 import ProviderOption from "@/components/ai/providerOption"
-import useThemes from "@/hooks/themes/useThemes"
+import Mascot from "@/components/mascot"
+import { DisplayText } from "@/components/ui"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 import { supportsOnDeviceAI } from "@/lib/ai/settings"
 import { AIProvider } from "@/types/ai"
 
@@ -14,6 +18,8 @@ type Option = {
     title: string
     description: string
     badge: string
+    Icon: LucideIcon
+    tint: TintKey
 }
 
 const OPTIONS: Option[] = [
@@ -22,18 +28,24 @@ const OPTIONS: Option[] = [
         title: "Cloud AI",
         description: "Powerful AI running in the cloud. Requires an internet connection.",
         badge: "Powerful",
+        Icon: Cloud,
+        tint: "sky",
     },
     {
         id: "built-in",
         title: "Built-in AI",
         description: "Use the AI model available on your device. Your conversations stay on your device.",
         badge: "Private",
+        Icon: Smartphone,
+        tint: "lilac",
     },
     {
         id: "disabled",
         title: "Disabled",
         description: "Disable the AI assistant and the shake gesture.",
         badge: "Off",
+        Icon: Power,
+        tint: "peach",
     },
 ]
 
@@ -89,10 +101,13 @@ export default function ProviderSetup({ onSelectProvider }: Props) {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={[styles.title, { color: vars.textColor }]}>Set up AI</Text>
-                <Text style={[styles.description, { color: vars.textColor }]}>
-                    Choose how you want the AI assistant to run.
-                </Text>
+                <Mascot mood="wave" size={56} ground={false} />
+                <View style={styles.headerText}>
+                    <DisplayText style={styles.title}>Set up AI</DisplayText>
+                    <Text style={[styles.description, { color: vars.secondaryTextColor }]}>
+                        Choose how you want the AI assistant to run.
+                    </Text>
+                </View>
             </View>
 
             <View style={styles.options}>
@@ -102,6 +117,8 @@ export default function ProviderSetup({ onSelectProvider }: Props) {
                         title={option.title}
                         description={getDescription(option)}
                         badge={option.badge}
+                        Icon={option.Icon}
+                        tint={option.tint}
                         selected={selectedProvider === option.id}
                         disabled={option.id === "built-in" && builtInUnavailable}
                         onPress={() => handleSelect(option.id)}
@@ -115,22 +132,29 @@ export default function ProviderSetup({ onSelectProvider }: Props) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 24,
+        paddingHorizontal: SPACING.l,
+        paddingTop: SPACING.s,
     },
     header: {
-        marginBottom: 24,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: SPACING.m,
+        marginBottom: SPACING.xl,
+    },
+    headerText: {
+        flex: 1,
     },
     title: {
         fontSize: 24,
-        fontWeight: "700",
-        marginBottom: 8,
+        fontWeight: "800",
+        letterSpacing: -0.4,
+        marginBottom: 2,
     },
     description: {
-        fontSize: 14,
-        lineHeight: 20,
+        fontSize: 15,
+        lineHeight: 21,
     },
     options: {
-        gap: 12,
+        gap: SPACING.m,
     },
 })

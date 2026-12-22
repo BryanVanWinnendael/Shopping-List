@@ -3,15 +3,19 @@ import { StyleSheet } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { PressableScale } from "pressto"
 import { Pin, PinOff } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import useThemes from "@/hooks/themes/useThemes"
+import LiquidGlassView from "@/components/native/liquidGlassView"
 import { useViewLaterStore } from "@/stores/useViewLaterStore"
-import { BORDER_RADIUS_FULL, FAB_ICON_SIZE, FAB_SIZE } from "@/lib/theme"
+import { BORDER_RADIUS_FULL } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
     recipe: OnlineRecipeDetails
 }
+
+// Same shape as RoundButton (surface tone); kept custom for the selected/disabled state.
+const BUTTON_SIZE = 44
+const ICON_SIZE = 19
 
 export default function ViewLaterButton({ recipe }: Props) {
     const { vars } = useThemes()
@@ -35,16 +39,17 @@ export default function ViewLaterButton({ recipe }: Props) {
         <PressableScale
             enabled={!!recipeUrl}
             onPress={toggle}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={isPinned ? "Remove from view later" : "Save for later"}
             accessibilityState={{ selected: isPinned, disabled: !recipeUrl }}
-            style={styles.button}
         >
-            <LiquidGlassView style={styles.glass} isInteractive>
+            {/* Glass while unpinned; the solid sky field marks it as saved. */}
+            <LiquidGlassView style={styles.button} tintColor={isPinned ? vars.tints.sky : undefined}>
                 {isPinned ? (
-                    <PinOff size={FAB_ICON_SIZE} color={vars.textColor} />
+                    <PinOff size={ICON_SIZE} strokeWidth={2.3} color={vars.dots.sky} />
                 ) : (
-                    <Pin size={FAB_ICON_SIZE} color={vars.textColor} />
+                    <Pin size={ICON_SIZE} strokeWidth={2.3} color={vars.textColor} />
                 )}
             </LiquidGlassView>
         </PressableScale>
@@ -55,21 +60,8 @@ const styles = StyleSheet.create({
     button: {
         justifyContent: "center",
         alignItems: "center",
-        width: FAB_SIZE,
-        height: FAB_SIZE,
-    },
-    glass: {
-        width: FAB_SIZE,
-        height: FAB_SIZE,
+        width: BUTTON_SIZE,
+        height: BUTTON_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        justifyContent: "center",
-        alignItems: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
 })

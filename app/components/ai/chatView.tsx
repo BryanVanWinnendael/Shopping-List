@@ -10,11 +10,12 @@ import {
     View,
 } from "react-native"
 import { useGlobalSearchParams } from "expo-router"
-import { RotateCcw, SendIcon } from "lucide-react-native"
-import { BlurView } from "expo-blur"
+import { ArrowUp, RotateCcw } from "lucide-react-native"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { PressableScale } from "pressto"
 import Markdown from "react-native-markdown-display"
+import Mascot, { MascotArt, MascotMood } from "@/components/mascot"
+import { Chip, DisplayText } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { getAiContext } from "@/lib/ai/context"
 import { chat } from "@/lib/ai/chat"
@@ -24,14 +25,30 @@ import { CloudError } from "@/lib/ai/fallbackChat"
 import {
     BAR_FONT_SIZE,
     BAR_PADDING_H,
-    BORDER_RADIUS_L,
+    BORDER_RADIUS_FULL,
+    BORDER_RADIUS_S,
     COMPOSER_MIN_HEIGHT,
     COMPOSER_SEND_SIZE,
+    DISPLAY_FONT,
     DOCK_BOTTOM,
+    SPACING,
 } from "@/lib/theme"
 import { AIProvider } from "@/types/ai"
-import { Image } from "expo-image"
-import AssistantIcon from "@/assets/assistant.png"
+
+// Bubble corners: soft everywhere except the small "tail" corner nearest the speaker.
+const BUBBLE_RADIUS = 22
+const BUBBLE_TAIL_RADIUS = 8
+
+// How long the header mascot looks sad after a message fails.
+const SAD_DURATION = 2500
+
+// Starter prompts on the welcome state. They go through the same send path as
+// typed messages; "What can you do?" gets the curated capabilities reply.
+const getSuggestions = (pathname: string) => [
+    "What can you do?",
+    "What's on my list?",
+    RECIPE_DETAIL_REGEX.test(pathname) ? "Add everything to my list" : "Ideas for dinner tonight",
+]
 
 type Props = {
     pathname: string
@@ -122,12 +139,12 @@ const MessageBubble = memo(function MessageBubble({
             list_item: styles.markdownListItem,
             code_inline: {
                 backgroundColor: vars.secondaryBackgroundColor,
-                borderRadius: 4,
+                borderRadius: 6,
                 paddingHorizontal: 4,
             },
             code_block: {
                 backgroundColor: vars.secondaryBackgroundColor,
-                borderRadius: 8,
+                borderRadius: BORDER_RADIUS_S,
                 padding: 10,
             },
             link: { color: vars.accentColor },
@@ -140,12 +157,18 @@ const MessageBubble = memo(function MessageBubble({
             <View
                 style={[
                     styles.message,
-                    mine ? styles.messageMine : styles.messageTheirs,
-                    { backgroundColor: mine ? vars.accentColor : vars.secondaryBackgroundColor },
+                    mine
+                        ? [styles.messageMine, styles.bubbleMine, { backgroundColor: vars.accentColor }]
+                        : [
+                              styles.messageTheirs,
+                              styles.bubbleTheirs,
+                              { backgroundColor: vars.surfaceColor },
+                              vars.cardShadow,
+                          ],
                 ]}
             >
                 {mine ? (
-                    <Text style={[styles.messageText, styles.messageTextMine]}>{message.content}</Text>
+                    <Text style={[styles.messageText, { color: vars.onAccentColor }]}>{message.content}</Text>
                 ) : (
                     <Markdown style={markdownStyles}>{message.content}</Markdown>
                 )}
@@ -153,14 +176,16 @@ const MessageBubble = memo(function MessageBubble({
 
             {mine && message.failed && (
                 <>
-                    {!!message.error && <Text style={[styles.errorText, { color: "#ef4444" }]}>{message.error}</Text>}
+                    {!!message.error && (
+                        <Text style={[styles.errorText, { color: vars.dangerColor }]}>{message.error}</Text>
+                    )}
                     <PressableScale
                         onPress={() => onResend(message.id, message.content)}
                         accessibilityRole="button"
                         accessibilityLabel="Resend message"
-                        style={styles.resend}
+                        style={[styles.resend, { backgroundColor: vars.accentSoftColor }]}
                     >
-                        <RotateCcw size={13} color={vars.accentColor} />
+                        <RotateCcw size={13} color={vars.accentColor} strokeWidth={2.4} />
                         <Text style={[styles.resendText, { color: vars.accentColor }]}>Tap to resend</Text>
                     </PressableScale>
                 </>
@@ -306,6 +331,31 @@ export default function ChatView({ pathname, provider }: Props) {
 
     const resend = useCallback((id: string, content: string) => sendContent(content, id), [sendContent])
 
+    // Only the welcome message so far: show the welcome state instead of a lone bubble.
+    const isWelcome = messages.length === 1 && messages[0].id.startsWith("welcome-") && !sending
+    const suggestions = useMemo(() => getSuggestions(pathname), [pathname])
+
+    // The mascot looks sad for a moment when a message fails.
+    const failedId = messages.length
+        ? messages[messages.length - 1].failed
+            ? messages[messages.length - 1].id
+            : null
+        : null
+    const [sad, setSad] = useState(false)
+
+    useEffect(() => {
+        if (!failedId) {
+            setSad(false)
+            return
+        }
+
+        setSad(true)
+        const timer = setTimeout(() => setSad(false), SAD_DURATION)
+        return () => clearTimeout(timer)
+    }, [failedId])
+
+    const mascotMood: MascotMood = sending ? "thinking" : sad ? "sad" : isWelcome ? "wave" : "calm"
+
     const renderItem = useCallback(
         ({ item }: { item: Message }) => <MessageBubble message={item} onResend={resend} />,
         [resend]
@@ -313,20 +363,18 @@ export default function ChatView({ pathname, provider }: Props) {
 
     return (
         <View style={styles.container}>
-            <View style={styles.headerOverlay}>
-                <BlurView intensity={10} tint={appearance} style={styles.headerBlur}>
-                    <View style={styles.headerContent}>
-                        <Image source={AssistantIcon} style={{ width: 56, height: 56 }} />
+            <View style={[styles.header, { backgroundColor: vars.backgroundColor }]}>
+                <Mascot mood={mascotMood} size={56} ground={false} />
 
-                        <View style={styles.titleGroup}>
-                            <Text style={[styles.title, { color: vars.textColor }]}>Assistant</Text>
-                            <Text style={[styles.context, { color: vars.textColor }]} numberOfLines={1}>
-                                {PROVIDER_LABELS[provider]}
-                                {usageSummary ? ` · ${usageSummary}` : ""}
-                            </Text>
-                        </View>
-                    </View>
-                </BlurView>
+                <View style={styles.titleGroup}>
+                    <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
+                        Assistant
+                    </Text>
+                    <Text style={[styles.context, { color: vars.secondaryTextColor }]} numberOfLines={1}>
+                        {PROVIDER_LABELS[provider]}
+                        {usageSummary ? ` · ${usageSummary}` : ""}
+                    </Text>
+                </View>
             </View>
 
             <KeyboardAvoidingView
@@ -336,19 +384,40 @@ export default function ChatView({ pathname, provider }: Props) {
             >
                 <FlatList
                     ref={listRef}
-                    data={messages}
+                    data={isWelcome ? [] : messages}
                     keyExtractor={(item) => item.id}
                     renderItem={renderItem}
-                    contentContainerStyle={styles.messages}
+                    contentContainerStyle={[styles.messages, isWelcome && styles.messagesWelcome]}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                     ListHeaderComponent={<View style={styles.listHeaderSpacer} />}
+                    ListEmptyComponent={
+                        isWelcome ? (
+                            <View style={styles.welcome}>
+                                <DisplayText style={styles.welcomeTitle}>What do you need?</DisplayText>
+                                <Text style={[styles.welcomeBody, { color: vars.secondaryTextColor }]}>
+                                    {messages[0].content}
+                                </Text>
+                                <View style={styles.suggestions}>
+                                    {suggestions.map((suggestion) => (
+                                        <Chip
+                                            key={suggestion}
+                                            label={suggestion}
+                                            onPress={() => sendContent(suggestion)}
+                                        />
+                                    ))}
+                                </View>
+                            </View>
+                        ) : undefined
+                    }
                     ListFooterComponent={
                         <>
                             {sending && (
-                                <View style={[styles.thinking, { backgroundColor: vars.secondaryBackgroundColor }]}>
-                                    <ActivityIndicator color={vars.accentColor} size="small" />
-                                    <Text style={[styles.thinkingText, { color: vars.textColor }]}>
+                                <View
+                                    style={[styles.thinking, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}
+                                >
+                                    <MascotArt mood="thinking" size={24} />
+                                    <Text style={[styles.thinkingText, { color: vars.secondaryTextColor }]}>
                                         {downloadProgress === null
                                             ? (stage ?? "Thinking…")
                                             : `Downloading the offline model… ${downloadProgress}%`}
@@ -362,13 +431,14 @@ export default function ChatView({ pathname, provider }: Props) {
                 />
 
                 <View style={styles.composerOverlay}>
-                    <LiquidGlassView style={styles.glassInput} isInteractive>
+                    <LiquidGlassView style={styles.composer} isInteractive>
                         <TextInput
                             value={input}
                             onChangeText={setInput}
                             placeholder={`Ask about ${pageTitle.toLowerCase()}…`}
-                            placeholderTextColor={vars.tertiaryTextColor}
+                            placeholderTextColor={vars.secondaryTextColor}
                             keyboardAppearance={appearance}
+                            selectionColor={vars.accentColor}
                             style={[styles.input, { color: vars.textColor }]}
                             multiline
                             maxLength={1000}
@@ -383,9 +453,9 @@ export default function ChatView({ pathname, provider }: Props) {
                             style={[styles.send, { backgroundColor: vars.accentColor, opacity: canSend ? 1 : 0.35 }]}
                         >
                             {sending ? (
-                                <ActivityIndicator size="small" color="#fff" />
+                                <ActivityIndicator size="small" color={vars.onAccentColor} />
                             ) : (
-                                <SendIcon size={16} color="#fff" />
+                                <ArrowUp size={20} color={vars.onAccentColor} strokeWidth={2.6} />
                             )}
                         </PressableScale>
                     </LiquidGlassView>
@@ -399,45 +469,26 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    headerOverlay: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 88,
-        zIndex: 100,
-        elevation: 100,
-        overflow: "hidden",
-    },
-    headerBlur: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 48,
-        paddingBottom: 10,
-    },
-    headerContent: {
-        flex: 1,
+    // A plain cream header: the mascot, a rounded title and the provider line.
+    header: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
-    },
-    icon: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        alignItems: "center",
-        justifyContent: "center",
+        gap: SPACING.m,
+        paddingHorizontal: 20,
+        paddingBottom: SPACING.m,
     },
     titleGroup: {
         flex: 1,
     },
     title: {
-        fontSize: 22,
-        fontWeight: "700",
+        fontFamily: DISPLAY_FONT,
+        fontSize: 24,
+        fontWeight: "800",
+        letterSpacing: -0.4,
     },
     context: {
-        fontSize: 12,
-        opacity: 0.55,
+        fontSize: 13,
+        fontWeight: "500",
         marginTop: 1,
     },
     keyboard: {
@@ -448,17 +499,54 @@ const styles = StyleSheet.create({
         gap: 10,
         paddingHorizontal: 16,
     },
+    messagesWelcome: {
+        flexGrow: 1,
+    },
     listHeaderSpacer: {
-        height: 82,
+        height: SPACING.xs,
     },
     listFooterSpacer: {
-        height: 90,
+        height: 96,
+    },
+    welcome: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: SPACING.l,
+        paddingBottom: SPACING.xl,
+    },
+    welcomeTitle: {
+        fontSize: 24,
+        fontWeight: "800",
+        letterSpacing: -0.4,
+        textAlign: "center",
+    },
+    welcomeBody: {
+        fontSize: 15,
+        lineHeight: 21,
+        textAlign: "center",
+        marginTop: 6,
+    },
+    suggestions: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: SPACING.s,
+        marginTop: SPACING.l,
     },
     message: {
         maxWidth: "85%",
-        borderRadius: 18,
-        paddingHorizontal: 13,
-        paddingVertical: 10,
+        paddingHorizontal: 15,
+        paddingVertical: 11,
+        borderCurve: "continuous",
+    },
+    bubbleMine: {
+        borderRadius: BUBBLE_RADIUS,
+        borderBottomRightRadius: BUBBLE_TAIL_RADIUS,
+    },
+    bubbleTheirs: {
+        borderRadius: BUBBLE_RADIUS,
+        borderBottomLeftRadius: BUBBLE_TAIL_RADIUS,
     },
     messageWrap: {
         maxWidth: "85%",
@@ -473,28 +561,26 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         alignSelf: "flex-end",
-        gap: 4,
-        marginTop: 4,
-        paddingVertical: 4,
-        paddingHorizontal: 2,
+        gap: 5,
+        marginTop: 6,
+        minHeight: 30,
+        paddingHorizontal: 12,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     resendText: {
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: "600",
     },
     errorText: {
-        fontSize: 12,
+        fontSize: 13,
+        lineHeight: 18,
         alignSelf: "flex-end",
         textAlign: "right",
-        marginTop: 4,
-        maxWidth: "85%",
+        marginTop: 6,
     },
     messageText: {
         fontSize: 15,
         lineHeight: 21,
-    },
-    messageTextMine: {
-        color: "#fff",
     },
     markdownList: {
         marginTop: 4,
@@ -505,15 +591,19 @@ const styles = StyleSheet.create({
     },
     thinking: {
         alignSelf: "flex-start",
-        borderRadius: 18,
-        paddingHorizontal: 16,
-        paddingVertical: 11,
+        alignItems: "center",
+        borderRadius: BUBBLE_RADIUS,
+        borderBottomLeftRadius: BUBBLE_TAIL_RADIUS,
+        borderCurve: "continuous",
+        paddingLeft: 10,
+        paddingRight: 16,
+        paddingVertical: 8,
         flexDirection: "row",
         gap: 8,
     },
     thinkingText: {
-        fontSize: 13,
-        opacity: 0.7,
+        fontSize: 14,
+        fontWeight: "500",
     },
     composerOverlay: {
         position: "absolute",
@@ -525,28 +615,24 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingBottom: DOCK_BOTTOM,
     },
-    glassInput: {
+    // Solid floating surface (LiquidGlassView adds the float shadow); no
+    // overflow clipping so the shadow survives.
+    composer: {
         minHeight: COMPOSER_MIN_HEIGHT,
         maxHeight: 120,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
+        borderRadius: COMPOSER_MIN_HEIGHT / 2,
+        borderCurve: "continuous",
         paddingLeft: BAR_PADDING_H,
         paddingRight: 8,
-        paddingVertical: 4,
+        paddingVertical: 6,
         flexDirection: "row",
         alignItems: "flex-end",
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
     input: {
         flex: 1,
         minHeight: 40,
-        maxHeight: 110,
-        paddingVertical: 8,
+        maxHeight: 108,
+        paddingVertical: 9,
         paddingHorizontal: 2,
         fontSize: BAR_FONT_SIZE,
         fontWeight: "400",
@@ -558,5 +644,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         marginLeft: 8,
+        marginBottom: 2,
     },
 })

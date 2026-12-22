@@ -1,6 +1,10 @@
 import { memo, ReactNode } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
-import useThemes from "@/hooks/themes/useThemes"
+import { StyleSheet, Text, View } from "react-native"
+import { PressableScale } from "pressto"
+import { CircleCheck, LucideIcon } from "lucide-react-native"
+import { TintBadge } from "@/components/ui"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT } from "@/lib/theme"
 
 type Props = {
     title: string
@@ -10,29 +14,40 @@ type Props = {
     disabled?: boolean
     onPress: () => void | Promise<void>
     children?: ReactNode
+    /** Optional icon shown on a tinted badge at the start of the card. */
+    Icon?: LucideIcon
+    /** Tint for the icon badge; lilac is the assistant's tint. */
+    tint?: TintKey
 }
 
-function ProviderOption({ title, description, badge, selected, disabled = false, onPress, children }: Props) {
+function ProviderOption({
+    title,
+    description,
+    badge,
+    selected,
+    disabled = false,
+    onPress,
+    children,
+    Icon,
+    tint = "lilac",
+}: Props) {
     const { vars } = useThemes()
 
-    const borderColor = selected ? vars.accentColor : disabled ? vars.borderColor : "transparent"
-
     return (
-        <Pressable
+        <PressableScale
             onPress={onPress}
-            disabled={disabled}
+            enabled={!disabled}
             accessibilityRole="button"
             accessibilityState={{ selected, disabled }}
-            style={({ pressed }) => [
+            style={[
                 styles.container,
-                {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor,
-                    opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
-                },
+                { backgroundColor: selected ? vars.accentSoftColor : vars.surfaceColor, opacity: disabled ? 0.5 : 1 },
+                !selected && vars.cardShadow,
             ]}
         >
             <View style={styles.content}>
+                {Icon ? <TintBadge Icon={Icon} tint={tint} size={44} /> : null}
+
                 <View style={styles.textContainer}>
                     <View style={styles.titleRow}>
                         <Text style={[styles.title, { color: vars.textColor }]}>{title}</Text>
@@ -41,19 +56,19 @@ function ProviderOption({ title, description, badge, selected, disabled = false,
                             <View
                                 style={[
                                     styles.badge,
-                                    disabled
-                                        ? {
-                                              backgroundColor: vars.secondaryBackgroundColor,
-                                              borderWidth: 1,
-                                              borderColor: vars.secondaryBorderColor,
-                                          }
-                                        : { backgroundColor: vars.accentColor },
+                                    {
+                                        backgroundColor: disabled
+                                            ? vars.secondaryBackgroundColor
+                                            : selected
+                                              ? vars.surfaceColor
+                                              : vars.accentSoftColor,
+                                    },
                                 ]}
                             >
                                 <Text
                                     style={[
                                         styles.badgeText,
-                                        { color: disabled ? vars.textColor : vars.secondaryBackgroundColor },
+                                        { color: disabled ? vars.secondaryTextColor : vars.accentColor },
                                     ]}
                                 >
                                     {badge}
@@ -62,18 +77,20 @@ function ProviderOption({ title, description, badge, selected, disabled = false,
                         )}
                     </View>
 
-                    <Text style={[styles.description, { color: vars.textColor }]}>{description}</Text>
+                    <Text style={[styles.description, { color: vars.secondaryTextColor }]}>{description}</Text>
 
                     {disabled && (
-                        <Text style={[styles.unavailableText, { color: vars.textColor }]}>
+                        <Text style={[styles.unavailableText, { color: vars.secondaryTextColor }]}>
                             Not available on this device
                         </Text>
                     )}
                 </View>
 
+                {selected && <CircleCheck size={22} color={vars.accentColor} strokeWidth={2.3} />}
+
                 {children}
             </View>
-        </Pressable>
+        </PressableScale>
     )
 }
 
@@ -81,14 +98,14 @@ export default memo(ProviderOption)
 
 const styles = StyleSheet.create({
     container: {
-        borderWidth: 1,
-        borderRadius: 18,
+        borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
         padding: 16,
     },
     content: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: 14,
     },
     textContainer: {
         flex: 1,
@@ -97,31 +114,30 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        marginBottom: 5,
+        marginBottom: 4,
     },
     title: {
-        fontSize: 16,
-        fontWeight: "600",
+        fontFamily: DISPLAY_FONT,
+        fontSize: 17,
+        fontWeight: "700",
     },
     description: {
-        fontSize: 13,
-        lineHeight: 19,
-        opacity: 0.65,
+        fontSize: 14,
+        lineHeight: 20,
     },
     unavailableText: {
-        fontSize: 12,
-        lineHeight: 17,
-        marginTop: 7,
-        opacity: 0.55,
+        fontSize: 13,
+        lineHeight: 18,
+        marginTop: 6,
         fontWeight: "500",
     },
     badge: {
-        paddingHorizontal: 7,
+        paddingHorizontal: 9,
         paddingVertical: 3,
-        borderRadius: 8,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     badgeText: {
-        fontSize: 10,
-        fontWeight: "600",
+        fontSize: 12,
+        fontWeight: "700",
     },
 })

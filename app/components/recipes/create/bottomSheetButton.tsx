@@ -9,14 +9,20 @@ type Props = {
     onPress: () => void
 }
 
+/** Primary dock FAB: filled with the garden green. */
 export default function BottomSheetButton({ onPress }: Props) {
     const { vars } = useThemes()
 
     return (
         <View style={styles.container}>
-            <LiquidGlassView style={styles.glass} isInteractive>
-                <PressableScale onPress={onPress} style={styles.button}>
-                    <Plus size={FAB_ICON_SIZE} strokeWidth={2} color={vars.textColor} />
+            <LiquidGlassView style={styles.surface} tintColor={vars.accentColor} isInteractive>
+                <PressableScale
+                    onPress={onPress}
+                    accessibilityRole="button"
+                    accessibilityLabel="Create a recipe"
+                    style={styles.button}
+                >
+                    <Plus size={FAB_ICON_SIZE + 2} strokeWidth={2.6} color={vars.onAccentColor} />
                 </PressableScale>
             </LiquidGlassView>
         </View>
@@ -32,19 +38,10 @@ const styles = StyleSheet.create({
         width: FAB_SIZE,
         zIndex: 1,
     },
-    glass: {
+    surface: {
         height: FAB_SIZE,
         width: FAB_SIZE,
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 3,
     },
     button: {
         width: FAB_SIZE,

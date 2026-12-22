@@ -1,18 +1,29 @@
 import { useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, {
+    Easing,
+    useAnimatedStyle,
+    useReducedMotion,
+    useSharedValue,
+    withTiming,
+} from "react-native-reanimated"
 import { ChevronDown } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import useThemes from "@/hooks/themes/useThemes"
 import useRecipesCountries from "@/hooks/recipes/useRecipesCountries"
-import { BORDER_RADIUS_L } from "@/lib/theme"
+import { Chip } from "@/components/ui"
+import { BORDER_RADIUS_M, SPACING } from "@/lib/theme"
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
 
 export default function CountriesFilter() {
     const { vars } = useThemes()
     const { states, actions } = useRecipesCountries()
     const { setActiveFilter, activeFilter } = useRecipesStore()
+    const reduceMotion = useReducedMotion()
     const animation = useSharedValue(0)
+    const contentHeight = useSharedValue(0)
 
     const [open, setOpen] = useState(false)
 
@@ -20,16 +31,18 @@ export default function CountriesFilter() {
         if (!open) await actions.fetchCountries()
 
         setOpen((prev) => !prev)
-        animation.value = withTiming(open ? 0 : 1, { duration: 200 })
+        const target = open ? 0 : 1
+        animation.set(reduceMotion ? target : withTiming(target, { duration: 240, easing: EASE_OUT }))
     }
 
-    const animatedStyle = useAnimatedStyle(() => {
-        const height = interpolate(animation.value, [0, 1], [0, states.countries.length * 40])
-        return {
-            height,
-            opacity: animation.value,
-        }
-    })
+    const animatedStyle = useAnimatedStyle(() => ({
+        height: animation.get() * contentHeight.get(),
+        opacity: animation.get(),
+    }))
+
+    const chevronStyle = useAnimatedStyle(() => ({
+        transform: [{ rotate: `${animation.get() * 180}deg` }],
+    }))
 
     const handleSelect = async (country: string) => {
         await setActiveFilter({ ...activeFilter, country })
@@ -39,39 +52,27 @@ export default function CountriesFilter() {
     return (
         <View style={styles.container}>
             <PressableScale
-                style={[
-                    styles.selector,
-                    {
-                        borderColor: vars.secondaryBorderColor,
-                        backgroundColor: vars.secondaryBackgroundColor,
-                    },
-                ]}
+                style={[styles.selector, { backgroundColor: vars.secondaryBackgroundColor }]}
                 onPress={toggleDropdown}
+                accessibilityRole="button"
+                accessibilityLabel={`Country: ${activeFilter.country || "Any"}`}
+                accessibilityState={{ expanded: open }}
             >
-                <Text style={{ color: vars.textColor }}>{activeFilter.country || "Any"}</Text>
-                <ChevronDown size={18} color={vars.textColor} />
+                <Text style={[styles.selectorText, { color: vars.textColor }]}>{activeFilter.country || "Any"}</Text>
+                <Animated.View style={chevronStyle}>
+                    <ChevronDown size={18} strokeWidth={2.3} color={vars.secondaryTextColor} />
+                </Animated.View>
             </PressableScale>
 
-            <Animated.View
-                style={[
-                    styles.dropdown,
-                    animatedStyle,
-                    {
-                        backgroundColor: vars.backgroundColor,
-                        borderWidth: 1,
-                        borderColor: vars.borderColor,
-                    },
-                ]}
-            >
-                <View style={styles.dropdownInner}>
+            <Animated.View style={[styles.dropdown, animatedStyle]}>
+                <View style={styles.chips} onLayout={(event) => contentHeight.set(event.nativeEvent.layout.height)}>
                     {states.countries.map((country) => (
-                        <PressableScale
+                        <Chip
                             key={country}
+                            label={country}
+                            active={(activeFilter.country || "Any") === country}
                             onPress={() => handleSelect(country)}
-                            style={[styles.option, { backgroundColor: vars.backgroundColor }]}
-                        >
-                            <Text style={{ color: vars.textColor }}>{country}</Text>
-                        </PressableScale>
+                        />
                     ))}
                 </View>
             </Animated.View>
@@ -88,23 +89,21 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: 12,
-        height: 44,
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS_L,
+        paddingHorizontal: 16,
+        height: 48,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
+    },
+    selectorText: {
+        fontSize: 16,
     },
     dropdown: {
         overflow: "hidden",
-        borderRadius: BORDER_RADIUS_L,
-        marginTop: 4,
     },
-    dropdownInner: {
-        flex: 1,
-        borderRadius: BORDER_RADIUS_L,
-    },
-    option: {
-        paddingHorizontal: 12,
-        height: 40,
-        justifyContent: "center",
+    chips: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: SPACING.s,
+        paddingTop: SPACING.m,
     },
 })

@@ -1,12 +1,11 @@
 import { memo, useMemo, useState } from "react"
 import { Platform, StyleSheet, Text, View } from "react-native"
 import { PressableScale } from "pressto"
-import Accordion from "@/components/accordion"
+import Accordion, { AccordionHeader } from "@/components/accordion"
 import LogBodyModal from "@/components/logs/logBodyModal"
-import useThemes from "@/hooks/themes/useThemes"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import { decompress } from "@/lib/logs"
-import { ChevronDown, ChevronUp } from "lucide-react-native"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { Trace } from "@/types/generated/models/trace"
 import { SpanNode } from "@/types/generated/models/span_node"
 import { Log as LogType } from "@/types/generated/models/log"
@@ -26,27 +25,20 @@ type SelectedBody = {
     body: string
 }
 
-const COLORS = {
-    request: "#3B82F6",
-    success: "#22C55E",
-    error: "#EF4444",
-    warning: "#F59E0B",
-}
-
 const MONO_FONT = Platform.OS === "ios" ? "Menlo" : "monospace"
 
-const METHOD_COLORS: Record<string, string> = {
-    GET: COLORS.request,
-    POST: COLORS.success,
-    PUT: COLORS.warning,
-    PATCH: COLORS.warning,
-    DELETE: COLORS.error,
+// Garden tints instead of traffic-light colours: reads go sky, writes mint,
+// edits butter, deletes peach. Errors use the danger pair.
+const METHOD_TINTS: Record<string, TintKey> = {
+    GET: "sky",
+    POST: "mint",
+    PUT: "butter",
+    PATCH: "butter",
+    DELETE: "peach",
 }
 
-const getMethodColor = (method?: string | null) =>
-    method ? (METHOD_COLORS[method.toUpperCase()] ?? COLORS.request) : COLORS.request
-
-const getStatusColor = (log: LogType) => (log.error ? COLORS.error : COLORS.success)
+const getMethodTint = (method?: string | null): TintKey =>
+    method ? (METHOD_TINTS[method.toUpperCase()] ?? "sky") : "sky"
 
 const formatDuration = (ms?: number | null) => {
     if (ms == null) return ""
@@ -72,6 +64,24 @@ function buildEvents(node: SpanNode): Event[] {
     return events
 }
 
+function useStatusColors() {
+    const { vars } = useThemes()
+
+    return (log: LogType) =>
+        log.error ? { fg: vars.dangerColor, bg: vars.dangerSoftColor } : { fg: vars.dots.mint, bg: vars.tints.mint }
+}
+
+function MethodBadge({ method }: { method: string }) {
+    const { vars } = useThemes()
+    const tint = getMethodTint(method)
+
+    return (
+        <View style={[styles.badge, { backgroundColor: vars.tints[tint] }]}>
+            <Text style={[styles.badgeText, { color: vars.dots[tint] }]}>{method}</Text>
+        </View>
+    )
+}
+
 type EventCardProps = {
     event: Event
     onOpenBody: (compressed: string, title: string) => void
@@ -79,29 +89,26 @@ type EventCardProps = {
 
 function EventCard({ event, onOpenBody }: EventCardProps) {
     const { vars } = useThemes()
+    const statusColors = useStatusColors()
     const { type, span, log } = event
 
     const textColor = { color: vars.textColor }
     const isRequest = type === "request"
-    const accent = isRequest ? COLORS.request : getStatusColor(log)
+    const accent = isRequest ? vars.dots.sky : statusColors(log).fg
 
     return (
-        <View style={[styles.event, { backgroundColor: vars.backgroundColor, borderColor: vars.secondaryBorderColor }]}>
+        <View style={[styles.event, { backgroundColor: vars.secondaryBackgroundColor }]}>
             <View style={styles.eventHeader}>
                 <View style={[styles.dot, { backgroundColor: accent }]} />
                 <Text style={[styles.service, textColor]} numberOfLines={1}>
                     {span.service}
                 </Text>
-                <Text style={[styles.eventType, { color: accent }]}>{isRequest ? "REQ" : "RES"}</Text>
+                <Text style={[styles.eventType, { color: accent }]}>{isRequest ? "Request" : "Response"}</Text>
             </View>
 
             {!!log.httpMethod && (
                 <View style={styles.methodRow}>
-                    <View style={[styles.methodBadge, { backgroundColor: `${getMethodColor(log.httpMethod)}26` }]}>
-                        <Text style={[styles.methodText, { color: getMethodColor(log.httpMethod) }]}>
-                            {log.httpMethod}
-                        </Text>
-                    </View>
+                    <MethodBadge method={log.httpMethod} />
                     <Text style={[styles.path, textColor]} numberOfLines={1}>
                         {log.path}
                     </Text>
@@ -111,13 +118,13 @@ function EventCard({ event, onOpenBody }: EventCardProps) {
             {!isRequest && (log.statusCode != null || log.durationMs != null) && (
                 <View style={styles.pills}>
                     {log.statusCode != null && (
-                        <View style={[styles.pill, { backgroundColor: `${getStatusColor(log)}26` }]}>
-                            <Text style={[styles.pillText, { color: getStatusColor(log) }]}>{log.statusCode}</Text>
+                        <View style={[styles.badge, { backgroundColor: statusColors(log).bg }]}>
+                            <Text style={[styles.badgeText, { color: statusColors(log).fg }]}>{log.statusCode}</Text>
                         </View>
                     )}
                     {log.durationMs != null && (
-                        <View style={[styles.pill, { backgroundColor: vars.secondaryBackgroundColor }]}>
-                            <Text style={[styles.pillText, { color: vars.secondaryTextColor }]}>
+                        <View style={[styles.badge, { backgroundColor: vars.surfaceColor }]}>
+                            <Text style={[styles.badgeText, { color: vars.secondaryTextColor }]}>
                                 {formatDuration(log.durationMs)}
                             </Text>
                         </View>
@@ -129,22 +136,28 @@ function EventCard({ event, onOpenBody }: EventCardProps) {
 
             {!!log.text && <Text style={[styles.text, textColor]}>{log.text}</Text>}
 
-            {!!log.requestBodyCompressed && (
-                <PressableScale
-                    onPress={() => onOpenBody(log.requestBodyCompressed!, "Request Body")}
-                    style={[styles.bodyButton, { borderColor: vars.secondaryBorderColor }]}
-                >
-                    <Text style={[styles.bodyButtonText, { color: COLORS.request }]}>View request body</Text>
-                </PressableScale>
-            )}
+            {(!!log.requestBodyCompressed || !!log.responseBodyCompressed) && (
+                <View style={styles.bodyButtons}>
+                    {!!log.requestBodyCompressed && (
+                        <PressableScale
+                            onPress={() => onOpenBody(log.requestBodyCompressed!, "Request body")}
+                            accessibilityRole="button"
+                            style={[styles.bodyButton, { backgroundColor: vars.surfaceColor }]}
+                        >
+                            <Text style={[styles.bodyButtonText, { color: vars.accentColor }]}>Request body</Text>
+                        </PressableScale>
+                    )}
 
-            {!!log.responseBodyCompressed && (
-                <PressableScale
-                    onPress={() => onOpenBody(log.responseBodyCompressed!, "Response Body")}
-                    style={[styles.bodyButton, { borderColor: vars.secondaryBorderColor }]}
-                >
-                    <Text style={[styles.bodyButtonText, { color: COLORS.request }]}>View response body</Text>
-                </PressableScale>
+                    {!!log.responseBodyCompressed && (
+                        <PressableScale
+                            onPress={() => onOpenBody(log.responseBodyCompressed!, "Response body")}
+                            accessibilityRole="button"
+                            style={[styles.bodyButton, { backgroundColor: vars.surfaceColor }]}
+                        >
+                            <Text style={[styles.bodyButtonText, { color: vars.accentColor }]}>Response body</Text>
+                        </PressableScale>
+                    )}
+                </View>
             )}
         </View>
     )
@@ -152,6 +165,7 @@ function EventCard({ event, onOpenBody }: EventCardProps) {
 
 function Log({ trace }: Props) {
     const { vars } = useThemes()
+    const statusColors = useStatusColors()
 
     const [expanded, setExpanded] = useState(false)
     const [selected, setSelected] = useState<SelectedBody | null>(null)
@@ -170,58 +184,36 @@ function Log({ trace }: Props) {
 
     return (
         <>
-            <View
-                style={[
-                    styles.card,
-                    { backgroundColor: vars.secondaryBackgroundColor, borderColor: vars.secondaryBorderColor },
-                ]}
-            >
-                <PressableScale onPress={() => setExpanded((value) => !value)}>
-                    <View style={styles.header}>
-                        <View style={styles.headerText}>
-                            {!!rootRequest?.httpMethod && (
-                                <View
-                                    style={[
-                                        styles.methodBadge,
-                                        { backgroundColor: `${getMethodColor(rootRequest.httpMethod)}26` },
-                                    ]}
-                                >
+            <View style={[styles.card, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
+                <AccordionHeader
+                    title={rootRequest?.path ?? "Trace"}
+                    titleStyle={styles.title}
+                    expanded={expanded}
+                    onPress={() => setExpanded((value) => !value)}
+                    left={rootRequest?.httpMethod ? <MethodBadge method={rootRequest.httpMethod} /> : undefined}
+                    right={hasError ? <View style={[styles.dot, { backgroundColor: vars.dangerColor }]} /> : undefined}
+                    subtitle={
+                        rootRequest?.dateTime || rootResponse ? (
+                            <View style={styles.subHeader}>
+                                {!!rootRequest?.dateTime && (
                                     <Text
-                                        style={[styles.methodText, { color: getMethodColor(rootRequest.httpMethod) }]}
+                                        style={[styles.subtitle, { color: vars.secondaryTextColor }]}
+                                        numberOfLines={1}
                                     >
-                                        {rootRequest.httpMethod}
+                                        {rootRequest.dateTime}
                                     </Text>
-                                </View>
-                            )}
-                            <Text style={[styles.title, { color: vars.textColor }]} numberOfLines={1}>
-                                {rootRequest?.path ?? "TRACE"}
-                            </Text>
-                        </View>
-                        <View style={styles.headerSide}>
-                            {hasError && <View style={[styles.dot, { backgroundColor: COLORS.error }]} />}
-                            {expanded ? (
-                                <ChevronUp size={20} color={vars.textColor} />
-                            ) : (
-                                <ChevronDown size={20} color={vars.textColor} />
-                            )}
-                        </View>
-                    </View>
+                                )}
+                                {rootResponse && (
+                                    <Text style={[styles.status, { color: statusColors(rootResponse).fg }]}>
+                                        {rootResponse.statusCode} · {formatDuration(rootResponse.durationMs)}
+                                    </Text>
+                                )}
+                            </View>
+                        ) : undefined
+                    }
+                />
 
-                    <View style={styles.subHeader}>
-                        {!!rootRequest?.dateTime && (
-                            <Text style={[styles.subtitle, { color: vars.secondaryTextColor }]} numberOfLines={1}>
-                                {rootRequest.dateTime}
-                            </Text>
-                        )}
-                        {rootResponse && (
-                            <Text style={[styles.status, { color: getStatusColor(rootResponse) }]}>
-                                {rootResponse.statusCode} • {formatDuration(rootResponse.durationMs)}
-                            </Text>
-                        )}
-                    </View>
-                </PressableScale>
-
-                <Accordion expanded={expanded}>
+                <Accordion expanded={expanded} contentStyle={styles.accordionContent}>
                     <View style={styles.events}>
                         {events.map((event, index) => (
                             <EventCard
@@ -247,76 +239,61 @@ export default memo(Log)
 
 const styles = StyleSheet.create({
     card: {
-        borderWidth: 1,
         borderRadius: BORDER_RADIUS_L,
-        padding: 14,
-        marginVertical: 6,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
-    headerText: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        minWidth: 0,
-    },
-    headerSide: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
+        borderCurve: "continuous",
+        paddingHorizontal: SPACING.l,
+        paddingVertical: SPACING.m,
+        marginVertical: 5,
     },
     subHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 8,
-        marginTop: 6,
+        gap: SPACING.s,
     },
     dot: {
         width: 8,
         height: 8,
         borderRadius: 4,
     },
+    accordionContent: {
+        paddingBottom: SPACING.xs,
+    },
     events: {
-        marginTop: 14,
-        gap: 10,
+        marginTop: SPACING.m,
+        gap: SPACING.s,
     },
     event: {
-        borderWidth: 1,
         borderRadius: BORDER_RADIUS_M,
-        padding: 12,
+        borderCurve: "continuous",
+        padding: SPACING.m,
     },
     eventHeader: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: SPACING.s,
     },
     eventType: {
+        fontFamily: DISPLAY_FONT,
         fontWeight: "700",
-        fontSize: 11,
-        letterSpacing: 1,
+        fontSize: 12,
     },
     methodRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        marginTop: 8,
+        gap: SPACING.s,
+        marginTop: SPACING.s,
         minWidth: 0,
     },
-    methodBadge: {
+    badge: {
         paddingHorizontal: 8,
         paddingVertical: 3,
         borderRadius: BORDER_RADIUS_FULL,
     },
-    methodText: {
+    badgeText: {
         fontFamily: MONO_FONT,
         fontWeight: "700",
         fontSize: 11,
-        letterSpacing: 0.5,
     },
     path: {
         flex: 1,
@@ -325,14 +302,10 @@ const styles = StyleSheet.create({
         minWidth: 0,
     },
     title: {
-        flex: 1,
-        fontFamily: MONO_FONT,
-        fontSize: 14,
-        fontWeight: "600",
-        minWidth: 0,
+        fontSize: 16,
     },
     subtitle: {
-        fontSize: 12,
+        fontSize: 13,
         flex: 1,
         minWidth: 0,
     },
@@ -349,8 +322,9 @@ const styles = StyleSheet.create({
     },
     text: {
         marginTop: 6,
-        fontSize: 14,
-        lineHeight: 20,
+        fontFamily: MONO_FONT,
+        fontSize: 13,
+        lineHeight: 19,
     },
     meta: {
         marginTop: 4,
@@ -359,28 +333,23 @@ const styles = StyleSheet.create({
     pills: {
         flexDirection: "row",
         gap: 6,
-        marginTop: 8,
+        marginTop: SPACING.s,
     },
-    pill: {
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: BORDER_RADIUS_FULL,
-    },
-    pillText: {
-        fontFamily: MONO_FONT,
-        fontWeight: "700",
-        fontSize: 11,
+    bodyButtons: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: SPACING.s,
+        marginTop: 10,
     },
     bodyButton: {
-        marginTop: 10,
-        borderWidth: 1,
+        minHeight: 34,
         borderRadius: BORDER_RADIUS_FULL,
-        paddingVertical: 7,
-        paddingHorizontal: 12,
-        alignSelf: "flex-start",
+        paddingHorizontal: 14,
+        justifyContent: "center",
     },
     bodyButtonText: {
-        fontWeight: "600",
-        fontSize: 13,
+        fontFamily: DISPLAY_FONT,
+        fontWeight: "700",
+        fontSize: 14,
     },
 })

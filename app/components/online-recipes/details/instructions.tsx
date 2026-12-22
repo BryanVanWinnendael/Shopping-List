@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from "react-native"
-import { PressableScale } from "pressto"
 import { Expand } from "lucide-react-native"
+import { Card, RoundButton, SectionTitle } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import { DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
@@ -9,56 +10,73 @@ type Props = {
     open: () => void
 }
 
+const BADGE_SIZE = 28
+
 export default function Instructions({ recipe, open }: Props) {
     const { vars } = useThemes()
 
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={[styles.title, { color: vars.textColor }]}>Instructions</Text>
+                <SectionTitle style={styles.title}>Instructions</SectionTitle>
 
-                <PressableScale onPress={open} accessibilityRole="button" accessibilityLabel="Expand instructions">
-                    <Expand size={20} color={vars.textColor} />
-                </PressableScale>
+                <RoundButton Icon={Expand} label="Expand instructions" onPress={open} size={36} />
             </View>
 
-            {recipe.instructions?.map((instruction, index) => (
-                <View key={`${index}-${instruction}`} style={styles.step}>
-                    <Text style={[styles.stepNumber, { color: vars.accentColor }]}>{index + 1}.</Text>
-                    <Text style={[styles.stepText, { color: vars.textColor }]}>{instruction}</Text>
-                </View>
-            ))}
+            {!!recipe.instructions?.length && (
+                <Card style={styles.card}>
+                    {recipe.instructions.map((instruction, index) => (
+                        <View key={`${index}-${instruction}`} style={styles.step}>
+                            <View style={[styles.badge, { backgroundColor: vars.tints.sky }]}>
+                                <Text style={[styles.badgeText, { color: vars.textColor }]}>{index + 1}</Text>
+                            </View>
+                            <Text style={[styles.stepText, { color: vars.textColor }]}>{instruction}</Text>
+                        </View>
+                    ))}
+                </Card>
+            )}
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        marginTop: 24,
+        marginTop: SPACING.xl,
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 16,
+        marginBottom: SPACING.m,
     },
     title: {
-        fontSize: 22,
-        fontWeight: "700",
+        marginBottom: 0,
+    },
+    card: {
+        gap: SPACING.l,
     },
     step: {
         flexDirection: "row",
-        marginBottom: 16,
+        alignItems: "flex-start",
+        gap: SPACING.m,
     },
-    stepNumber: {
-        minWidth: 24,
-        marginRight: 12,
-        fontSize: 16,
+    badge: {
+        width: BADGE_SIZE,
+        height: BADGE_SIZE,
+        borderRadius: BADGE_SIZE * 0.34,
+        borderCurve: "continuous",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    badgeText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 14,
         fontWeight: "700",
     },
     stepText: {
         flex: 1,
         fontSize: 16,
-        lineHeight: 22,
+        lineHeight: 23,
+        paddingTop: 2,
     },
 })

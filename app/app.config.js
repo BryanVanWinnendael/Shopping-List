@@ -12,7 +12,8 @@ export default {
         splash: {
             image: "./assets/splash-icon.png",
             resizeMode: "contain",
-            backgroundColor: "#ffffff",
+            // Garden cream, so launch flows straight into the first screen.
+            backgroundColor: "#FBF7F0",
         },
 
         ios: {

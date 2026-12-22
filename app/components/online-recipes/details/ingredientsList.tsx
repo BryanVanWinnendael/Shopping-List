@@ -1,11 +1,12 @@
 import { memo, useCallback, useMemo, useState } from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
-import { Check, ShoppingBasket } from "lucide-react-native"
+import { Check, Plus, ShoppingBasket } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import Toast from "react-native-toast-message"
+import { Card, DisplayText, RowDivider, TintBadge } from "@/components/ui"
 import { useProductsList } from "@/hooks/products-list/useProductsList"
 import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
@@ -23,24 +24,27 @@ const IngredientRow = memo(function IngredientRow({ ingredient, index, added, on
     const { vars } = useThemes()
 
     return (
-        <View
-            style={[styles.itemRow, { backgroundColor: vars.backgroundColor, borderColor: vars.secondaryBorderColor }]}
-        >
-            <View style={styles.itemContent}>
-                <Text style={[styles.itemText, { color: vars.textColor }]} numberOfLines={1}>
-                    {ingredient}
-                </Text>
-            </View>
+        <View style={styles.itemRow}>
+            <Text style={[styles.itemText, { color: vars.textColor }]} numberOfLines={2}>
+                {ingredient}
+            </Text>
 
             <PressableScale
                 enabled={!added}
                 onPress={() => onAdd(index)}
+                hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel={added ? `${ingredient} added` : `Add ${ingredient}`}
-                style={[styles.itemButton, { backgroundColor: added ? `${vars.accentColor}12` : "transparent" }]}
+                style={[styles.itemButton, { backgroundColor: added ? vars.tints.mint : vars.accentSoftColor }]}
             >
-                {added && <Check size={15} strokeWidth={2.5} color={vars.accentColor} />}
-                <Text style={[styles.buttonText, { color: vars.accentColor }]}>{added ? "Added" : "Add"}</Text>
+                {added ? (
+                    <Check size={14} strokeWidth={2.6} color={vars.dots.mint} />
+                ) : (
+                    <Plus size={14} strokeWidth={2.6} color={vars.accentColor} />
+                )}
+                <Text style={[styles.buttonText, { color: added ? vars.dots.mint : vars.accentColor }]}>
+                    {added ? "Added" : "Add"}
+                </Text>
             </PressableScale>
         </View>
     )
@@ -111,16 +115,16 @@ export default function IngredientsList({ recipe }: Props) {
     }, [actions, ingredients, added, loadingAll, recipeRef])
 
     return (
-        <View style={[styles.container, { backgroundColor: vars.secondaryBackgroundColor }]}>
+        <Card style={styles.container}>
             <View style={styles.header}>
                 <View style={styles.titleContainer}>
-                    <View style={[styles.iconWrapper, { backgroundColor: `${vars.accentColor}18` }]}>
-                        <ShoppingBasket size={19} strokeWidth={2.2} color={vars.accentColor} />
-                    </View>
+                    <TintBadge Icon={ShoppingBasket} tint="mint" size={40} />
 
                     <View style={styles.textBlock}>
-                        <Text style={[styles.title, { color: vars.textColor }]}>Ingredients</Text>
-                        <Text style={styles.subtitle}>Add ingredients to your shopping list</Text>
+                        <DisplayText style={styles.title}>Ingredients</DisplayText>
+                        <Text style={[styles.subtitle, { color: vars.secondaryTextColor }]}>
+                            Add them to your shopping list
+                        </Text>
                     </View>
                 </View>
 
@@ -132,122 +136,105 @@ export default function IngredientsList({ recipe }: Props) {
                     style={[
                         styles.addAllButton,
                         {
-                            backgroundColor: allAdded ? `${vars.accentColor}14` : vars.backgroundColor,
-                            borderColor: vars.secondaryBorderColor,
+                            backgroundColor: allAdded ? vars.tints.mint : vars.accentColor,
                             opacity: loadingAll ? 0.6 : 1,
                         },
                     ]}
                 >
                     {loadingAll ? (
-                        <ActivityIndicator size="small" color={vars.accentColor} />
+                        <ActivityIndicator size="small" color={vars.onAccentColor} />
                     ) : (
                         <>
-                            {allAdded && <Check size={15} strokeWidth={2.5} color={vars.accentColor} />}
-                            <Text style={[styles.buttonText, { color: allAdded ? vars.accentColor : vars.textColor }]}>
-                                {allAdded ? "Added" : "Add All"}
+                            {allAdded && <Check size={15} strokeWidth={2.6} color={vars.dots.mint} />}
+                            <Text
+                                style={[styles.addAllText, { color: allAdded ? vars.dots.mint : vars.onAccentColor }]}
+                            >
+                                {allAdded ? "Added" : "Add all"}
                             </Text>
                         </>
                     )}
                 </PressableScale>
             </View>
 
-            <View style={styles.list}>
+            <View>
                 {ingredients.map((ingredient, index) => (
-                    <IngredientRow
-                        key={`${ingredient}-${index}`}
-                        ingredient={ingredient}
-                        index={index}
-                        added={added.has(index)}
-                        onAdd={addOne}
-                    />
+                    <View key={`${ingredient}-${index}`}>
+                        {index > 0 && <RowDivider />}
+                        <IngredientRow ingredient={ingredient} index={index} added={added.has(index)} onAdd={addOne} />
+                    </View>
                 ))}
             </View>
-        </View>
+        </Card>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        borderRadius: BORDER_RADIUS_L,
-        padding: 14,
-        gap: 12,
+        paddingBottom: SPACING.s,
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        marginBottom: SPACING.s,
     },
     titleContainer: {
         flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        gap: 11,
+        gap: SPACING.m,
         paddingRight: 10,
-    },
-    iconWrapper: {
-        width: 40,
-        height: 40,
-        borderRadius: BORDER_RADIUS_M,
-        justifyContent: "center",
-        alignItems: "center",
     },
     textBlock: {
         flex: 1,
     },
     title: {
-        fontSize: 17,
-        fontWeight: "700",
+        fontSize: 20,
         letterSpacing: -0.2,
     },
     subtitle: {
         marginTop: 2,
-        fontSize: 12.5,
-        color: "#8E8E93",
+        fontSize: 13,
     },
     addAllButton: {
-        minHeight: 34,
-        paddingHorizontal: 12,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: StyleSheet.hairlineWidth,
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: BORDER_RADIUS_FULL,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 5,
     },
-    buttonText: {
-        fontSize: 13,
-        fontWeight: "600",
-    },
-    list: {
-        gap: 7,
+    addAllText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 14,
+        fontWeight: "700",
     },
     itemRow: {
-        minHeight: 58,
-        borderRadius: BORDER_RADIUS_M,
-        paddingHorizontal: 10,
-        paddingVertical: 9,
+        minHeight: 54,
+        paddingVertical: 10,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        borderWidth: StyleSheet.hairlineWidth,
-    },
-    itemContent: {
-        flex: 1,
-        justifyContent: "center",
-        paddingRight: 8,
+        gap: SPACING.m,
     },
     itemText: {
-        fontSize: 15,
-        fontWeight: "500",
-        letterSpacing: -0.1,
+        flex: 1,
+        fontSize: 16,
+        lineHeight: 21,
     },
     itemButton: {
         minHeight: 32,
-        paddingHorizontal: 10,
-        borderRadius: BORDER_RADIUS_M,
+        paddingHorizontal: 12,
+        borderRadius: BORDER_RADIUS_FULL,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
+    },
+    buttonText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 13,
+        fontWeight: "700",
     },
 })

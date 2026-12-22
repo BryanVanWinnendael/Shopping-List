@@ -1,11 +1,11 @@
 import { Image, StyleSheet, Text, TextInput, View } from "react-native"
 import { Ingredient as IngredientType } from "@/types/recipes"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import useThemes from "@/hooks/themes/useThemes"
-import { PressableScale } from "pressto"
-import { ImagePlus, X } from "lucide-react-native"
+import { ImagePlus } from "lucide-react-native"
 import ImageInput from "@/components/inputs/imageInput"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { Card } from "@/components/ui"
+import { formStyles, RemoveButton } from "@/components/recipes/formParts"
+import { BORDER_RADIUS_M, BORDER_RADIUS_S } from "@/lib/theme"
 
 type Props = {
     ingredient: IngredientType
@@ -18,34 +18,31 @@ export default function Ingredient({ ingredient, index, onUpdate, onRemove }: Pr
     const { vars, appearance } = useThemes()
 
     return (
-        <LiquidGlassView style={styles.card}>
-            <View style={styles.removeWrapper}>
-                <LiquidGlassView style={styles.removeGlass} isInteractive>
-                    <PressableScale onPress={() => onRemove(index)} style={styles.removeButton}>
-                        <X size={15} strokeWidth={2} color={vars.textColor} />
-                    </PressableScale>
-                </LiquidGlassView>
+        <Card style={styles.card}>
+            <View style={styles.inputRow}>
+                <TextInput
+                    value={ingredient.product ?? ""}
+                    onChangeText={(value) => onUpdate(index, "product", value)}
+                    placeholder="Ingredient"
+                    placeholderTextColor={vars.secondaryTextColor}
+                    selectionColor={vars.accentColor}
+                    returnKeyType="done"
+                    keyboardAppearance={appearance}
+                    style={[
+                        formStyles.input,
+                        styles.productInput,
+                        {
+                            backgroundColor: vars.secondaryBackgroundColor,
+                            color: vars.textColor,
+                        },
+                    ]}
+                />
+
+                <RemoveButton label="Remove ingredient" onPress={() => onRemove(index)} />
             </View>
 
-            <TextInput
-                value={ingredient.product ?? ""}
-                onChangeText={(value) => onUpdate(index, "product", value)}
-                placeholder="Ingredient"
-                placeholderTextColor={vars.tertiaryTextColor}
-                returnKeyType="done"
-                keyboardAppearance={appearance}
-                style={[
-                    styles.productInput,
-                    {
-                        backgroundColor: vars.secondaryBackgroundColor,
-                        borderColor: vars.secondaryBorderColor,
-                        color: vars.textColor,
-                    },
-                ]}
-            />
-
             {ingredient.image ? (
-                <View style={[styles.imageWrapper, { backgroundColor: vars.backgroundColor }]}>
+                <View style={[styles.imageWrapper, { backgroundColor: vars.secondaryBackgroundColor }]}>
                     <Image
                         source={{
                             uri: ingredient.image.uri,
@@ -55,36 +52,24 @@ export default function Ingredient({ ingredient, index, onUpdate, onRemove }: Pr
                     />
 
                     <View style={styles.imageRemoveWrapper}>
-                        <LiquidGlassView style={styles.removeGlass} isInteractive>
-                            <PressableScale
-                                onPress={() => {
-                                    onUpdate(index, "image", undefined)
-                                    onUpdate(index, "type", "text")
-                                }}
-                                style={styles.removeButton}
-                            >
-                                <X size={15} strokeWidth={2} color={vars.textColor} />
-                            </PressableScale>
-                        </LiquidGlassView>
+                        <RemoveButton
+                            label="Remove image"
+                            onPress={() => {
+                                onUpdate(index, "image", undefined)
+                                onUpdate(index, "type", "text")
+                            }}
+                        />
                     </View>
                 </View>
             ) : (
-                <View
-                    style={[
-                        styles.emptyImage,
-                        {
-                            borderColor: vars.secondaryBorderColor,
-                            backgroundColor: vars.secondaryBackgroundColor,
-                        },
-                    ]}
-                >
-                    <View style={[styles.emptyIcon, { backgroundColor: vars.backgroundColor }]}>
-                        <ImagePlus size={18} color={vars.textColor} strokeWidth={1.8} />
+                <View style={[styles.emptyImage, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                    <View style={[styles.emptyIcon, { backgroundColor: vars.surfaceColor }]}>
+                        <ImagePlus size={18} color={vars.secondaryTextColor} strokeWidth={2.2} />
                     </View>
 
                     <View style={styles.emptyTextBlock}>
-                        <Text style={[styles.emptyTitle, { color: vars.textColor }]}>Add Image</Text>
-                        <Text style={[styles.emptySubtitle, { color: vars.tertiaryTextColor }]}>Optional</Text>
+                        <Text style={[styles.emptyTitle, { color: vars.textColor }]}>Add image</Text>
+                        <Text style={[styles.emptySubtitle, { color: vars.secondaryTextColor }]}>Optional</Text>
                     </View>
 
                     <ImageInput
@@ -96,63 +81,30 @@ export default function Ingredient({ ingredient, index, onUpdate, onRemove }: Pr
                     />
                 </View>
             )}
-        </LiquidGlassView>
+        </Card>
     )
 }
 
 const styles = StyleSheet.create({
     card: {
-        position: "relative",
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
         padding: 12,
-        marginBottom: 12,
-        overflow: "visible",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
+        gap: 10,
     },
-    removeWrapper: {
-        position: "absolute",
-        top: 8,
-        right: 8,
-        zIndex: 10,
-    },
-    removeGlass: {
-        width: 30,
-        height: 30,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        justifyContent: "center",
+    inputRow: {
+        flexDirection: "row",
         alignItems: "center",
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    removeButton: {
-        width: 30,
-        height: 30,
-        justifyContent: "center",
-        alignItems: "center",
+        gap: 10,
     },
     productInput: {
-        height: 46,
-        paddingHorizontal: 14,
-        paddingRight: 44,
-        marginBottom: 10,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: 1,
-        fontSize: 16,
+        flex: 1,
+        height: 48,
+        paddingVertical: 0,
     },
     imageWrapper: {
         width: "100%",
         maxHeight: 300,
         borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
         overflow: "hidden",
         position: "relative",
     },
@@ -167,9 +119,9 @@ const styles = StyleSheet.create({
         zIndex: 5,
     },
     emptyImage: {
-        height: 72,
+        height: 68,
         borderRadius: BORDER_RADIUS_M,
-        borderWidth: 1,
+        borderCurve: "continuous",
         overflow: "visible",
         flexDirection: "row",
         alignItems: "center",
@@ -180,7 +132,8 @@ const styles = StyleSheet.create({
     emptyIcon: {
         width: 38,
         height: 38,
-        borderRadius: BORDER_RADIUS_M,
+        borderRadius: BORDER_RADIUS_S,
+        borderCurve: "continuous",
         justifyContent: "center",
         alignItems: "center",
         marginRight: 11,

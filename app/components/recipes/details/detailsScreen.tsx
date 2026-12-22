@@ -10,7 +10,8 @@ import { Recipe } from "@/types/generated/models/recipe"
 import Background from "@/components/recipes/details/background"
 import Buttons from "@/components/recipes/details/buttons"
 import Skeleton from "@/components/native/skeleton"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { HERO_HEIGHT } from "@/components/recipes/details/background"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
@@ -92,11 +93,11 @@ const styles = StyleSheet.create({
         top: 0,
         left: 0,
         right: 0,
-        height: 240,
+        height: HERO_HEIGHT,
     },
     skeletonBody: {
-        paddingTop: 240,
-        paddingHorizontal: 20,
+        paddingTop: HERO_HEIGHT,
+        paddingHorizontal: SPACING.l,
         paddingBottom: 80,
     },
     skeletonTitle: {
@@ -112,9 +113,9 @@ const styles = StyleSheet.create({
         marginBottom: 14,
     },
     skeletonMeta: {
-        height: 28,
-        width: 90,
-        borderRadius: BORDER_RADIUS_M,
+        height: 30,
+        width: 96,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     skeletonLine: {
         height: 16,
@@ -125,6 +126,6 @@ const styles = StyleSheet.create({
     skeletonLineShort: {
         height: 16,
         width: "60%",
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: BORDER_RADIUS_FULL,
     },
 })

@@ -1,8 +1,10 @@
-import { BlurView } from "expo-blur"
 import { RefObject } from "react"
 import { ScrollView, StyleSheet, Text, View } from "react-native"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
+import SheetHeader from "@/components/recipes/sheetHeader"
+import { StepBadge } from "@/components/recipes/details/instructions"
 import useThemes from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     sheetRef: RefObject<BottomSheetRef | null>
@@ -11,7 +13,7 @@ type Props = {
 }
 
 export default function InstructionsBottomSheet({ sheetRef, close, instructions }: Props) {
-    const { vars, appearance } = useThemes()
+    const { vars } = useThemes()
 
     return (
         <AppBottomSheet
@@ -21,13 +23,10 @@ export default function InstructionsBottomSheet({ sheetRef, close, instructions 
             enablePanDownToClose
             onClose={close}
             backgroundMode="adaptive"
+            backgroundColor={vars.backgroundColor}
         >
             <View style={styles.container}>
-                <View style={styles.header}>
-                    <BlurView intensity={10} tint={appearance} style={styles.blur}>
-                        <Text style={[styles.title, { color: vars.textColor }]}>Instructions</Text>
-                    </BlurView>
-                </View>
+                <SheetHeader title="Instructions" />
 
                 <ScrollView
                     style={styles.scrollView}
@@ -35,10 +34,11 @@ export default function InstructionsBottomSheet({ sheetRef, close, instructions 
                     showsVerticalScrollIndicator={false}
                 >
                     {instructions.map((instruction, index) => (
-                        <Text key={index} style={[styles.instruction, { color: vars.textColor }]}>
-                            <Text style={[styles.index, { color: vars.accentColor }]}>{index + 1}. </Text>
-                            {instruction}
-                        </Text>
+                        <View key={index} style={styles.step}>
+                            <StepBadge number={index + 1} size={36} />
+
+                            <Text style={[styles.instruction, { color: vars.textColor }]}>{instruction}</Text>
+                        </View>
                     ))}
                 </ScrollView>
             </View>
@@ -50,39 +50,23 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    header: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 88,
-        zIndex: 10,
-        overflow: "hidden",
-    },
-    blur: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 48,
-        paddingBottom: 10,
-    },
-    title: {
-        fontSize: 22,
-        fontWeight: "700",
-    },
     scrollView: {
         flex: 1,
     },
     scrollContent: {
         paddingHorizontal: 20,
-        paddingTop: 64,
-        paddingBottom: 24,
+        paddingTop: SPACING.m,
+        paddingBottom: SPACING.xl,
+    },
+    step: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: SPACING.l,
+        marginBottom: SPACING.xl,
     },
     instruction: {
-        fontSize: 24,
-        lineHeight: 32,
-        marginBottom: 24,
-    },
-    index: {
-        fontWeight: "700",
+        flex: 1,
+        fontSize: 22,
+        lineHeight: 31,
     },
 })

@@ -1,36 +1,45 @@
-import type { ReactNode } from "react"
-import { StyleSheet, Text, View } from "react-native"
-import useThemes from "@/hooks/themes/useThemes"
+import { Children, Fragment, type ReactNode } from "react"
+import { StyleSheet, View } from "react-native"
+import { Card, RowDivider, SectionTitle } from "@/components/ui"
+import { ROW_DIVIDER_INSET } from "@/components/settings/row"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     title: string
     children: ReactNode
 }
 
-// iOS inset-grouped section: small uppercase header above the cells.
+// Garden grouped section: a rounded sentence-case title, then every row of
+// the group in one white card with inset hairlines between them.
 export default function Section({ title, children }: Props) {
-    const { vars } = useThemes()
+    const rows = Children.toArray(children)
 
     return (
         <View style={styles.section}>
-            <Text style={[styles.heading, { color: vars.secondaryTextColor }]}>{title.toUpperCase()}</Text>
+            <SectionTitle style={styles.heading}>{title}</SectionTitle>
 
-            <View style={styles.children}>{children}</View>
+            <Card style={styles.card}>
+                {rows.map((row, index) => (
+                    <Fragment key={index}>
+                        {index > 0 && <RowDivider inset={ROW_DIVIDER_INSET} />}
+                        {row}
+                    </Fragment>
+                ))}
+            </Card>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     section: {
-        marginBottom: 32,
+        marginHorizontal: SPACING.l,
+        marginBottom: SPACING.xl,
     },
     heading: {
-        marginHorizontal: 32,
-        marginBottom: 8,
-        fontSize: 13,
-        fontWeight: "400",
+        marginHorizontal: 4,
     },
-    children: {
-        gap: 12,
+    card: {
+        padding: 0,
+        paddingVertical: SPACING.xs,
     },
 })

@@ -1,8 +1,11 @@
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native"
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native"
 import { BottomSheetButton } from "@/components/weekly/categories/bottomSheetButton"
+import { CategoryRowGroup } from "@/components/products-list/categories/categoryRow"
+import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { CronProduct } from "@/types/generated/models/cron_product"
 import { HEADER_HEIGHT } from "@/lib/constants"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     cronProducts: CronProduct[]
@@ -15,28 +18,45 @@ export default function List({ cronProducts, refresh, refreshing, open }: Props)
     const { vars } = useThemes()
 
     return (
-        <FlatList
+        <ScrollView
             showsVerticalScrollIndicator={false}
-            data={cronProducts}
-            keyExtractor={(_, i) => String(i)}
             contentContainerStyle={styles.content}
-            ListHeaderComponent={<View style={styles.header} />}
-            renderItem={({ item }) => <BottomSheetButton cronProduct={item} open={open} />}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={vars.textColor} />}
-            ListEmptyComponent={<Text style={styles.emptyText}>No weekly products found.</Text>}
-        />
+            refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={vars.secondaryTextColor} />
+            }
+        >
+            {cronProducts.length === 0 ? (
+                <EmptyState
+                    mood="sleepy"
+                    tint="butter"
+                    title="No weekly products"
+                    body="Items on the weekly list show up here so you can fix their category."
+                />
+            ) : (
+                <>
+                    <Text style={[styles.hint, { color: vars.secondaryTextColor }]}>
+                        Tap a weekly item to correct its category.
+                    </Text>
+                    <CategoryRowGroup>
+                        {cronProducts.map((item, i) => (
+                            <BottomSheetButton key={String(i)} cronProduct={item} open={open} />
+                        ))}
+                    </CategoryRowGroup>
+                </>
+            )}
+        </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
     content: {
+        paddingTop: HEADER_HEIGHT + SPACING.s,
         paddingBottom: 50,
     },
-    header: {
-        height: HEADER_HEIGHT,
-    },
-    emptyText: {
-        marginTop: 20,
-        color: "#999",
+    hint: {
+        fontSize: 14,
+        lineHeight: 19,
+        marginHorizontal: 4,
+        marginBottom: SPACING.m,
     },
 })

@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { StyleSheet, TextInput } from "react-native"
 import { Search, X } from "lucide-react-native"
 import Animated, {
+    Easing,
     FadeIn,
     FadeOut,
     useAnimatedStyle,
@@ -18,11 +19,10 @@ import {
     BAR_FONT_SIZE,
     BAR_HEIGHT,
     BAR_PADDING_H,
-    BORDER_RADIUS_L,
+    BORDER_RADIUS_FULL,
     DOCK_BOTTOM,
     DOCK_GAP,
     DOCK_SIDE,
-    FAB_ICON_SIZE,
     FAB_SIZE,
 } from "@/lib/theme"
 
@@ -37,6 +37,9 @@ type Props = {
 const RIGHT_COLLAPSED = DOCK_SIDE + 110 + DOCK_GAP // leaves room for the expanded style button
 const RIGHT_FOCUSED = DOCK_SIDE + FAB_SIZE + DOCK_GAP // the style button shrinks, so the bar can grow
 
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const SEARCH_ICON_SIZE = 20
+
 const CLEAR_FADE_IN = FadeIn.duration(120)
 const CLEAR_FADE_OUT = FadeOut.duration(120)
 
@@ -47,34 +50,40 @@ export default function SearchBar({ value, onChange, focused, onFocus, onBlur }:
     const right = useSharedValue(focused ? RIGHT_FOCUSED : RIGHT_COLLAPSED)
 
     useEffect(() => {
-        right.value = withTiming(focused ? RIGHT_FOCUSED : RIGHT_COLLAPSED, { duration: 250 })
+        right.set(withTiming(focused ? RIGHT_FOCUSED : RIGHT_COLLAPSED, { duration: 250, easing: EASE_OUT }))
 
         if (focused) {
-            scale.value = withSequence(withTiming(1.03, { duration: 120 }), withTiming(1, { duration: 180 }))
+            scale.set(
+                withSequence(
+                    withTiming(1.02, { duration: 120, easing: EASE_OUT }),
+                    withTiming(1, { duration: 180, easing: EASE_OUT })
+                )
+            )
         }
     }, [focused, right, scale])
 
     const animatedStyle = useAnimatedStyle(() => ({
-        right: right.value,
-        transform: [{ scale: scale.value }],
+        right: right.get(),
+        transform: [{ scale: scale.get() }],
     }))
 
     const clear = () => onChange("")
 
     return (
         <Animated.View style={[styles.container, animatedStyle]}>
-            <LiquidGlassView style={styles.glass} isInteractive>
-                <Search size={FAB_ICON_SIZE} color={vars.textColor} />
+            <LiquidGlassView style={styles.bar} isInteractive>
+                <Search size={SEARCH_ICON_SIZE} strokeWidth={2.2} color={vars.secondaryTextColor} />
 
                 <TextInput
                     value={value}
                     onChangeText={onChange}
                     onFocus={onFocus}
                     onBlur={onBlur}
-                    placeholder="Search recipes..."
-                    placeholderTextColor={vars.tertiaryTextColor}
+                    placeholder="Search recipes"
+                    placeholderTextColor={vars.secondaryTextColor}
                     returnKeyType="search"
                     keyboardAppearance={appearance}
+                    selectionColor={vars.accentColor}
                     style={[styles.input, { color: vars.textColor }]}
                 />
 
@@ -85,9 +94,9 @@ export default function SearchBar({ value, onChange, focused, onFocus, onBlur }:
                             hitSlop={10}
                             accessibilityRole="button"
                             accessibilityLabel="Clear search"
-                            style={styles.clearButton}
+                            style={[styles.clearButton, { backgroundColor: vars.secondaryBackgroundColor }]}
                         >
-                            <X size={BAR_CLEAR_ICON_SIZE} color={vars.textColor} />
+                            <X size={BAR_CLEAR_ICON_SIZE - 4} strokeWidth={2.4} color={vars.secondaryTextColor} />
                         </PressableScale>
                     </Animated.View>
                 )}
@@ -103,27 +112,26 @@ const styles = StyleSheet.create({
         left: DOCK_SIDE,
         zIndex: 1,
     },
-    glass: {
+    bar: {
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: BAR_PADDING_H,
+        paddingLeft: BAR_PADDING_H,
+        paddingRight: 10,
         height: BAR_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     input: {
         flex: 1,
+        height: "100%",
         marginLeft: 10,
         fontSize: BAR_FONT_SIZE,
     },
     clearButton: {
-        padding: 4,
+        width: 28,
+        height: 28,
+        borderRadius: BORDER_RADIUS_FULL,
+        alignItems: "center",
+        justifyContent: "center",
         marginLeft: 6,
     },
 })

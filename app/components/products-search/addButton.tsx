@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { StyleSheet, Text, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import ContextMenu from "react-native-context-menu-view"
@@ -7,12 +7,15 @@ import * as Haptics from "expo-haptics"
 import useThemes from "@/hooks/themes/useThemes"
 import { useProductsList } from "@/hooks/products-list/useProductsList"
 import { useUpdateRecipe } from "@/hooks/recipes/useUpdateRecipe"
-import { Check } from "lucide-react-native"
+import { Check, ImagePlus, Plus } from "lucide-react-native"
 import { Product } from "@/types/generated/models/product"
 import { recipesClient } from "@/lib/recipes"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { UpdateRecipeRequest } from "@/types/recipes"
 import { BORDER_RADIUS_FULL } from "@/lib/theme"
+
+const BUTTON_SIZE = 40
+const ICON_SIZE = 18
 
 type Props = {
     product: Product
@@ -106,45 +109,33 @@ export default function AddButton({ product, mode }: Props) {
 
     const isAdded = addedToList
 
+    // Text mode is the everyday action, so it gets the accent; image mode stays quiet.
+    const isPrimary = mode === "text"
+    const Icon = isAdded ? Check : isPrimary ? Plus : ImagePlus
+    const background = isAdded ? vars.tints.mint : isPrimary ? vars.accentColor : vars.secondaryBackgroundColor
+    const foreground = isAdded ? vars.dots.mint : isPrimary ? vars.onAccentColor : vars.textColor
+    const label = isAdded ? "Added" : mode === "image" ? "Add image" : "Add text"
+
     return (
-        <View style={styles.container}>
-            <ContextMenu dropdownMenuMode actions={actions} onPress={handlePress}>
-                <View
-                    style={[
-                        styles.button,
-                        {
-                            borderColor: isAdded ? "rgba(52,199,89,0.4)" : vars.borderColor,
-                            backgroundColor: isAdded ? "rgba(52,199,89,0.15)" : vars.backgroundColor,
-                        },
-                    ]}
-                >
-                    {isAdded && <Check size={14} color="#34C759" style={styles.checkIcon} />}
-                    <Text style={[styles.label, { color: isAdded ? "#34C759" : vars.textColor }]}>
-                        {isAdded ? "Added" : mode === "image" ? "Add image" : "Add text"}
-                    </Text>
-                </View>
-            </ContextMenu>
-        </View>
+        <ContextMenu dropdownMenuMode actions={actions} onPress={handlePress}>
+            <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                style={[styles.button, { backgroundColor: background }]}
+            >
+                <Icon size={ICON_SIZE} strokeWidth={2.4} color={foreground} />
+            </View>
+        </ContextMenu>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
     button: {
-        borderWidth: 1,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
+        width: BUTTON_SIZE,
+        height: BUTTON_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-    },
-    checkIcon: {
-        marginRight: 6,
-    },
-    label: {
-        fontWeight: "600",
     },
 })

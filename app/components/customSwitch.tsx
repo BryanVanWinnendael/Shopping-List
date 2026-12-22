@@ -7,9 +7,17 @@ type Props = {
     disabled?: boolean
 }
 
-// Native UISwitch: keep the system "off" track and only tint the "on" state with the accent color.
+// Native switch: garden green when on, a warm quiet track when off.
 export default function CustomSwitch({ value, onChange, disabled = false }: Props) {
     const { vars } = useThemes()
 
-    return <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: vars.accentColor }} />
+    return (
+        <Switch
+            value={value}
+            onValueChange={onChange}
+            disabled={disabled}
+            trackColor={{ true: vars.accentColor, false: vars.secondaryBorderColor }}
+            ios_backgroundColor={vars.secondaryBorderColor}
+        />
+    )
 }

@@ -1,88 +1,28 @@
-import { StyleSheet, Text, View } from "react-native"
+import { StyleSheet } from "react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { PressableScale } from "pressto"
-import LiquidGlassView from "@/components/native/liquidGlassView"
-import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL } from "@/lib/theme"
+import { HardDrive } from "lucide-react-native"
+import { PillButton } from "@/components/ui"
+import { SettingsRow } from "@/components/settings/row"
 
 export default function ClearStorage() {
-    const { vars } = useThemes()
-
     const handleClearStorage = async () => {
         await AsyncStorage.clear()
     }
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.groupedCellColor,
-                },
-            ]}
-        >
-            <View style={styles.row}>
-                <Text style={[styles.title, { color: vars.textColor }]}>Clear Storage</Text>
-
-                <LiquidGlassView style={styles.buttonGlass} isInteractive>
-                    <PressableScale onPress={handleClearStorage} style={styles.button}>
-                        <Text
-                            style={[
-                                styles.buttonText,
-                                {
-                                    color: vars.textColor,
-                                },
-                            ]}
-                        >
-                            Clear
-                        </Text>
-                    </PressableScale>
-                </LiquidGlassView>
-            </View>
-        </View>
+        <SettingsRow
+            Icon={HardDrive}
+            tint="peach"
+            title="Clear storage"
+            subtitle="Wipes everything saved on this device"
+            right={<PillButton label="Clear" variant="danger" onPress={handleClearStorage} style={styles.button} />}
+        />
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: 26,
-        borderCurve: "continuous",
-        paddingHorizontal: 16,
-        paddingBottom: 16,
-        marginHorizontal: 16,
-        overflow: "hidden",
-    },
-    row: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 16,
-    },
-    title: {
-        fontWeight: "600",
-        fontSize: 16,
-    },
-    buttonGlass: {
-        minWidth: 64,
-        height: 40,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
     button: {
-        minWidth: 64,
-        height: 40,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 12,
-    },
-    buttonText: {
-        fontSize: 15,
-        fontWeight: "600",
+        minHeight: 38,
+        paddingHorizontal: 18,
     },
 })

@@ -1,23 +1,22 @@
 import { useRef, useState } from "react"
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import { BlurView } from "expo-blur"
-import { Check, ChevronDown, ChevronUp, ListFilter, Search } from "lucide-react-native"
+import { ChevronDown, ChevronUp, ListFilter, Search } from "lucide-react-native"
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 import { PressableScale } from "pressto"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import LiquidGlassView from "@/components/native/liquidGlassView"
+import { Card, Chip, DisplayText, PillButton } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { COURSES, DISHES, KITCHENS, SPECIALS } from "@/lib/constants"
 import {
     BORDER_RADIUS_FULL,
-    BORDER_RADIUS_L,
-    BORDER_RADIUS_M,
+    DISPLAY_FONT,
     DOCK_BOTTOM,
     DOCK_GAP,
     DOCK_SIDE,
     FAB_ICON_SIZE,
     FAB_SIZE,
-    SHEET_CTA_HEIGHT,
+    SPACING,
 } from "@/lib/theme"
 import { OnlineRecipeFilter } from "@/types/generated/models/online_recipe_filter"
 
@@ -137,16 +136,20 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                         accessibilityLabel={appliedCount ? `Filter recipes, ${appliedCount} active` : "Filter recipes"}
                         style={styles.pressable}
                     >
-                        <ListFilter size={FAB_ICON_SIZE} strokeWidth={2} color={vars.textColor} />
+                        <ListFilter size={FAB_ICON_SIZE - 2} strokeWidth={2.2} color={vars.textColor} />
                     </PressableScale>
 
                     {appliedCount > 0 && (
                         <Animated.View
+                            pointerEvents="none"
                             entering={FadeIn.duration(120)}
                             exiting={FadeOut.duration(120)}
-                            style={[styles.badge, { backgroundColor: vars.accentColor }]}
+                            style={[
+                                styles.badge,
+                                { backgroundColor: vars.accentColor, borderColor: vars.surfaceColor },
+                            ]}
                         >
-                            <Text style={styles.badgeText}>{appliedCount}</Text>
+                            <Text style={[styles.badgeText, { color: vars.onAccentColor }]}>{appliedCount}</Text>
                         </Animated.View>
                     )}
                 </LiquidGlassView>
@@ -167,13 +170,11 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                 >
                     <View style={styles.inner}>
                         <View style={styles.header}>
-                            <BlurView intensity={10} tint={appearance} style={styles.blur}>
-                                <Text style={[styles.headerTitle, { color: vars.textColor }]}>Filter Recipes</Text>
+                            <DisplayText style={styles.headerTitle}>Filter recipes</DisplayText>
 
-                                <Text style={[styles.headerCount, { color: vars.secondaryTextColor }]}>
-                                    {draftCount ? `${draftCount} selected` : "No filters selected"}
-                                </Text>
-                            </BlurView>
+                            <Text style={[styles.headerCount, { color: vars.secondaryTextColor }]}>
+                                {draftCount ? `${draftCount} selected` : "No filters selected"}
+                            </Text>
                         </View>
 
                         <ScrollView
@@ -193,10 +194,7 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                     : group.options
 
                                 return (
-                                    <View
-                                        key={group.key}
-                                        style={[styles.group, { backgroundColor: vars.secondaryBackgroundColor }]}
-                                    >
+                                    <Card key={group.key} style={styles.group}>
                                         <PressableScale
                                             onPress={() => toggleGroup(group.key)}
                                             accessibilityRole="button"
@@ -204,9 +202,7 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                             accessibilityLabel={`${group.label}, ${summarise(group, selected)}`}
                                             style={styles.groupHeader}
                                         >
-                                            <Text style={[styles.groupLabel, { color: vars.textColor }]}>
-                                                {group.label}
-                                            </Text>
+                                            <DisplayText style={styles.groupLabel}>{group.label}</DisplayText>
 
                                             <View style={styles.groupRight}>
                                                 <Text
@@ -224,9 +220,17 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                                 </Text>
 
                                                 {expanded ? (
-                                                    <ChevronUp size={18} color={vars.secondaryTextColor} />
+                                                    <ChevronUp
+                                                        size={18}
+                                                        strokeWidth={2.2}
+                                                        color={vars.secondaryTextColor}
+                                                    />
                                                 ) : (
-                                                    <ChevronDown size={18} color={vars.secondaryTextColor} />
+                                                    <ChevronDown
+                                                        size={18}
+                                                        strokeWidth={2.2}
+                                                        color={vars.secondaryTextColor}
+                                                    />
                                                 )}
                                             </View>
                                         </PressableScale>
@@ -236,69 +240,39 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                                 <View
                                                     style={[
                                                         styles.searchRow,
-                                                        { borderColor: vars.secondaryBorderColor },
+                                                        { backgroundColor: vars.secondaryBackgroundColor },
                                                     ]}
                                                 >
-                                                    <Search size={16} color={vars.secondaryTextColor} />
+                                                    <Search
+                                                        size={16}
+                                                        strokeWidth={2.2}
+                                                        color={vars.secondaryTextColor}
+                                                    />
 
                                                     <TextInput
                                                         value={search}
                                                         onChangeText={setSearch}
-                                                        placeholder={`Search ${group.label.toLowerCase()}...`}
+                                                        placeholder={`Search ${group.label.toLowerCase()}`}
                                                         placeholderTextColor={vars.secondaryTextColor}
                                                         autoCorrect={false}
                                                         autoCapitalize="none"
                                                         returnKeyType="search"
                                                         keyboardAppearance={appearance}
+                                                        selectionColor={vars.accentColor}
                                                         style={[styles.searchInput, { color: vars.textColor }]}
                                                     />
                                                 </View>
 
-                                                {visible.map((option) => {
-                                                    const isSelected = selected.includes(option.value)
-
-                                                    return (
-                                                        <PressableScale
+                                                <View style={styles.chips}>
+                                                    {visible.map((option) => (
+                                                        <Chip
                                                             key={option.value}
+                                                            label={option.label}
+                                                            active={selected.includes(option.value)}
                                                             onPress={() => toggle(group.key, option.value)}
-                                                            accessibilityRole="checkbox"
-                                                            accessibilityState={{ checked: isSelected }}
-                                                            accessibilityLabel={option.label}
-                                                            style={styles.optionRow}
-                                                        >
-                                                            <Text
-                                                                style={[
-                                                                    styles.optionText,
-                                                                    {
-                                                                        color: isSelected
-                                                                            ? vars.accentColor
-                                                                            : vars.textColor,
-                                                                    },
-                                                                ]}
-                                                            >
-                                                                {option.label}
-                                                            </Text>
-
-                                                            <View
-                                                                style={[
-                                                                    styles.checkCircle,
-                                                                    {
-                                                                        borderColor: isSelected
-                                                                            ? vars.accentColor
-                                                                            : vars.secondaryBorderColor,
-                                                                        backgroundColor: isSelected
-                                                                            ? vars.accentColor
-                                                                            : "transparent",
-                                                                    },
-                                                                ]}
-                                                            >
-                                                                {isSelected && (
-                                                                    <Check size={13} color="#fff" strokeWidth={3} />
-                                                                )}
-                                                            </View>
-                                                        </PressableScale>
-                                                    )
-                                                })}
+                                                        />
+                                                    ))}
+                                                </View>
 
                                                 {!visible.length && (
                                                     <Text style={[styles.empty, { color: vars.secondaryTextColor }]}>
@@ -307,37 +281,21 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                                 )}
                                             </View>
                                         )}
-                                    </View>
+                                    </Card>
                                 )
                             })}
                         </ScrollView>
 
                         <View style={styles.footer}>
-                            <PressableScale
+                            <PillButton
+                                label="Clear"
+                                variant="ghost"
                                 onPress={() => update(EMPTY_FILTER)}
-                                enabled={draftCount > 0}
-                                accessibilityRole="button"
-                                accessibilityLabel="Clear all filters"
-                                accessibilityState={{ disabled: draftCount === 0 }}
-                                style={[
-                                    styles.clearButton,
-                                    {
-                                        backgroundColor: vars.secondaryBackgroundColor,
-                                        opacity: draftCount ? 1 : 0.4,
-                                    },
-                                ]}
-                            >
-                                <Text style={[styles.clearText, { color: vars.textColor }]}>Clear Filters</Text>
-                            </PressableScale>
+                                disabled={draftCount === 0}
+                                style={styles.clearButton}
+                            />
 
-                            <PressableScale
-                                onPress={showResults}
-                                accessibilityRole="button"
-                                accessibilityLabel="Show results"
-                                style={[styles.applyButton, { backgroundColor: vars.accentColor }]}
-                            >
-                                <Text style={styles.applyText}>Show results</Text>
-                            </PressableScale>
+                            <PillButton label="Show results" onPress={showResults} style={styles.applyButton} />
                         </View>
                     </View>
                 </KeyboardAvoidingView>
@@ -359,13 +317,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "visible",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 3,
     },
     pressable: {
         alignItems: "center",
@@ -377,15 +328,16 @@ const styles = StyleSheet.create({
         position: "absolute",
         top: -4,
         right: -4,
-        minWidth: 20,
-        height: 20,
+        minWidth: 22,
+        height: 22,
         borderRadius: BORDER_RADIUS_FULL,
+        borderWidth: 2,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 5,
     },
     badgeText: {
-        color: "#fff",
+        fontFamily: DISPLAY_FONT,
         fontSize: 12,
         fontWeight: "700",
     },
@@ -396,105 +348,79 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     header: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 100,
-        zIndex: 10,
-        overflow: "hidden",
-    },
-    blur: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 46,
-        paddingBottom: 8,
+        paddingHorizontal: SPACING.l + 4,
+        paddingTop: SPACING.xl,
+        paddingBottom: SPACING.m,
     },
     headerTitle: {
         fontSize: 22,
-        fontWeight: "700",
+        letterSpacing: -0.3,
     },
     headerCount: {
         marginTop: 2,
-        fontSize: 13,
+        fontSize: 14,
     },
     scrollView: {
         flex: 1,
     },
     scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: 72,
+        paddingHorizontal: SPACING.l,
+        paddingTop: SPACING.xs,
         paddingBottom: 100,
+        gap: SPACING.m,
     },
     group: {
-        marginBottom: 10,
-        borderRadius: BORDER_RADIUS_L,
-        overflow: "hidden",
+        padding: 0,
     },
     groupHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 54,
-        paddingHorizontal: 16,
+        minHeight: 56,
+        paddingHorizontal: 18,
     },
     groupLabel: {
-        fontSize: 16,
-        fontWeight: "600",
+        fontSize: 17,
     },
     groupRight: {
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
         flexShrink: 1,
-        marginLeft: 12,
+        marginLeft: SPACING.m,
     },
     groupSummary: {
         fontSize: 15,
+        fontWeight: "500",
         flexShrink: 1,
     },
     panel: {
-        paddingBottom: 6,
+        paddingHorizontal: SPACING.l,
+        paddingBottom: SPACING.l,
+        gap: SPACING.m,
     },
     searchRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        marginHorizontal: 12,
-        marginTop: 2,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: 1,
-        paddingHorizontal: 12,
+        gap: SPACING.s,
+        borderRadius: BORDER_RADIUS_FULL,
+        paddingHorizontal: 14,
         height: 42,
     },
     searchInput: {
         flex: 1,
+        height: "100%",
         fontSize: 15,
         padding: 0,
     },
-    optionRow: {
+    chips: {
         flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 46,
-        paddingHorizontal: 16,
-    },
-    optionText: {
-        fontSize: 15,
-        flexShrink: 1,
-        marginRight: 12,
-    },
-    checkCircle: {
-        width: 22,
-        height: 22,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1.5,
-        alignItems: "center",
-        justifyContent: "center",
+        flexWrap: "wrap",
+        gap: SPACING.s,
     },
     empty: {
         fontSize: 14,
-        paddingVertical: 16,
+        paddingVertical: SPACING.s,
         textAlign: "center",
     },
     footer: {
@@ -505,32 +431,14 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 10,
+        paddingHorizontal: SPACING.l,
+        paddingVertical: 10,
         backgroundColor: "transparent",
     },
     clearButton: {
-        height: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
         paddingHorizontal: 22,
-    },
-    clearText: {
-        fontWeight: "600",
-        fontSize: 16,
     },
     applyButton: {
         flex: 1,
-        height: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    applyText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 16,
     },
 })

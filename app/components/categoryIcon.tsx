@@ -1,11 +1,8 @@
-import { CategoriesColors, Theme } from "@/types"
 import Svg, { Circle, Defs, G, Line, Path, Polyline, Rect } from "react-native-svg"
 import { View, StyleSheet } from "react-native"
 import { memo, ReactNode } from "react"
-import LiquidGlassView from "@/components/native/liquidGlassView"
-import useThemes from "@/hooks/themes/useThemes"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import { Category } from "@/types/generated/models/category"
-import { BORDER_RADIUS_M } from "@/lib/theme"
 
 type Props = {
     category: Category
@@ -29,65 +26,41 @@ const getSVGSize = (svgSizeSmaller: number | null | undefined, type: Category) =
     return baseSize
 }
 
-const backgroundColors: CategoriesColors = {
-    bread: { light: "#A97832", dark: "#8C6126" },
-    drinks: { light: "#2F6F8F", dark: "#255A73" },
-    housekeeping: { light: "#5F6368", dark: "#4A4E52" },
-    meat: { light: "#8A3F39", dark: "#6F312C" },
-    fish: { light: "#3F6483", dark: "#305066" },
-    "fruit/vegetables": { light: "#4F7A52", dark: "#3D6140" },
-    fridge: { light: "#5F84B3", dark: "#4A6C97" },
-    dairy: { light: "#B38A5C", dark: "#946F49" },
-    world: { light: "#735064", dark: "#5C4051" },
-    breakfast: { light: "#B9811C", dark: "#946716" },
-    snacks: { light: "#A95E3F", dark: "#874A31" },
-    carbs: { light: "#A07A52", dark: "#825F3F" },
-    "sugar/desserts": { light: "#955B82", dark: "#774866" },
-    "sauce/spices": { light: "#964522", dark: "#77361B" },
-    preserved: { light: "#554A44", dark: "#433A35" },
-    hygiene: { light: "#4F8784", dark: "#3E6B68" },
-    freezer: { light: "#4E79A6", dark: "#3C6085" },
-    remaining: { light: "#6B7280", dark: "#4B5563" },
+// Each category sits on one of the garden tints, grouped by aisle: bakery and
+// pantry staples on butter, fresh produce and care on mint, cold and wet on
+// sky, rich and savoury on peach, the odds and ends on lilac.
+const categoryTints: Record<Category, TintKey> = {
+    bread: "butter",
+    breakfast: "butter",
+    carbs: "butter",
+    dairy: "butter",
+    snacks: "butter",
+    "fruit/vegetables": "mint",
+    hygiene: "mint",
+    housekeeping: "mint",
+    drinks: "sky",
+    fish: "sky",
+    fridge: "sky",
+    freezer: "sky",
+    meat: "peach",
+    "sauce/spices": "peach",
+    "sugar/desserts": "peach",
+    world: "lilac",
+    preserved: "lilac",
+    remaining: "lilac",
 }
 
-const Wrapper = ({
-    size,
-    category,
-    theme,
-    children,
-}: {
-    size: number
-    category: Category
-    theme: Theme
-    children: ReactNode
-}) => {
-    const backgroundColor =
-        backgroundColors[category]?.[theme === "light" ? "light" : "dark"] ??
-        backgroundColors.remaining[theme === "light" ? "light" : "dark"]
-
-    return (
-        <View style={[styles.wrapper, { width: size, height: size, backgroundColor }]}>
-            <LiquidGlassView
-                effectStyle="clear"
-                tintColor="transparent"
-                style={[styles.glass, { width: size, height: size, backgroundColor: "transparent" }]}
-            >
-                {children}
-            </LiquidGlassView>
-        </View>
-    )
-}
+const Wrapper = ({ size, bg, children }: { size: number; bg: string; children: ReactNode }) => (
+    <View style={[styles.wrapper, { width: size, height: size, borderRadius: size * 0.34, backgroundColor: bg }]}>
+        {children}
+    </View>
+)
 
 const styles = StyleSheet.create({
     wrapper: {
-        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
         justifyContent: "center",
         alignItems: "center",
-    },
-    glass: {
-        justifyContent: "center",
-        alignItems: "center",
-        borderRadius: BORDER_RADIUS_M,
     },
 })
 
@@ -95,15 +68,19 @@ const styles = StyleSheet.create({
 export default memo(CategoryIcon)
 
 function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
-    const { theme } = useThemes()
-    const safeCategory: Category = category in backgroundColors ? category : "remaining"
+    const { vars } = useThemes()
+    const safeCategory: Category = category in categoryTints ? category : "remaining"
+    const tint = categoryTints[safeCategory]
+    // Soft tinted square with the glyph in the tint's solid swatch; cut-outs use the field colour.
+    const bg = vars.tints[tint]
+    const fg = vars.dots[tint]
 
     switch (category) {
         case "bread":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 24 24"
@@ -114,9 +91,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "drinks":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Capa_1"
@@ -160,9 +137,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "housekeeping":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Icons"
@@ -185,9 +162,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "meat":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 24 24"
@@ -198,15 +175,15 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
                             id="primary"
                             d="M14,2A7,7,0,0,0,7.05,8.18l0,.18a7.36,7.36,0,0,1-.71,2.74,15.67,15.67,0,0,1-1.77,2.29l-.08.08A5,5,0,0,0,8,22c5.11,0,13-5.58,13-13A7,7,0,0,0,14,2Z"
                         ></Path>
-                        <Circle fill="#A45A52" id="secondary" cx="14" cy="9" r="3"></Circle>
+                        <Circle fill={bg} id="secondary" cx="14" cy="9" r="3"></Circle>
                     </Svg>
                 </Wrapper>
             )
         case "fish":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         id="_x32_"
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
@@ -233,9 +210,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "fruit/vegetables":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Layer_1"
@@ -282,9 +259,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "fridge":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 24 24"
@@ -304,9 +281,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "dairy":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Capa_1"
@@ -341,9 +318,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "world":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="-8 0 512 512"
@@ -354,9 +331,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "breakfast":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 297.217 297.217"
@@ -371,9 +348,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "snacks":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="_x32_"
@@ -401,9 +378,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "carbs":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Capa_1"
@@ -458,9 +435,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "sugar/desserts":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 16 16"
@@ -472,9 +449,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "sauce/spices":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Icons"
@@ -505,61 +482,61 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "preserved":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 800 800"
                     >
                         <Path
                             d="M360.25 130.75L176.188 164.313C176.188 164.313 178.375 346.312 176.438 431.625C174.5 516.937 173.813 637.875 175.188 653.188C176.375 666.5 217.375 708.813 217.375 708.813L355.438 758.688L489.625 753.875L606.563 699.25C606.563 699.25 624 675.813 627.313 667.875C629.875 661.813 627.5 492.063 627.5 411.25C627.5 343.188 630.938 158.375 630.938 158.375L360.25 130.75Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M176.875 684C179 693.25 253.187 776.812 403 776.812C552.812 776.812 624.625 703.5 626 695.937C627.375 688.375 627.625 666.812 627.625 666.812C627.625 666.812 554.875 745.875 405.062 746.562C253.125 747.25 175.062 652.312 175.062 652.312C175.062 652.312 174.75 674.75 176.875 684Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M240.125 64.6875L175.937 112.812C175.937 112.812 174.062 133.375 174.125 143.062C174.25 157.437 176.187 164.375 176.187 164.375C176.187 164.375 219.312 234.375 405.437 239.375C573.625 243.875 630.562 180.25 630.562 180.25C630.562 180.25 637.75 165.188 639.312 154.313C641.937 136.375 638.812 121.125 638.812 121.125L240.125 64.6875Z"
-                            fill="#6E615A"
+                            fill={bg}
                         />
                         <Path
                             d="M408.563 24.1246C297.25 20.0621 176.188 57.8121 175.5 116.875C174.813 178.062 328.813 213.937 405.063 214.5C499.75 215.187 637.375 181.5 639.438 126.5C641.563 71.5621 530.313 28.5621 408.563 24.1246Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M408.563 104.499C408.563 104.499 228.5 138.874 218.188 129.937C207.875 120.999 199.625 113.437 223 92.8117C246.375 72.1867 310.875 44.4367 414.063 48.8117C522.313 53.4367 602.938 90.1242 608.125 119.249C609.063 124.374 607.625 133.749 601.75 136.999C600.438 137.749 567.563 153.624 567.563 153.624C567.563 153.624 403.75 103.812 408.563 104.499Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M519.875 82.6883C450.062 62.9383 335.875 57.8133 275.375 84.6258C214.875 111.438 218.625 130.251 218.625 130.251C218.625 130.251 270.625 179.251 406.5 180.876C551.562 182.626 601.687 136.876 601.687 136.876C601.687 136.876 597.562 104.688 519.875 82.6883Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M253.875 292.187C249.437 294.374 249.062 302.499 248.375 312.812C247.687 323.124 245.625 620.062 247 622.812C248.375 625.562 295.812 676.437 403.75 674.374C507.562 672.374 558.375 635.562 558.375 635.562C558.375 635.562 559.75 448.124 560.437 404.124C561.125 360.124 566.125 308.562 560.437 303.374C551 294.749 506.812 306.562 404.437 305.187C302.062 303.812 262.125 288.062 253.875 292.187Z"
-                            fill="#6E615A"
+                            fill={bg}
                         />
                         <Path
                             d="M275.875 324.499C271 331.749 272.938 465.499 272.938 492.311C272.938 519.124 272.688 604.062 272.688 604.062C272.688 604.062 314.5 643.561 396.813 643.436C480.313 643.311 532 615.937 532 615.937C532 615.937 534.313 502.499 535 451.686C535.688 400.874 537 340.562 537.125 331.249C537.25 323.437 459 336.062 397.188 333.312C318.875 329.937 280 318.311 275.875 324.499Z"
-                            fill="white"
+                            fill={fg}
                         />
                         <Path
                             d="M313.562 374.563C309.375 376.625 306.875 378.813 306.062 386.063C305 395.438 309.125 401.313 313.812 403.938C318.5 406.563 356.312 408.5 403.75 408.75C453.437 409.063 495.687 407.563 495.687 407.563C495.687 407.563 500.875 401.813 500.875 391.438C500.875 383.063 498.5 379.313 495.687 377.375C492.812 375.438 437.437 378 401.5 377.75C360.937 377.438 317.687 372.5 313.562 374.563Z"
-                            fill="#6E615A"
+                            fill={bg}
                         />
                         <Path
                             d="M314.125 514.688C314.125 564.75 346.438 603.813 405.813 603.25C465.188 602.688 490.375 548.625 488.688 517.25C486.625 478.688 464.687 433.375 402.187 433.375C339.687 433.375 314.125 478.25 314.125 514.688Z"
-                            fill="#6E615A"
+                            fill={bg}
                         />
                     </Svg>
                 </Wrapper>
             )
         case "hygiene":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         id="Layer_1"
@@ -590,9 +567,9 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         case "freezer":
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
-                        fill="white"
+                        fill={fg}
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 24 24"
@@ -629,22 +606,19 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
             )
         default:
             return (
-                <Wrapper size={size} category={safeCategory} theme={theme}>
+                <Wrapper size={size} bg={bg}>
                     <Svg
                         width={getSVGSize(svgSizeSmaller, safeCategory)}
                         height={getSVGSize(svgSizeSmaller, safeCategory)}
                         viewBox="0 0 16 16"
                         fill="none"
                     >
-                        <Path
-                            d="M3 1L0 4V5C0 5 2 6 4 6C6 6 8 5 8 5C8 5 10 6 12 6C14 6 16 5 16 5V4L13 1H3Z"
-                            fill="#fff"
-                        />
+                        <Path d="M3 1L0 4V5C0 5 2 6 4 6C6 6 8 5 8 5C8 5 10 6 12 6C14 6 16 5 16 5V4L13 1H3Z" fill={fg} />
                         <Path
                             fillRule="evenodd"
                             clipRule="evenodd"
                             d="M1 15V7.5187C1.81671 7.76457 2.88168 8 4 8C5.3025 8 6.53263 7.68064 7.38246 7.39737C7.60924 7.32177 7.81664 7.24612 8 7.17526C8.18337 7.24612 8.39076 7.32177 8.61754 7.39737C9.46737 7.68064 10.6975 8 12 8C13.1183 8 14.1833 7.76457 15 7.5187V15H7V10H4V15H1ZM12 10H10V13H12V10Z"
-                            fill="#fff"
+                            fill={fg}
                         />
                     </Svg>
                 </Wrapper>

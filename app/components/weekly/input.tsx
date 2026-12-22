@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native"
-import { SendIcon } from "lucide-react-native"
+import { ArrowUp } from "lucide-react-native"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { PressableScale } from "pressto"
 import useThemes from "@/hooks/themes/useThemes"
@@ -7,7 +7,6 @@ import {
     BAR_FONT_SIZE,
     BAR_PADDING_H,
     BORDER_RADIUS_FULL,
-    BORDER_RADIUS_L,
     COMPOSER_MIN_HEIGHT,
     COMPOSER_SEND_SIZE,
     DOCK_BOTTOM,
@@ -28,12 +27,13 @@ export default function Input({ createCronProduct, setProduct, product, loading 
 
     return (
         <View style={styles.container}>
-            <LiquidGlassView style={styles.glassView} isInteractive>
+            <LiquidGlassView style={styles.bar}>
                 <View style={styles.inputRow}>
                     <TextInput
                         keyboardAppearance={appearance}
-                        placeholder="Type here..."
-                        placeholderTextColor="#999"
+                        placeholder="Add a weekly item"
+                        placeholderTextColor={vars.secondaryTextColor}
+                        selectionColor={vars.accentColor}
                         value={product}
                         onChangeText={setProduct}
                         style={[
@@ -54,18 +54,25 @@ export default function Input({ createCronProduct, setProduct, product, loading 
                         <PressableScale
                             onPress={createCronProduct}
                             enabled={isReady && !loading}
+                            accessibilityRole="button"
+                            accessibilityLabel="Add to weekly list"
+                            accessibilityState={{ disabled: !isReady || loading, busy: loading }}
                             style={[
                                 styles.sendButton,
                                 {
-                                    backgroundColor: vars.accentColor,
-                                    opacity: !isReady || loading ? 0.35 : 1,
+                                    backgroundColor:
+                                        isReady || loading ? vars.accentColor : vars.secondaryBackgroundColor,
                                 },
                             ]}
                         >
                             {loading ? (
-                                <ActivityIndicator size="small" color="#fff" />
+                                <ActivityIndicator size="small" color={vars.onAccentColor} />
                             ) : (
-                                <SendIcon size={16} color="#fff" />
+                                <ArrowUp
+                                    size={20}
+                                    color={isReady ? vars.onAccentColor : vars.secondaryTextColor}
+                                    strokeWidth={2.6}
+                                />
                             )}
                         </PressableScale>
                     </View>
@@ -80,33 +87,28 @@ const styles = StyleSheet.create({
         paddingHorizontal: DOCK_SIDE,
         paddingBottom: DOCK_BOTTOM,
     },
-    glassView: {
+    // No overflow clipping here, so the floating surface keeps its shadow.
+    bar: {
         minHeight: COMPOSER_MIN_HEIGHT,
         maxHeight: 120,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        paddingLeft: BAR_PADDING_H,
-        paddingRight: 8,
-        paddingVertical: 4,
+        borderRadius: COMPOSER_MIN_HEIGHT / 2,
+        borderCurve: "continuous",
+        paddingLeft: BAR_PADDING_H + 3,
+        paddingRight: (COMPOSER_MIN_HEIGHT - COMPOSER_SEND_SIZE) / 2,
+        paddingVertical: (COMPOSER_MIN_HEIGHT - COMPOSER_SEND_SIZE) / 2,
         justifyContent: "center",
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
     inputRow: {
         flexDirection: "row",
         alignItems: "flex-end",
-        minHeight: 40,
+        minHeight: COMPOSER_SEND_SIZE,
     },
     textInput: {
         flex: 1,
-        minHeight: 40,
-        maxHeight: 110,
-        paddingVertical: 8,
-        paddingHorizontal: 2,
+        minHeight: COMPOSER_SEND_SIZE,
+        maxHeight: 104,
+        paddingVertical: 7,
+        paddingHorizontal: 0,
         fontSize: BAR_FONT_SIZE,
         fontWeight: "400",
     },

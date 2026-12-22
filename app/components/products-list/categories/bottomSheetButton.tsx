@@ -1,5 +1,4 @@
-import { PressableScale } from "pressto"
-import ProductPreview from "@/components/products-list/productPreview"
+import { CategoryRow } from "@/components/products-list/categories/categoryRow"
 import { Product } from "@/types/list"
 
 type Props = {
@@ -9,8 +8,11 @@ type Props = {
 
 export function BottomSheetButton({ product, open }: Props) {
     return (
-        <PressableScale onPress={() => open(product)}>
-            <ProductPreview product={product} />
-        </PressableScale>
+        <CategoryRow
+            name={product.name}
+            category={product.category}
+            detail={`added by ${product.user}`}
+            onPress={() => open(product)}
+        />
     )
 }

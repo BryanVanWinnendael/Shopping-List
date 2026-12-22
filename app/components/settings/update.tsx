@@ -1,364 +1,129 @@
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native"
-import Animated from "react-native-reanimated"
+import { ScrollView, StyleSheet, Text, View } from "react-native"
 import { useModalAnimation } from "@/hooks/useModalAnimation"
-import { BlurView } from "expo-blur"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import updates from "@/assets/updates.json"
-import { PressableScale } from "pressto"
 import useThemes from "@/hooks/themes/useThemes"
-import { Sparkles, X } from "lucide-react-native"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, SHEET_CTA_HEIGHT } from "@/lib/theme"
+import { Sparkles } from "lucide-react-native"
+import { PillButton } from "@/components/ui"
+import { RowPill, SettingsRow } from "@/components/settings/row"
+import SettingsModal from "@/components/settings/settingsModal"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 export default function Update() {
-    const { vars, theme, appearance } = useThemes()
+    const { vars } = useThemes()
 
     const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.groupedCellColor,
-                },
-            ]}
-        >
-            <View style={styles.row}>
-                <View style={styles.titleContainer}>
-                    <View style={[styles.iconWrapper, { backgroundColor: vars.accentColor }]}>
-                        <Sparkles size={18} strokeWidth={2} color="#FFFFFF" />
-                    </View>
+        <>
+            <SettingsRow
+                Icon={Sparkles}
+                tint="sky"
+                title="Release notes"
+                subtitle="What's new in the app"
+                right={<RowPill label="Read" onPress={openModal} accessibilityLabel="Read release notes" />}
+            />
 
-                    <View>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: vars.textColor,
-                                },
-                            ]}
+            <SettingsModal
+                visible={modalVisible}
+                onClose={closeModal}
+                animatedStyle={animatedStyle}
+                title="Release notes"
+                subtitle="Latest app improvements and updates"
+                actions={<PillButton label="Done" onPress={closeModal} style={styles.flex1} />}
+            >
+                <ScrollView
+                    style={styles.scrollView}
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    {updates.map((update, index) => (
+                        <View
+                            key={index}
+                            style={[styles.entry, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}
                         >
-                            Release Notes
-                        </Text>
-
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: vars.secondaryTextColor,
-                                },
-                            ]}
-                        >
-                            Latest app improvements and updates
-                        </Text>
-                    </View>
-                </View>
-
-                <LiquidGlassView style={styles.readGlass} isInteractive>
-                    <PressableScale onPress={openModal} style={styles.readButton}>
-                        <Text style={[styles.readText, { color: vars.textColor }]}>Read</Text>
-                    </PressableScale>
-                </LiquidGlassView>
-            </View>
-
-            <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={closeModal}>
-                <BlurView intensity={24} tint={appearance} style={styles.modalOverlay}>
-                    <Animated.View style={[styles.animatedModal, animatedStyle]}>
-                        <LiquidGlassView style={styles.modalContent}>
-                            <View style={styles.modalHeader}>
-                                <View>
-                                    <Text style={[styles.modalTitle, { color: vars.textColor }]}>Release Notes</Text>
-
-                                    <Text
-                                        style={[
-                                            styles.modalSubtitle,
-                                            {
-                                                color: vars.secondaryTextColor,
-                                            },
-                                        ]}
-                                    >
-                                        Latest app improvements and updates
-                                    </Text>
+                            <View style={styles.metaRow}>
+                                <View style={[styles.badge, { backgroundColor: vars.tints.sky }]}>
+                                    <Text style={[styles.badgeText, { color: vars.dots.sky }]}>{update.date}</Text>
                                 </View>
 
-                                <LiquidGlassView style={styles.closeGlass} isInteractive>
-                                    <PressableScale onPress={closeModal} style={styles.closeButton}>
-                                        <X size={18} strokeWidth={2} color={vars.textColor} />
-                                    </PressableScale>
-                                </LiquidGlassView>
+                                {!!update.version && (
+                                    <View style={[styles.badge, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                                        <Text style={[styles.badgeText, { color: vars.secondaryTextColor }]}>
+                                            v{update.version}
+                                        </Text>
+                                    </View>
+                                )}
                             </View>
 
-                            <ScrollView
-                                style={styles.scrollView}
-                                contentContainerStyle={styles.scrollContent}
-                                showsVerticalScrollIndicator={false}
-                            >
-                                {updates.map((update, index) => (
-                                    <View key={index}>
-                                        <View style={styles.metaRow}>
-                                            <View style={styles.metaBadges}>
-                                                <View
-                                                    style={[
-                                                        styles.dateBadge,
-                                                        {
-                                                            backgroundColor: `${vars.accentColor}20`,
-                                                        },
-                                                    ]}
-                                                >
-                                                    <Text style={[styles.dateText, { color: vars.accentColor }]}>
-                                                        {update.date}
-                                                    </Text>
-                                                </View>
+                            <View style={styles.pointsList}>
+                                {update.text.map((point, idx) => (
+                                    <View key={idx} style={styles.pointRow}>
+                                        <View style={[styles.dot, { backgroundColor: vars.dots.mint }]} />
 
-                                                {!!update.version && (
-                                                    <LiquidGlassView style={styles.versionGlass}>
-                                                        <View style={styles.versionInner}>
-                                                            <Text
-                                                                style={[styles.versionText, { color: vars.textColor }]}
-                                                            >
-                                                                v{update.version}
-                                                            </Text>
-                                                        </View>
-                                                    </LiquidGlassView>
-                                                )}
-                                            </View>
-                                        </View>
-
-                                        <View style={styles.pointsList}>
-                                            {update.text.map((point, idx) => (
-                                                <View key={idx} style={styles.pointRow}>
-                                                    <View
-                                                        style={[
-                                                            styles.dot,
-                                                            {
-                                                                backgroundColor: vars.accentColor,
-                                                            },
-                                                        ]}
-                                                    />
-
-                                                    <Text style={[styles.pointText, { color: vars.textColor }]}>
-                                                        {point}
-                                                    </Text>
-                                                </View>
-                                            ))}
-                                        </View>
+                                        <Text style={[styles.pointText, { color: vars.textColor }]}>{point}</Text>
                                     </View>
                                 ))}
-                            </ScrollView>
-
-                            <PressableScale
-                                onPress={closeModal}
-                                style={[
-                                    styles.doneButton,
-                                    {
-                                        backgroundColor: vars.accentColor,
-                                    },
-                                ]}
-                            >
-                                <Text style={styles.doneText}>Done</Text>
-                            </PressableScale>
-                        </LiquidGlassView>
-                    </Animated.View>
-                </BlurView>
-            </Modal>
-        </View>
+                            </View>
+                        </View>
+                    ))}
+                </ScrollView>
+            </SettingsModal>
+        </>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: 26,
-        borderCurve: "continuous",
-        paddingHorizontal: 18,
-        paddingVertical: 18,
-        marginHorizontal: 16,
-        overflow: "hidden",
-    },
-    row: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-    },
-    titleContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
+    flex1: {
         flex: 1,
-        paddingRight: 50,
-    },
-    title: {
-        fontWeight: "700",
-        fontSize: 18,
-    },
-    subtitle: {
-        marginTop: 2,
-        fontSize: 13,
-    },
-    iconWrapper: {
-        width: 30,
-        height: 30,
-        borderRadius: 7,
-        borderCurve: "continuous",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    readGlass: {
-        height: 40,
-        minWidth: 64,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    readButton: {
-        height: 40,
-        minWidth: 64,
-        paddingHorizontal: 16,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    readText: {
-        fontSize: 14,
-        fontWeight: "600",
-    },
-    modalOverlay: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 16,
-    },
-    animatedModal: {
-        width: "100%",
-        maxWidth: 420,
-        maxHeight: "90%",
-    },
-    modalContent: {
-        width: "100%",
-        maxHeight: "90%",
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        padding: 22,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    modalHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-    },
-    modalTitle: {
-        fontSize: 24,
-        fontWeight: "700",
-    },
-    modalSubtitle: {
-        marginTop: 4,
-        fontSize: 14,
-    },
-    closeGlass: {
-        width: 40,
-        height: 40,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    closeButton: {
-        width: 40,
-        height: 40,
-        justifyContent: "center",
-        alignItems: "center",
     },
     scrollView: {
-        marginTop: 20,
+        marginTop: SPACING.l,
+        flexGrow: 0,
+        flexShrink: 1,
     },
     scrollContent: {
-        paddingBottom: 10,
-        gap: 24,
+        paddingVertical: SPACING.xs,
+        gap: SPACING.m,
+    },
+    entry: {
+        borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
+        padding: SPACING.l,
     },
     metaRow: {
         flexDirection: "row",
         alignItems: "center",
-        marginBottom: 12,
-    },
-    metaBadges: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
         flexWrap: "wrap",
+        gap: SPACING.s,
+        marginBottom: SPACING.m,
     },
-    dateBadge: {
+    badge: {
         paddingHorizontal: 12,
-        paddingVertical: 6,
+        paddingVertical: 5,
         borderRadius: BORDER_RADIUS_FULL,
     },
-    dateText: {
+    badgeText: {
+        fontFamily: DISPLAY_FONT,
         fontWeight: "700",
         fontSize: 13,
     },
-    versionGlass: {
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    versionInner: {
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-    },
-    versionText: {
-        fontWeight: "600",
-        fontSize: 12,
-    },
     pointsList: {
-        gap: 12,
+        gap: 10,
     },
     pointRow: {
         flexDirection: "row",
         alignItems: "flex-start",
     },
     dot: {
-        width: 8,
-        height: 8,
+        width: 7,
+        height: 7,
         borderRadius: BORDER_RADIUS_FULL,
         marginTop: 8,
-        marginRight: 12,
+        marginRight: SPACING.m,
     },
     pointText: {
         flex: 1,
-        fontSize: 16,
-        lineHeight: 24,
-    },
-    doneButton: {
-        marginTop: 24,
-        minHeight: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    doneText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 16,
+        fontSize: 15,
+        lineHeight: 22,
     },
 })

@@ -1,11 +1,12 @@
 import { Linking, StyleSheet, Text, View } from "react-native"
 import Animated, { SharedValue, useAnimatedScrollHandler } from "react-native-reanimated"
-import { PressableScale } from "pressto"
-import { ChevronRight } from "lucide-react-native"
+import { Clock, ExternalLink, LucideIcon, Users } from "lucide-react-native"
+import { IMAGE_HEIGHT } from "@/components/online-recipes/details/background"
 import IngredientsList from "@/components/online-recipes/details/ingredientsList"
 import Instructions from "@/components/online-recipes/details/instructions"
+import { PillButton } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_L } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
@@ -19,7 +20,7 @@ export default function RecipeContent({ recipe, open, scrollY }: Props) {
 
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
-            scrollY.value = event.contentOffset.y
+            scrollY.set(event.contentOffset.y)
         },
     })
 
@@ -30,82 +31,86 @@ export default function RecipeContent({ recipe, open, scrollY }: Props) {
     return (
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <Text style={[styles.title, { color: vars.textColor }]}>{recipe.title}</Text>
+                <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
+                    {recipe.title}
+                </Text>
 
-                <View style={styles.info}>
-                    {hasTime && <Meta text={`⏱ ${recipe.time} min`} accent={vars.accentColor} />}
-                    {!!recipe.persons && <Meta text={`👥 ${recipe.persons}`} accent={vars.accentColor} />}
-                </View>
+                {(hasTime || !!recipe.persons) && (
+                    <View style={styles.info}>
+                        {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
+                        {!!recipe.persons && (
+                            <Meta
+                                Icon={Users}
+                                text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`}
+                            />
+                        )}
+                    </View>
+                )}
 
                 {hasIngredients && <IngredientsList recipe={recipe} />}
 
                 {!!recipe.instructions && <Instructions recipe={recipe} open={open} />}
 
                 {!!source && (
-                    <PressableScale
+                    <PillButton
+                        label="View original recipe"
+                        variant="ghost"
+                        Icon={ExternalLink}
                         onPress={() => Linking.openURL(source)}
-                        accessibilityRole="link"
-                        accessibilityLabel="View original recipe"
                         style={styles.source}
-                    >
-                        <Text style={[styles.sourceText, { color: vars.accentColor }]}>View original recipe</Text>
-                        <ChevronRight color={vars.accentColor} />
-                    </PressableScale>
+                    />
                 )}
             </View>
         </Animated.ScrollView>
     )
 }
 
-function Meta({ text, accent }: { text: string; accent: string }) {
+function Meta({ Icon, text }: { Icon: LucideIcon; text: string }) {
+    const { vars } = useThemes()
+
     return (
-        <View style={[styles.meta, { backgroundColor: `${accent}20` }]}>
-            <Text style={[styles.metaText, { color: accent }]}>{text}</Text>
+        <View style={[styles.meta, { backgroundColor: vars.tints.sky }]}>
+            <Icon size={15} strokeWidth={2.4} color={vars.dots.sky} />
+            <Text style={[styles.metaText, { color: vars.textColor }]}>{text}</Text>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: 240,
-        paddingHorizontal: 20,
+        // The cream sheet's rounded top is drawn by the hero (Background); text starts just under it.
+        paddingTop: IMAGE_HEIGHT,
+        paddingHorizontal: SPACING.l,
         paddingBottom: 80,
     },
     title: {
-        fontSize: 32,
-        lineHeight: 40,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 30,
+        lineHeight: 36,
         fontWeight: "800",
-        letterSpacing: -1.5,
-        marginBottom: 14,
-        paddingTop: 8,
+        letterSpacing: -0.6,
+        marginBottom: SPACING.m,
     },
     info: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 8,
-        marginBottom: 14,
+        gap: SPACING.s,
+        marginBottom: SPACING.xl,
     },
     meta: {
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 11,
-        paddingVertical: 6,
-        borderRadius: BORDER_RADIUS_L,
+        gap: 6,
+        paddingHorizontal: 12,
+        height: 32,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     metaText: {
-        fontSize: 13,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 14,
         fontWeight: "600",
-        letterSpacing: -0.1,
     },
     source: {
-        paddingVertical: 15,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    sourceText: {
-        fontSize: 16,
-        fontWeight: "600",
-        letterSpacing: -0.2,
+        marginTop: SPACING.xl,
     },
 })

@@ -8,7 +8,15 @@ import { useEffect, useRef, useState } from "react"
 import useThemes from "@/hooks/themes/useThemes"
 import { type CameraType, CameraView, useCameraPermissions } from "expo-camera"
 import { Camera, ImagePlus, RotateCcw, X } from "lucide-react-native"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, FAB_SIZE } from "@/lib/theme"
+import {
+    BORDER_RADIUS_FULL,
+    BORDER_RADIUS_L,
+    BORDER_RADIUS_M,
+    DISPLAY_FONT,
+    FAB_ICON_SIZE,
+    FAB_SIZE,
+    SPACING,
+} from "@/lib/theme"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 
 type Props = {
@@ -166,52 +174,26 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
                         style={[styles.menuWrapper, type === "recipe" && styles.recipeMenuWrapper, menuStyle]}
                     >
                         <LiquidGlassView key={theme} style={styles.menu} isInteractive>
-                            <PressableScale onPress={openCamera} style={styles.menuItem}>
-                                <View
-                                    style={[
-                                        styles.menuIcon,
-                                        {
-                                            backgroundColor: vars.secondaryBackgroundColor,
-                                        },
-                                    ]}
-                                >
-                                    <Camera size={18} color={vars.textColor} strokeWidth={2} />
+                            <PressableScale onPress={openCamera} accessibilityRole="button" style={styles.menuItem}>
+                                <View style={[styles.menuIcon, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                                    <Camera size={19} color={vars.textColor} strokeWidth={2.2} />
                                 </View>
 
-                                <Text
-                                    style={[
-                                        styles.menuText,
-                                        {
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                >
-                                    Take Photo
-                                </Text>
+                                <Text style={[styles.menuText, { color: vars.textColor }]}>Take photo</Text>
                             </PressableScale>
 
-                            <PressableScale onPress={pickImageLibrary} style={styles.menuItem}>
-                                <View
-                                    style={[
-                                        styles.menuIcon,
-                                        {
-                                            backgroundColor: vars.secondaryBackgroundColor,
-                                        },
-                                    ]}
-                                >
-                                    <ImagePlus size={18} color={vars.textColor} strokeWidth={2} />
+                            <View style={[styles.menuDivider, { backgroundColor: vars.borderColor }]} />
+
+                            <PressableScale
+                                onPress={pickImageLibrary}
+                                accessibilityRole="button"
+                                style={styles.menuItem}
+                            >
+                                <View style={[styles.menuIcon, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                                    <ImagePlus size={19} color={vars.textColor} strokeWidth={2.2} />
                                 </View>
 
-                                <Text
-                                    style={[
-                                        styles.menuText,
-                                        {
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                >
-                                    Choose Photo
-                                </Text>
+                                <Text style={[styles.menuText, { color: vars.textColor }]}>Choose photo</Text>
                             </PressableScale>
                         </LiquidGlassView>
                     </Animated.View>
@@ -232,20 +214,32 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
                         animateShutter
                     />
 
-                    <LiquidGlassView style={styles.cameraCloseGlass} isInteractive>
-                        <PressableScale onPress={() => setCameraVisible(false)} style={styles.cameraControl}>
-                            <X size={20} color="#fff" strokeWidth={2} />
-                        </PressableScale>
-                    </LiquidGlassView>
+                    {/* Controls over the live photo: plain black/white so they read on any scene. */}
+                    <PressableScale
+                        onPress={() => setCameraVisible(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close camera"
+                        style={[styles.cameraControl, styles.cameraClose]}
+                    >
+                        <X size={20} color="#fff" strokeWidth={2.4} />
+                    </PressableScale>
 
-                    <LiquidGlassView style={styles.cameraFlipGlass} isInteractive>
-                        <PressableScale onPress={flipCamera} style={styles.cameraControl}>
-                            <RotateCcw size={19} color="#fff" strokeWidth={2} />
-                        </PressableScale>
-                    </LiquidGlassView>
+                    <PressableScale
+                        onPress={flipCamera}
+                        accessibilityRole="button"
+                        accessibilityLabel="Flip camera"
+                        style={[styles.cameraControl, styles.cameraFlip]}
+                    >
+                        <RotateCcw size={19} color="#fff" strokeWidth={2.4} />
+                    </PressableScale>
 
                     <View style={styles.cameraBottom}>
-                        <Pressable onPress={takePhoto} style={styles.shutterOuter}>
+                        <Pressable
+                            onPress={takePhoto}
+                            accessibilityRole="button"
+                            accessibilityLabel="Take photo"
+                            style={styles.shutterOuter}
+                        >
                             <View style={styles.shutterInner} />
                         </Pressable>
                     </View>
@@ -258,8 +252,13 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
         return (
             <View style={styles.listContainer}>
                 <LiquidGlassView style={styles.listGlass} isInteractive>
-                    <PressableScale onPress={openMenu} style={styles.listButton}>
-                        <ImagePlus size={20} color={vars.textColor} strokeWidth={2} />
+                    <PressableScale
+                        onPress={openMenu}
+                        accessibilityRole="button"
+                        accessibilityLabel="Add image"
+                        style={styles.listButton}
+                    >
+                        <ImagePlus size={FAB_ICON_SIZE} color={vars.textColor} strokeWidth={2.2} />
                     </PressableScale>
                 </LiquidGlassView>
 
@@ -273,31 +272,12 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
         <>
             <PressableScale
                 onPress={openMenu}
-                style={{
-                    marginTop: 12,
-                    paddingVertical: 12,
-                    paddingHorizontal: 12,
-                    borderRadius: BORDER_RADIUS_L,
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderWidth: 1,
-                    borderColor: vars.secondaryBorderColor,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                }}
+                accessibilityRole="button"
+                style={[styles.recipeButton, { backgroundColor: vars.secondaryBackgroundColor }]}
             >
-                <ImagePlus size={15} color={vars.textColor} strokeWidth={2} />
+                <ImagePlus size={17} color={vars.textColor} strokeWidth={2.2} />
 
-                <Text
-                    style={{
-                        color: vars.textColor,
-                        fontSize: 13,
-                        fontWeight: "600",
-                    }}
-                >
-                    Add Image
-                </Text>
+                <Text style={[styles.recipeButtonText, { color: vars.textColor }]}>Add image</Text>
             </PressableScale>
 
             {renderMenu()}
@@ -318,13 +298,6 @@ const styles = StyleSheet.create({
         width: FAB_SIZE,
         height: FAB_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
     listButton: {
         width: "100%",
@@ -347,33 +320,49 @@ const styles = StyleSheet.create({
     menu: {
         width: "100%",
         borderRadius: BORDER_RADIUS_L,
-        padding: 6,
-        overflow: "hidden",
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
+        borderCurve: "continuous",
+        padding: SPACING.s,
     },
     menuItem: {
-        height: 54,
+        height: 56,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 10,
-        borderRadius: 18,
+        paddingHorizontal: SPACING.s,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
+    },
+    menuDivider: {
+        height: StyleSheet.hairlineWidth,
+        marginLeft: SPACING.s + 40 + SPACING.m,
     },
     menuIcon: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
+        width: 40,
+        height: 40,
+        borderRadius: 40 * 0.34,
+        borderCurve: "continuous",
         alignItems: "center",
         justifyContent: "center",
-        marginRight: 11,
+        marginRight: SPACING.m,
     },
     menuText: {
-        fontSize: 16,
-        fontWeight: "500",
+        fontFamily: DISPLAY_FONT,
+        fontSize: 17,
+        fontWeight: "600",
+    },
+    recipeButton: {
+        marginTop: SPACING.m,
+        minHeight: 44,
+        paddingHorizontal: SPACING.l,
+        borderRadius: BORDER_RADIUS_FULL,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: SPACING.s,
+    },
+    recipeButtonText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 15,
+        fontWeight: "700",
     },
     menuBackdrop: {
         position: "absolute",
@@ -395,47 +384,28 @@ const styles = StyleSheet.create({
         minHeight: 380,
         backgroundColor: "#000",
         borderRadius: 48,
+        borderCurve: "continuous",
         overflow: "hidden",
         position: "relative",
     },
     cameraPreview: {
         ...StyleSheet.absoluteFill,
     },
-    cameraCloseGlass: {
-        position: "absolute",
-        top: 14,
-        left: 14,
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    cameraFlipGlass: {
-        position: "absolute",
-        top: 14,
-        right: 14,
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
     cameraControl: {
-        width: "100%",
-        height: "100%",
+        position: "absolute",
+        top: 16,
+        width: 44,
+        height: 44,
+        borderRadius: BORDER_RADIUS_FULL,
+        backgroundColor: "rgba(0,0,0,0.45)",
         alignItems: "center",
         justifyContent: "center",
+    },
+    cameraClose: {
+        left: 16,
+    },
+    cameraFlip: {
+        right: 16,
     },
     cameraBottom: {
         position: "absolute",

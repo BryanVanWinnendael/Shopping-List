@@ -34,9 +34,9 @@ export default function ListRefreshControl({ refreshing, onRefresh, offset = HEA
         <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={vars.textColor}
-            colors={[vars.textColor]}
-            progressBackgroundColor={vars.backgroundColor}
+            tintColor={vars.accentColor}
+            colors={[vars.accentColor]}
+            progressBackgroundColor={vars.surfaceColor}
             progressViewOffset={offset}
         />
     )

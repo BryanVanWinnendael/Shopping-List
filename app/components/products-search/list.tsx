@@ -1,9 +1,13 @@
+import { useRef } from "react"
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
 import Product from "@/components/products-search/product"
 import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
+import { EmptyState } from "@/components/ui"
+import useThemes from "@/hooks/themes/useThemes"
 import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
 import { HEADER_HEIGHT } from "@/lib/constants"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     results: ProductsSearchResponse
@@ -11,6 +15,8 @@ type Props = {
     refreshing: boolean
     getNextPage: () => void
     onRefresh: () => void
+    /** A query or category filter is active: an empty list then means "no matches". */
+    searching?: boolean
 }
 
 const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
@@ -25,8 +31,35 @@ function SkeletonRows() {
     )
 }
 
-export function List({ results, loading, refreshing, getNextPage, onRefresh }: Props) {
+export function List({ results, loading, refreshing, getNextPage, onRefresh, searching }: Props) {
+    const { vars } = useThemes()
     const isInitialLoading = loading && results.products.length === 0
+
+    // The first fetch starts in an effect; don't flash an empty state before it runs.
+    const hasLoaded = useRef(false)
+    if (loading) hasLoaded.current = true
+
+    const empty = isInitialLoading ? (
+        <SkeletonRows />
+    ) : !loading && hasLoaded.current ? (
+        searching ? (
+            <EmptyState
+                mood="sleepy"
+                title="No products found"
+                body="Try another name or clear the filters."
+                tint="lilac"
+                style={styles.empty}
+            />
+        ) : (
+            <EmptyState
+                mood="wave"
+                title="Search for products"
+                body="Type a product name to see what the stores have."
+                tint="lilac"
+                style={styles.empty}
+            />
+        )
+    ) : undefined
 
     return (
         <FlatList
@@ -37,9 +70,11 @@ export function List({ results, loading, refreshing, getNextPage, onRefresh }: P
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             ListFooterComponent={
-                loading && !isInitialLoading ? <ActivityIndicator style={styles.footerLoader} /> : undefined
+                loading && !isInitialLoading ? (
+                    <ActivityIndicator color={vars.secondaryTextColor} style={styles.footerLoader} />
+                ) : undefined
             }
-            ListEmptyComponent={isInitialLoading ? <SkeletonRows /> : undefined}
+            ListEmptyComponent={empty}
             ListHeaderComponent={<View style={styles.header} />}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
@@ -49,12 +84,16 @@ export function List({ results, loading, refreshing, getNextPage, onRefresh }: P
 
 const styles = StyleSheet.create({
     content: {
+        paddingHorizontal: SPACING.l,
         paddingBottom: 90,
     },
     header: {
         height: HEADER_HEIGHT,
     },
+    empty: {
+        marginTop: SPACING.xl,
+    },
     footerLoader: {
-        marginTop: 10,
+        marginTop: SPACING.s,
     },
 })

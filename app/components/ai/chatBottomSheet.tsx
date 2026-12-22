@@ -1,5 +1,6 @@
 import { RefObject, useEffect, useState } from "react"
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
+import { StyleSheet, Text, View } from "react-native"
+import Mascot from "@/components/mascot"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import FormError from "@/components/native/formError"
 import ChatView from "@/components/ai/chatView"
@@ -71,8 +72,8 @@ export default function AiChatBottomSheet({ pathname, sheetRef, onClose }: Props
         >
             {checking || switching ? (
                 <View style={styles.center}>
-                    <ActivityIndicator size="small" />
-                    <Text style={[styles.text, { color: vars.textColor }]}>
+                    <Mascot mood="thinking" size={72} />
+                    <Text style={[styles.text, { color: vars.secondaryTextColor }]}>
                         {checking ? "Checking AI setup…" : "Switching AI model…"}
                     </Text>
                 </View>
@@ -96,12 +97,13 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: 12,
+        paddingBottom: 48,
     },
     errorWrap: {
         paddingHorizontal: 20,
     },
     text: {
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: "500",
     },
 })

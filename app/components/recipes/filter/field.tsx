@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native"
 import { ReactNode } from "react"
 import useThemes from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 
 export type Props = {
     label: string
@@ -11,7 +12,7 @@ export default function Field({ label, children }: Props) {
     const { vars } = useThemes()
 
     return (
-        <View style={styles.container}>
+        <View>
             <Text style={[styles.label, { color: vars.textColor }]}>{label}</Text>
             {children}
         </View>
@@ -19,11 +20,9 @@ export default function Field({ label, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        marginBottom: 12,
-    },
     label: {
+        fontSize: 15,
         fontWeight: "600",
-        marginBottom: 8,
+        marginBottom: SPACING.s,
     },
 })

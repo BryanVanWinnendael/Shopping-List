@@ -1,9 +1,12 @@
-import { useCallback } from "react"
+import { useCallback, useRef } from "react"
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
 import Recipe from "@/components/online-recipes/recipe"
 import ListRefreshControl from "@/components/native/listRefreshControl"
 import { RecipeCardSkeleton } from "@/components/native/skeleton"
+import { EmptyState } from "@/components/ui"
+import useThemes from "@/hooks/themes/useThemes"
 import { HEADER_HEIGHT } from "@/lib/constants"
+import { SPACING } from "@/lib/theme"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 
 type Props = {
@@ -13,14 +16,22 @@ type Props = {
     loading: boolean
     refreshing: boolean
     variant?: "list" | "grid"
+    /** True while a search query is active: an empty list then means "no matches", not "failed to load". */
+    searching?: boolean
 }
 
 // Keyed by url so pinning a recipe (which reorders the list) reuses the same rows.
 const keyExtractor = (item: OnlineRecipe) => item.url
 
-export function List({ results, onEndReached, onRefresh, loading, refreshing, variant = "list" }: Props) {
+export function List({ results, onEndReached, onRefresh, loading, refreshing, variant = "list", searching }: Props) {
+    const { vars } = useThemes()
     const isGrid = variant === "grid"
     const isInitialLoading = loading && results.length === 0
+
+    // The first fetch starts in an effect, so the very first render is "not loading,
+    // no results". Only show the empty state once a request has actually run.
+    const hasLoaded = useRef(false)
+    if (loading) hasLoaded.current = true
 
     const renderItem = useCallback(
         ({ item }: { item: OnlineRecipe }) => (
@@ -30,6 +41,28 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
         ),
         [variant]
     )
+
+    const empty = isInitialLoading ? (
+        <InitialSkeleton />
+    ) : !loading && hasLoaded.current ? (
+        searching ? (
+            <EmptyState
+                mood="sleepy"
+                title="No recipes found"
+                body="Try another word or loosen the filters."
+                tint="sky"
+                style={styles.empty}
+            />
+        ) : (
+            <EmptyState
+                mood="sad"
+                title="Couldn't load recipes"
+                body="Pull down to try again."
+                tint="sky"
+                style={styles.empty}
+            />
+        )
+    ) : undefined
 
     return (
         <FlatList
@@ -44,8 +77,12 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
             onEndReached={onEndReached}
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-            ListEmptyComponent={isInitialLoading ? <InitialSkeleton /> : undefined}
-            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : undefined}
+            ListEmptyComponent={empty}
+            ListFooterComponent={
+                loading && !isInitialLoading ? (
+                    <ActivityIndicator color={vars.secondaryTextColor} style={styles.loader} />
+                ) : undefined
+            }
         />
     )
 }
@@ -64,15 +101,18 @@ const styles = StyleSheet.create({
     content: {
         paddingTop: HEADER_HEIGHT,
         paddingBottom: HEADER_HEIGHT + 85,
+        paddingHorizontal: SPACING.l,
     },
     gridRow: {
-        gap: 12,
-        paddingHorizontal: 12,
+        gap: SPACING.m,
     },
     cell: {
         flex: 1,
     },
+    empty: {
+        marginTop: SPACING.xl,
+    },
     loader: {
-        marginTop: 10,
+        marginTop: SPACING.s,
     },
 })

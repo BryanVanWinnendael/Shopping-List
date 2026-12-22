@@ -1,17 +1,11 @@
-import {
-    KeyboardAvoidingView,
-    Modal as NativeModal,
-    Platform,
-    StyleSheet,
-    TouchableWithoutFeedback,
-    View,
-} from "react-native"
-import { BlurView } from "expo-blur"
+import { KeyboardAvoidingView, Modal as NativeModal, Platform, Pressable, StyleSheet, View } from "react-native"
 
 import ProductPreview from "@/components/products-list/productPreview"
 import CloseButton from "@/components/inputs/update/closeButton"
 import ProductInput from "@/components/inputs/update/productInput"
+import { DisplayText, PillButton } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import { BORDER_RADIUS_XL, SPACING } from "@/lib/theme"
 import { Product } from "@/types/list"
 
 type Props = {
@@ -24,30 +18,44 @@ type Props = {
 }
 
 export function Modal({ isOpen, closeUpdateModal, product, name, updateName, updateProduct }: Props) {
-    const { appearance } = useThemes()
+    const { vars, isLight } = useThemes()
 
     return (
         <NativeModal transparent animationType="fade" visible={isOpen} onRequestClose={closeUpdateModal}>
-            <TouchableWithoutFeedback onPress={closeUpdateModal}>
-                <BlurView intensity={24} tint={appearance} style={styles.fill}>
-                    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.fill}>
-                        <View style={styles.modalContent}>
-                            <CloseButton close={closeUpdateModal} />
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.fill}>
+                {/* Tapping the dimmed ground closes, like before. */}
+                <Pressable
+                    onPress={closeUpdateModal}
+                    accessibilityLabel="Close"
+                    style={[
+                        StyleSheet.absoluteFill,
+                        { backgroundColor: vars.scrimColor, opacity: isLight ? 0.28 : 0.6 },
+                    ]}
+                />
 
-                            <View style={styles.content}>
-                                {product && <ProductPreview product={product} />}
+                <View style={[styles.card, { backgroundColor: vars.backgroundColor }, vars.floatShadow]}>
+                    <View style={styles.titleRow}>
+                        <DisplayText style={styles.title} numberOfLines={1}>
+                            Edit product
+                        </DisplayText>
+                        <CloseButton close={closeUpdateModal} />
+                    </View>
 
-                                <ProductInput
-                                    product={product}
-                                    value={name}
-                                    updateName={updateName}
-                                    updateProduct={updateProduct}
-                                />
-                            </View>
-                        </View>
-                    </KeyboardAvoidingView>
-                </BlurView>
-            </TouchableWithoutFeedback>
+                    {product && <ProductPreview product={product} />}
+
+                    <ProductInput
+                        product={product}
+                        value={name}
+                        updateName={updateName}
+                        updateProduct={updateProduct}
+                    />
+
+                    <View style={styles.actions}>
+                        <PillButton label="Cancel" variant="ghost" onPress={closeUpdateModal} style={styles.action} />
+                        <PillButton label="Save" onPress={updateProduct} style={styles.action} />
+                    </View>
+                </View>
+            </KeyboardAvoidingView>
         </NativeModal>
     )
 }
@@ -55,15 +63,32 @@ export function Modal({ isOpen, closeUpdateModal, product, name, updateName, upd
 const styles = StyleSheet.create({
     fill: {
         flex: 1,
+        justifyContent: "flex-end",
     },
-    modalContent: {
-        flex: 1,
-        paddingHorizontal: 12,
-        paddingTop: 60,
+    card: {
+        marginHorizontal: SPACING.m,
+        marginBottom: SPACING.m,
+        padding: SPACING.xl,
+        paddingTop: SPACING.l,
+        gap: SPACING.l,
+        borderRadius: BORDER_RADIUS_XL,
+        borderCurve: "continuous",
     },
-    content: {
-        flex: 1,
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 10,
+        gap: SPACING.m,
+    },
+    title: {
+        fontSize: 20,
+        flexShrink: 1,
+    },
+    actions: {
+        flexDirection: "row",
+        gap: SPACING.m,
+    },
+    action: {
+        flex: 1,
     },
 })

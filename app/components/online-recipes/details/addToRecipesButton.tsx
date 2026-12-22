@@ -3,14 +3,17 @@ import { ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { router } from "expo-router"
 import Toast from "react-native-toast-message"
 import { PressableScale } from "pressto"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import { BookmarkPlus } from "lucide-react-native"
 
 import useThemes from "@/hooks/themes/useThemes"
 import useOnlineRecipeDetails from "@/hooks/recipes/useOnlineRecipeDetails"
 import { delay } from "@/lib/utils"
-import { BORDER_RADIUS_FULL, FAB_ICON_SIZE, FAB_SIZE } from "@/lib/theme"
+import { BORDER_RADIUS_FULL } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
+
+// Matches RoundButton (44pt) next to it; the save action is the one filled with the accent.
+const BUTTON_SIZE = 44
+const ICON_SIZE = 19
 
 type Props = {
     recipe: OnlineRecipeDetails
@@ -62,15 +65,14 @@ export default function AddToRecipesButton({ recipe }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Save to my recipes"
             accessibilityState={{ busy: states.loading, disabled: states.loading }}
-            style={styles.button}
+            hitSlop={6}
+            style={[styles.button, { backgroundColor: vars.accentColor }, vars.floatShadow]}
         >
-            <LiquidGlassView style={styles.glass} isInteractive>
-                {states.loading ? (
-                    <ActivityIndicator color={vars.textColor} />
-                ) : (
-                    <BookmarkPlus size={FAB_ICON_SIZE} color={vars.textColor} />
-                )}
-            </LiquidGlassView>
+            {states.loading ? (
+                <ActivityIndicator color={vars.onAccentColor} />
+            ) : (
+                <BookmarkPlus size={ICON_SIZE} strokeWidth={2.3} color={vars.onAccentColor} />
+            )}
         </PressableScale>
     )
 }
@@ -79,21 +81,8 @@ const styles = StyleSheet.create({
     button: {
         justifyContent: "center",
         alignItems: "center",
-        width: FAB_SIZE,
-        height: FAB_SIZE,
-    },
-    glass: {
-        width: FAB_SIZE,
-        height: FAB_SIZE,
+        width: BUTTON_SIZE,
+        height: BUTTON_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        justifyContent: "center",
-        alignItems: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
 })

@@ -28,6 +28,7 @@ export default function OnlineRecipes() {
                 onRefresh={actions.refresh}
                 results={states.recipes}
                 variant={states.style}
+                searching={states.isSearching}
             />
 
             <SearchBar
@@ -48,6 +49,5 @@ export default function OnlineRecipes() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 12,
     },
 })

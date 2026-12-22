@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, StyleSheet, TextInput, type TextInputInstance
 import { PressableScale } from "pressto"
 import * as ImagePicker from "expo-image-picker"
 import { useSharedValue, withTiming } from "react-native-reanimated"
-import { SendIcon, X } from "lucide-react-native"
+import { ArrowUp, X } from "lucide-react-native"
 import { useProductsList } from "@/hooks/products-list/useProductsList"
 import ImageInput from "@/components/inputs/imageInput"
 import useThemes from "@/hooks/themes/useThemes"
@@ -12,7 +12,7 @@ import {
     BAR_FONT_SIZE,
     BAR_PADDING_H,
     BORDER_RADIUS_FULL,
-    BORDER_RADIUS_L,
+    BORDER_RADIUS_M,
     COMPOSER_MIN_HEIGHT,
     COMPOSER_SEND_SIZE,
     DOCK_BOTTOM,
@@ -56,9 +56,7 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
     }
 
     useEffect(() => {
-        previewHeight.value = withTiming(previewUrl ? 80 : 0, {
-            duration: 200,
-        })
+        previewHeight.set(withTiming(previewUrl ? 80 : 0, { duration: 200 }))
     }, [previewUrl])
 
     const isReady = Boolean(productName || previewUrl)
@@ -71,8 +69,14 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
                         <Image source={{ uri: previewUrl }} resizeMode="cover" style={styles.previewImage} />
 
                         <LiquidGlassView style={styles.closeButtonGlass} isInteractive>
-                            <PressableScale onPress={removeImage} style={styles.closeButton}>
-                                <X size={15} strokeWidth={2.5} color={vars.textColor} />
+                            <PressableScale
+                                onPress={removeImage}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Remove image"
+                                style={styles.closeButton}
+                            >
+                                <X size={14} strokeWidth={2.6} color={vars.textColor} />
                             </PressableScale>
                         </LiquidGlassView>
                     </View>
@@ -88,8 +92,9 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
                         onBlur={onBlur}
                         ref={inputRef}
                         keyboardAppearance={appearance}
-                        placeholder="Type here..."
-                        placeholderTextColor={vars.tertiaryTextColor}
+                        placeholder="Add something..."
+                        placeholderTextColor={vars.secondaryTextColor}
+                        accessibilityLabel="New product"
                         value={productName}
                         onChangeText={setProductName}
                         returnKeyType="done"
@@ -105,18 +110,21 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
                         <PressableScale
                             onPress={createProduct}
                             enabled={isReady && !states.loading}
+                            accessibilityRole="button"
+                            accessibilityLabel="Add product"
+                            accessibilityState={{ disabled: !isReady || states.loading }}
                             style={[
                                 styles.sendButton,
                                 {
                                     backgroundColor: vars.accentColor,
-                                    opacity: !isReady || states.loading ? 0.35 : 1,
+                                    opacity: !isReady || states.loading ? 0.4 : 1,
                                 },
                             ]}
                         >
                             {states.loading ? (
-                                <ActivityIndicator size="small" color="#fff" />
+                                <ActivityIndicator size="small" color={vars.onAccentColor} />
                             ) : (
-                                <SendIcon size={16} color="#fff" />
+                                <ArrowUp size={20} color={vars.onAccentColor} strokeWidth={2.6} />
                             )}
                         </PressableScale>
                     </View>
@@ -144,25 +152,26 @@ const styles = StyleSheet.create({
     previewContainer: {
         width: FAB_SIZE,
         height: FAB_SIZE,
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
         overflow: "visible",
         position: "relative",
     },
     previewImage: {
         width: FAB_SIZE,
         height: FAB_SIZE,
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
     },
     closeButtonGlass: {
         position: "absolute",
         top: -6,
         right: -6,
-        width: 25,
-        height: 25,
+        width: 24,
+        height: 24,
         borderRadius: BORDER_RADIUS_FULL,
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
     },
     closeButton: {
         width: "100%",
@@ -174,22 +183,16 @@ const styles = StyleSheet.create({
         flex: 1,
         minHeight: COMPOSER_MIN_HEIGHT,
         maxHeight: 120,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        paddingLeft: BAR_PADDING_H,
+        borderRadius: BORDER_RADIUS_FULL,
+        borderCurve: "continuous",
+        paddingLeft: BAR_PADDING_H + 3,
         paddingRight: 8,
         paddingVertical: 4,
         justifyContent: "center",
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
     inputRow: {
         flexDirection: "row",
-        alignItems: "flex-end",
+        alignItems: "center",
         minHeight: 40,
     },
     textInput: {

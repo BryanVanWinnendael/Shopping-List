@@ -1,4 +1,5 @@
 import Animated, {
+    Easing,
     FadeIn,
     FadeOut,
     useAnimatedStyle,
@@ -17,10 +18,9 @@ import {
     BAR_FONT_SIZE,
     BAR_HEIGHT,
     BAR_PADDING_H,
-    BORDER_RADIUS_L,
+    BORDER_RADIUS_FULL,
     DOCK_BOTTOM,
     DOCK_SIDE,
-    FAB_ICON_SIZE,
     SEARCH_BAR_RIGHT,
 } from "@/lib/theme"
 
@@ -29,7 +29,8 @@ type Props = {
     updateQuery: (text: string) => void
 }
 
-const AnimatedView = Animated.createAnimatedComponent(Animated.View)
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const SEARCH_ICON_SIZE = 20
 
 export function SearchBar({ value, updateQuery }: Props) {
     const { vars, appearance } = useThemes()
@@ -37,42 +38,50 @@ export function SearchBar({ value, updateQuery }: Props) {
     const scale = useSharedValue(1)
 
     const handleFocus = () => {
-        scale.value = withSequence(withTiming(1.03, { duration: 120 }), withTiming(1, { duration: 180 }))
+        scale.set(
+            withSequence(
+                withTiming(1.02, { duration: 120, easing: EASE_OUT }),
+                withTiming(1, { duration: 180, easing: EASE_OUT })
+            )
+        )
     }
 
     const clear = () => updateQuery("")
 
     const animatedStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                scale: scale.value,
-            },
-        ],
+        transform: [{ scale: scale.get() }],
     }))
 
     return (
-        <AnimatedView style={[styles.container, animatedStyle]}>
-            <LiquidGlassView style={styles.glass} isInteractive>
-                <Search size={FAB_ICON_SIZE} color={vars.textColor} />
+        <Animated.View style={[styles.container, animatedStyle]}>
+            <LiquidGlassView style={styles.bar} isInteractive>
+                <Search size={SEARCH_ICON_SIZE} strokeWidth={2.2} color={vars.secondaryTextColor} />
                 <TextInput
                     value={value}
                     onChangeText={updateQuery}
                     onFocus={handleFocus}
-                    placeholder="Search products..."
-                    placeholderTextColor={vars.tertiaryTextColor}
+                    placeholder="Search products"
+                    placeholderTextColor={vars.secondaryTextColor}
                     returnKeyType="search"
+                    selectionColor={vars.accentColor}
                     style={[styles.input, { color: vars.textColor }]}
                     keyboardAppearance={appearance}
                 />
                 {value.length > 0 && (
                     <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)}>
-                        <PressableScale onPress={clear} hitSlop={10} style={styles.clearButton}>
-                            <X size={BAR_CLEAR_ICON_SIZE} color={vars.textColor} />
+                        <PressableScale
+                            onPress={clear}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel="Clear search"
+                            style={[styles.clearButton, { backgroundColor: vars.secondaryBackgroundColor }]}
+                        >
+                            <X size={BAR_CLEAR_ICON_SIZE - 4} strokeWidth={2.4} color={vars.secondaryTextColor} />
                         </PressableScale>
                     </Animated.View>
                 )}
             </LiquidGlassView>
-        </AnimatedView>
+        </Animated.View>
     )
 }
 
@@ -84,27 +93,26 @@ const styles = StyleSheet.create({
         right: SEARCH_BAR_RIGHT,
         zIndex: 1,
     },
-    glass: {
+    bar: {
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: BAR_PADDING_H,
+        paddingLeft: BAR_PADDING_H,
+        paddingRight: 10,
         height: BAR_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     input: {
         flex: 1,
+        height: "100%",
         marginLeft: 10,
         fontSize: BAR_FONT_SIZE,
     },
     clearButton: {
-        padding: 4,
+        width: 28,
+        height: 28,
+        borderRadius: BORDER_RADIUS_FULL,
+        alignItems: "center",
+        justifyContent: "center",
         marginLeft: 6,
     },
 })

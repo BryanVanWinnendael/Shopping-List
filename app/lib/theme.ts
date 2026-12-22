@@ -1,9 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import { Platform } from "react-native"
 import { Theme } from "@/types"
 
 const THEME_KEY = "app_theme"
 
-export const DEFAULT_ACOLOR = "#007AFF" // iOS systemBlue
+// Garden green: the one action colour. Dark appearances swap it for the
+// lighter GARDEN_GREEN_DARK so it keeps its contrast (see useThemes).
+export const DEFAULT_ACOLOR = "#237A4E"
+export const GARDEN_GREEN_DARK = "#5CC48A"
+// The previous default (iOS systemBlue). A stored copy of it means the user
+// never picked a colour, so it is migrated to the new default on load.
+export const LEGACY_DEFAULT_ACOLOR = "#007AFF"
 export const DEFAULT_ACOLORUSE = {
     header: false,
 }
@@ -18,11 +25,46 @@ export const setTheme = async (theme: Theme) => {
 
 export const BORDER_RADIUS_S = 12
 
-export const BORDER_RADIUS_M = 16
+export const BORDER_RADIUS_M = 18
 
 export const BORDER_RADIUS_L = 24
 
+// Hero cards, sheets and the rounded main screen while the drawer is open.
+export const BORDER_RADIUS_XL = 32
+
 export const BORDER_RADIUS_FULL = 999
+
+// SF Pro Rounded: the friendly display voice for titles, buttons and figures.
+// Body text stays on the system font.
+export const DISPLAY_FONT = Platform.select({ ios: "ui-rounded", default: undefined })
+
+export const SPACING = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const
+
+// Light mode cards lift with one soft, warm shadow. Dark modes use the tonal
+// step between ground and surface instead, so no shadow there.
+export const CARD_SHADOW = {
+    shadowColor: "#5B4A2E",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    elevation: 2,
+} as const
+
+// Floating controls (menu button, FABs, dock bars) sit a little higher.
+export const FLOAT_SHADOW = {
+    shadowColor: "#5B4A2E",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    elevation: 4,
+} as const
+
+// Shared motion: press feedback, small state changes, and the ease-out curve.
+export const MOTION = {
+    press: 140,
+    state: 200,
+    enter: 260,
+} as const
 
 // Shared dock metrics: floating search bars, composer inputs and FABs sit on
 // the same grid on every screen (home, recipes, online recipes, search,

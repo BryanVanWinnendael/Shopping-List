@@ -1,30 +1,48 @@
 import { ReactNode, useSyncExternalStore } from "react"
-import { AccessibilityInfo, StyleProp, View, ViewStyle } from "react-native"
-import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from "expo-glass-effect"
+import { AccessibilityInfo, Platform, StyleProp, StyleSheet, View, ViewStyle } from "react-native"
+import { BlurView } from "expo-blur"
 
 import useThemes from "@/hooks/themes/useThemes"
 
-// Readability first: text sits on these surfaces, so both modes use the
-// frosted "regular" glass (not "clear", which lets busy content right through)
-// and push the tint towards the page color so labels keep their contrast.
-//  - light: milky white tint, plus a faint grey fill and rim so the pill still
-//    reads as a separate surface on a white page.
-//  - dark: a strong black tint, which makes the glass noticeably darker so
-//    white text stays crisp over photos and list rows.
-const LIGHT_TINT = "rgba(255,255,255,0.55)"
-const LIGHT_FILL = "rgba(0,0,0,0.04)"
-const LIGHT_RIM = "rgba(0,0,0,0.12)"
-const DARK_TINT = "rgba(0,0,0,0.45)"
+type Props = {
+    children: ReactNode
+    style?: StyleProp<ViewStyle>
+    /** Kept for API compatibility with the old system-glass surface; no effect. */
+    isInteractive?: boolean
+    /** Paint a solid colour instead of the frosted glass (e.g. a filled accent FAB). */
+    tintColor?: string
+    /** Kept for API compatibility with the old system-glass surface; no effect. */
+    effectStyle?: "clear" | "regular"
+}
 
-// Dark mode is frameless: a dark rim reads as a black outline. Callers still
-// declare borderWidth: 1, and React Native falls back to black for an unset
-// borderColor, so it has to be cleared explicitly.
-const NO_RIM = "transparent"
+// Plouto's tab-bar glass: a real blur with a mostly opaque tint on top, so
+// labels stay crisp over busy rows while content still shows through softly.
+// The tint is the card surface (white in light), not the cream page: cream
+// glass vanished against the cream ground and the white cards alike. A visible
+// rim and a deeper shadow than the cards lift it off whatever is underneath.
+const BLUR_INTENSITY = 50
+const TINT_ALPHA_LIGHT = "C7" // ~78 %
+const TINT_ALPHA_DARK = "D1" // ~82 %
+const RIM_LIGHT = "rgba(31,42,34,0.10)"
+const RIM_DARK = "rgba(255,255,255,0.12)"
+const GLASS_SHADOW_LIGHT = {
+    shadowColor: "#3B2F1E",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    elevation: 6,
+}
+const GLASS_SHADOW_DARK = {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 18,
+    elevation: 6,
+}
 
-// Without liquid glass (Android, iOS < 26) GlassView renders a plain View, so
-// the surface would be almost invisible. Same when the user turned on
-// Reduce Transparency. Both get a solid surface instead.
-const GLASS_SUPPORTED = isLiquidGlassAvailable() && isGlassEffectAPIAvailable()
+// Android's blur is experimental and costly, and Reduce Transparency asks for
+// none: both get the solid surface instead.
+const BLUR_SUPPORTED = Platform.OS === "ios"
 
 let reduceTransparency = false
 const listeners = new Set<() => void>()
@@ -47,46 +65,60 @@ function useReduceTransparency() {
     return useSyncExternalStore(subscribe, () => reduceTransparency)
 }
 
-type Props = {
-    children: ReactNode
-    style?: StyleProp<ViewStyle>
-    isInteractive?: boolean
-    /** Override the glass tint. */
-    tintColor?: string
-    /** Force a glass style instead of the default "regular". */
-    effectStyle?: "clear" | "regular"
-}
-
-export default function LiquidGlassView({ children, style, isInteractive, tintColor, effectStyle }: Props) {
-    const { appearance, vars } = useThemes()
+/**
+ * Floating surface for docked bars, FABs, pills and the header controls:
+ * frosted glass in the garden palette. The caller's style sets the shape
+ * (size, radius, padding); the glass layer follows its corner radius, so the
+ * view itself doesn't need `overflow: "hidden"` and keeps its shadow.
+ */
+export default function LiquidGlassView({ children, style, tintColor }: Props) {
+    const { vars, isLight, appearance } = useThemes()
     const reduce = useReduceTransparency()
-    const isLight = appearance === "light"
 
-    if (!GLASS_SUPPORTED || reduce) {
-        return (
-            <View
-                style={[
-                    {
-                        backgroundColor: vars.secondaryBackgroundColor,
-                        borderColor: isLight ? LIGHT_RIM : NO_RIM,
-                    },
-                    style,
-                ]}
-            >
-                {children}
-            </View>
-        )
+    const flat = StyleSheet.flatten(style) ?? {}
+    const radius = {
+        borderRadius: flat.borderRadius,
+        borderTopLeftRadius: flat.borderTopLeftRadius,
+        borderTopRightRadius: flat.borderTopRightRadius,
+        borderBottomLeftRadius: flat.borderBottomLeftRadius,
+        borderBottomRightRadius: flat.borderBottomRightRadius,
     }
 
+    const solid = !!tintColor || !BLUR_SUPPORTED || reduce
+
     return (
-        <GlassView
-            glassEffectStyle={effectStyle ?? "regular"}
-            tintColor={tintColor ?? (isLight ? LIGHT_TINT : DARK_TINT)}
-            isInteractive={isInteractive}
-            colorScheme={appearance}
-            style={[isLight ? { backgroundColor: LIGHT_FILL, borderColor: LIGHT_RIM } : { borderColor: NO_RIM }, style]}
+        <View
+            style={[
+                {
+                    backgroundColor: solid ? (tintColor ?? vars.surfaceColor) : "transparent",
+                    borderColor: solid && tintColor ? "transparent" : isLight ? RIM_LIGHT : RIM_DARK,
+                },
+                isLight ? GLASS_SHADOW_LIGHT : GLASS_SHADOW_DARK,
+                style,
+                // A 1pt rim on every glass surface, whatever width the caller declared.
+                { borderWidth: solid && tintColor ? 0 : 1 },
+            ]}
         >
+            {!solid && (
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, radius, styles.clip]}>
+                    <BlurView intensity={BLUR_INTENSITY} tint={appearance} style={StyleSheet.absoluteFill} />
+                    <View
+                        style={[
+                            StyleSheet.absoluteFill,
+                            {
+                                backgroundColor: `${vars.surfaceColor}${isLight ? TINT_ALPHA_LIGHT : TINT_ALPHA_DARK}`,
+                            },
+                        ]}
+                    />
+                </View>
+            )}
             {children}
-        </GlassView>
+        </View>
     )
 }
+
+const styles = StyleSheet.create({
+    clip: {
+        overflow: "hidden",
+    },
+})

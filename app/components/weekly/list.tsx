@@ -1,14 +1,15 @@
 import { useState } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
-import { Info, Trash } from "lucide-react-native"
+import { CalendarPlus, Trash2 } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import CategoryIcon from "@/components/categoryIcon"
 import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
+import { Card, EmptyState, TintBadge } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { CronProduct } from "@/types/generated/models/cron_product"
 import { HEADER_HEIGHT } from "@/lib/constants"
-import { BORDER_RADIUS_L } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
     deleteCronProduct: (id: string | null | undefined) => void
@@ -18,6 +19,7 @@ type Props = {
 }
 
 const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
+const DELETE_SIZE = 40
 
 function SkeletonRows() {
     return (
@@ -41,19 +43,19 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
     }
 
     const renderItem = (cronProduct: CronProduct) => (
-        <View
-            style={[
-                styles.renderItem,
-                {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor: vars.secondaryBorderColor,
-                },
-            ]}
-        >
+        <View style={[styles.row, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
             <CategoryIcon category={cronProduct.category} />
-            <Text style={[styles.title, { color: vars.textColor }]}>{cronProduct.product}</Text>
-            <PressableScale onPress={() => deleteCronProduct(cronProduct.id)}>
-                <Trash size={20} color={vars.textColor} />
+            <Text style={[styles.title, { color: vars.textColor, fontSize: vars.textSize }]}>
+                {cronProduct.product}
+            </Text>
+            <PressableScale
+                onPress={() => deleteCronProduct(cronProduct.id)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${cronProduct.product} from the weekly list`}
+                style={[styles.delete, { backgroundColor: vars.dangerSoftColor }]}
+            >
+                <Trash2 size={18} color={vars.dangerColor} strokeWidth={2.3} />
             </PressableScale>
         </View>
     )
@@ -61,13 +63,12 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
     return (
         <View style={styles.container}>
             <View style={styles.headerWrap}>
-                <View style={styles.headerSpacer} />
-                <View style={[styles.infoBox, { backgroundColor: `${vars.accentColor}33` }]}>
-                    <Info color={vars.accentColor} />
-                    <Text style={[styles.infoText, { color: vars.accentColor }]}>
-                        Items in this list get automatically added every Friday to the shopping list.
+                <Card tint="butter" style={styles.infoBox}>
+                    <TintBadge Icon={CalendarPlus} tint="butter" />
+                    <Text style={[styles.infoText, { color: vars.tertiaryTextColor }]}>
+                        Everything here is added to the shopping list every Friday.
                     </Text>
-                </View>
+                </Card>
             </View>
 
             <FlatList
@@ -80,9 +81,12 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
                     loading && cronProducts.length === 0 ? (
                         <SkeletonRows />
                     ) : (
-                        <View style={styles.emptyContainer}>
-                            <Text style={{ color: vars.textColor }}>No weekly items found.</Text>
-                        </View>
+                        <EmptyState
+                            mood="wave"
+                            title="No weekly items yet"
+                            body="Add the things you buy every week and they'll show up on the list each Friday."
+                            style={styles.empty}
+                        />
                     )
                 }
                 refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} offset={0} />}
@@ -97,47 +101,54 @@ const styles = StyleSheet.create({
         width: "100%",
     },
     headerWrap: {
-        width: "100%",
-    },
-    headerSpacer: {
-        height: HEADER_HEIGHT,
+        paddingTop: HEADER_HEIGHT + SPACING.s,
+        marginHorizontal: SPACING.l,
+        marginBottom: SPACING.s,
     },
     infoBox: {
-        borderRadius: BORDER_RADIUS_L,
-        padding: 12,
-        marginHorizontal: 8,
-        marginBottom: 16,
-        marginTop: 10,
         flexDirection: "row",
-        gap: 12,
         alignItems: "center",
+        gap: SPACING.m,
+        paddingVertical: 14,
+        paddingHorizontal: 14,
     },
     infoText: {
+        flex: 1,
         fontSize: 15,
+        lineHeight: 20,
+        fontWeight: "500",
     },
     content: {
+        paddingTop: SPACING.xs,
         paddingBottom: HEADER_HEIGHT + 85,
-        paddingHorizontal: 12,
     },
-    emptyContainer: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        marginTop: 32,
+    empty: {
+        marginHorizontal: SPACING.l,
+        marginTop: SPACING.s,
     },
-    renderItem: {
+    row: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingVertical: 12,
-        paddingHorizontal: 12,
+        gap: SPACING.m,
+        minHeight: 72,
+        paddingVertical: SPACING.m,
+        paddingLeft: SPACING.m,
+        paddingRight: SPACING.m,
+        marginHorizontal: SPACING.l,
+        marginVertical: 5,
         borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        marginVertical: 6,
+        borderCurve: "continuous",
     },
     title: {
         flex: 1,
+        fontFamily: DISPLAY_FONT,
         fontWeight: "600",
-        fontSize: 16,
+    },
+    delete: {
+        width: DELETE_SIZE,
+        height: DELETE_SIZE,
+        borderRadius: BORDER_RADIUS_FULL,
+        alignItems: "center",
+        justifyContent: "center",
     },
 })

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
-import { Bot, Cloud, Cpu } from "lucide-react-native"
+import { Bot, Cloud, Cpu, LucideIcon } from "lucide-react-native"
 import Accordion from "@/components/accordion"
 import CustomSwitch from "@/components/customSwitch"
-import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL } from "@/lib/theme"
+import { TintBadge } from "@/components/ui"
+import { SettingsRow } from "@/components/settings/row"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { AIProvider } from "@/types/ai"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 import { supportsOnDeviceAI } from "@/lib/ai/settings"
@@ -28,7 +30,7 @@ const getProviderLabel = (provider: AIProvider | null) => {
 }
 
 export default function AiModel() {
-    const { vars, theme } = useThemes()
+    const { vars } = useThemes()
     const { provider, setProvider } = useAiContextStore()
 
     const [supportsBuiltInAI, setSupportsBuiltInAI] = useState(false)
@@ -36,7 +38,6 @@ export default function AiModel() {
 
     const aiEnabled = provider !== "disabled"
     const expanded = provider !== "disabled"
-    const subColor = vars.secondaryTextColor
 
     useEffect(() => {
         let mounted = true
@@ -102,61 +103,28 @@ export default function AiModel() {
         : "No cloud provider key found."
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.groupedCellColor,
-                },
-            ]}
+        <SettingsRow
+            Icon={Bot}
+            tint="lilac"
+            title="AI assistant"
+            subtitle={
+                provider === "disabled"
+                    ? "AI features are off"
+                    : provider
+                      ? `Using ${getProviderLabel(provider)}`
+                      : "Choose an AI"
+            }
+            right={<CustomSwitch value={aiEnabled} onChange={handleToggle} />}
         >
-            <View style={styles.header}>
-                <View style={styles.titleContainer}>
-                    <View style={[styles.iconWrapper, { backgroundColor: vars.accentColor }]}>
-                        <Bot size={18} strokeWidth={2} color="#FFFFFF" />
-                    </View>
-
-                    <View style={styles.textContainer}>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: vars.textColor,
-                                },
-                            ]}
-                        >
-                            AI Assistant
-                        </Text>
-
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: vars.secondaryTextColor,
-                                },
-                            ]}
-                            numberOfLines={1}
-                        >
-                            {provider === "disabled"
-                                ? "AI features are disabled"
-                                : provider
-                                  ? `Using ${getProviderLabel(provider)}`
-                                  : "Choose an AI"}
-                        </Text>
-                    </View>
-                </View>
-
-                <CustomSwitch value={aiEnabled} onChange={handleToggle} />
-            </View>
-
-            <Accordion expanded={expanded} style={styles.accordion}>
+            <Accordion expanded={expanded} contentStyle={styles.accordionContent}>
                 <View style={styles.settingsList}>
-                    <Text style={[styles.sectionDescription, { color: subColor }]}>
+                    <Text style={[styles.sectionDescription, { color: vars.secondaryTextColor }]}>
                         Choose which AI the assistant should use.
                     </Text>
 
                     <ProviderOption
-                        icon={<Cloud size={18} color={vars.accentColor} />}
+                        Icon={Cloud}
+                        tint="sky"
                         title="Cloud AI"
                         description={cloudDescription}
                         selected={provider === "cloud"}
@@ -166,7 +134,8 @@ export default function AiModel() {
                     />
 
                     <ProviderOption
-                        icon={<Cpu size={18} color={vars.accentColor} />}
+                        Icon={Cpu}
+                        tint="mint"
                         title="Built-in AI"
                         description={builtInDescription}
                         selected={provider === "built-in"}
@@ -175,12 +144,12 @@ export default function AiModel() {
                     />
                 </View>
             </Accordion>
-        </View>
+        </SettingsRow>
     )
 }
 
 function TokenUsage() {
-    const { vars, theme } = useThemes()
+    const { vars } = useThemes()
     const { totalTokens, window } = useTokenUsage()
 
     const used = window ? Math.max(0, window.limit - window.remaining) : 0
@@ -221,7 +190,8 @@ function TokenUsage() {
 }
 
 function ProviderOption({
-    icon,
+    Icon,
+    tint,
     title,
     description,
     selected,
@@ -231,7 +201,8 @@ function ProviderOption({
     onPress,
     footer,
 }: {
-    icon: React.ReactNode
+    Icon: LucideIcon
+    tint: TintKey
     title: string
     description: string
     selected: boolean
@@ -241,53 +212,27 @@ function ProviderOption({
     onPress: (enabled: boolean) => void | Promise<void>
     footer?: React.ReactNode
 }) {
-    const { vars, theme } = useThemes()
+    const { vars } = useThemes()
 
     return (
         <View
             style={[
                 styles.option,
                 {
-                    backgroundColor: selected ? `${vars.accentColor}12` : vars.backgroundColor,
-                    borderColor: selected ? vars.accentColor : vars.secondaryBorderColor,
+                    backgroundColor: selected ? vars.accentSoftColor : vars.secondaryBackgroundColor,
                     opacity: disabled && !loading ? 0.5 : 1,
                 },
             ]}
         >
-            <View style={styles.optionIcon}>{icon}</View>
+            <TintBadge Icon={Icon} tint={tint} size={36} />
 
             <View style={styles.optionText}>
-                <Text
-                    style={[
-                        styles.optionTitle,
-                        {
-                            color: vars.textColor,
-                        },
-                    ]}
-                >
-                    {title}
-                </Text>
+                <Text style={[styles.optionTitle, { color: vars.textColor }]}>{title}</Text>
 
-                <Text
-                    style={[
-                        styles.optionDescription,
-                        {
-                            color: vars.secondaryTextColor,
-                        },
-                    ]}
-                >
-                    {description}
-                </Text>
+                <Text style={[styles.optionDescription, { color: vars.secondaryTextColor }]}>{description}</Text>
 
                 {loading && progress !== undefined && (
-                    <View
-                        style={[
-                            styles.progressTrack,
-                            {
-                                backgroundColor: vars.secondaryBorderColor,
-                            },
-                        ]}
-                    >
+                    <View style={[styles.progressTrack, { backgroundColor: vars.secondaryBorderColor }]}>
                         <View
                             style={[
                                 styles.progressFill,
@@ -319,58 +264,13 @@ function ProviderOption({
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: 26,
-        borderCurve: "continuous",
-        marginHorizontal: 16,
-        paddingHorizontal: 18,
-        paddingTop: 18,
-        overflow: "hidden",
-    },
-
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 14,
-    },
-
-    titleContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        flex: 1,
-        gap: 12,
-    },
-
-    textContainer: {
-        flex: 1,
-    },
-
-    iconWrapper: {
-        width: 30,
-        height: 30,
-        borderRadius: 7,
-        borderCurve: "continuous",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-
-    title: {
-        fontSize: 17,
-        fontWeight: "400",
-    },
-
-    subtitle: {
-        fontSize: 13,
-        marginTop: 2,
-    },
-
-    accordion: {
-        marginTop: 20,
+    accordionContent: {
+        paddingHorizontal: SPACING.l,
+        paddingBottom: SPACING.l,
     },
 
     settingsList: {
-        gap: 12,
+        gap: SPACING.s,
     },
 
     sectionDescription: {
@@ -380,21 +280,13 @@ const styles = StyleSheet.create({
 
     option: {
         minHeight: 68,
-        borderRadius: 16,
-        borderWidth: 1,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
+        paddingHorizontal: SPACING.m,
+        paddingVertical: SPACING.m,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
-    },
-
-    optionIcon: {
-        width: 38,
-        height: 38,
-        borderRadius: BORDER_RADIUS_FULL,
-        justifyContent: "center",
-        alignItems: "center",
+        gap: SPACING.m,
     },
 
     optionText: {
@@ -402,26 +294,27 @@ const styles = StyleSheet.create({
     },
 
     optionTitle: {
-        fontSize: 15,
-        fontWeight: "600",
+        fontFamily: DISPLAY_FONT,
+        fontSize: 16,
+        fontWeight: "700",
     },
 
     optionDescription: {
-        fontSize: 12,
+        fontSize: 13,
         marginTop: 2,
-        lineHeight: 17,
+        lineHeight: 18,
     },
 
     progressTrack: {
-        height: 4,
-        borderRadius: 2,
+        height: 6,
+        borderRadius: BORDER_RADIUS_FULL,
         overflow: "hidden",
-        marginTop: 8,
+        marginTop: SPACING.s,
     },
 
     progressFill: {
         height: "100%",
-        borderRadius: 2,
+        borderRadius: BORDER_RADIUS_FULL,
     },
 
     usage: {
@@ -435,6 +328,6 @@ const styles = StyleSheet.create({
     },
 
     usageSub: {
-        fontSize: 11,
+        fontSize: 12,
     },
 })

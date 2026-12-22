@@ -11,6 +11,7 @@ import Section from "@/components/settings/section"
 import AiModel from "@/components/settings/aiModel"
 import useThemes from "@/hooks/themes/useThemes"
 import { ADMIN_USERS_ARRAY, HEADER_HEIGHT } from "@/lib/constants"
+import { SPACING } from "@/lib/theme"
 
 export default function Settings() {
     const { vars } = useThemes()
@@ -35,18 +36,18 @@ export default function Settings() {
                 <FontSize />
             </Section>
 
-            <Section title="AI">
+            <Section title="Assistant">
                 <AiModel />
             </Section>
 
             {isAdmin && (
-                <Section title="Admin settings">
+                <Section title="Admin">
                     <ClearStorage />
                 </Section>
             )}
 
             {isAdmin && __DEV__ && (
-                <Section title="Dev settings">
+                <Section title="Developer">
                     <TestList />
                 </Section>
             )}
@@ -59,7 +60,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        paddingTop: HEADER_HEIGHT + 10,
+        paddingTop: HEADER_HEIGHT + SPACING.m,
         paddingBottom: HEADER_HEIGHT,
     },
 })

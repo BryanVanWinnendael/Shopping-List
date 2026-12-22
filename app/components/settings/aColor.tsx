@@ -1,20 +1,18 @@
 import { useState } from "react"
-import { Modal, StyleSheet, Text, View } from "react-native"
-import { Palette, X } from "lucide-react-native"
+import { StyleSheet, View } from "react-native"
+import { Palette } from "lucide-react-native"
 import ColorPicker, { type ColorFormatsObject, HueCircular, Panel1 } from "reanimated-color-picker"
-import Animated from "react-native-reanimated"
 import { useModalAnimation } from "@/hooks/useModalAnimation"
 import * as Haptics from "expo-haptics"
-import { BlurView } from "expo-blur"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import { useSettingsStore } from "@/stores/useSettingsStore"
-import { PressableScale } from "pressto"
 import CustomSwitch from "@/components/customSwitch"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, DEFAULT_ACOLOR, SHEET_CTA_HEIGHT } from "@/lib/theme"
-import useThemes from "@/hooks/themes/useThemes"
+import { PillButton, RowDivider } from "@/components/ui"
+import { ROW_DIVIDER_INSET, SettingsRow, Swatch } from "@/components/settings/row"
+import SettingRow from "@/components/settings/notifications/settingsRow"
+import SettingsModal from "@/components/settings/settingsModal"
+import { BORDER_RADIUS_L, DEFAULT_ACOLOR, SPACING } from "@/lib/theme"
 
 export default function AColor() {
-    const { vars, theme, appearance } = useThemes()
     const aColor = useSettingsStore((state) => state.aColor)
     const aColorUse = useSettingsStore((state) => state.aColorUse)
     const setAColor = useSettingsStore((state) => state.setAColor)
@@ -37,317 +35,76 @@ export default function AColor() {
     }
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.groupedCellColor,
-                },
-            ]}
-        >
-            <View style={styles.header}>
-                <View style={styles.titleContainer}>
-                    <View style={[styles.iconWrapper, { backgroundColor: vars.accentColor }]}>
-                        <Palette size={18} strokeWidth={2} color="#FFFFFF" />
-                    </View>
-
-                    <View style={styles.flex1}>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: vars.textColor,
-                                },
-                            ]}
-                        >
-                            Accent Color
-                        </Text>
-
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: vars.secondaryTextColor,
-                                },
-                            ]}
-                        >
-                            Customize app accent styling
-                        </Text>
-                    </View>
-                </View>
-
-                <LiquidGlassView style={styles.editGlass} isInteractive>
-                    <PressableScale
+        <View>
+            <SettingsRow
+                Icon={Palette}
+                tint="mint"
+                title="Accent colour"
+                subtitle="The colour of buttons and highlights"
+                right={
+                    <Swatch
+                        color={aColor}
+                        label="Edit accent colour"
                         onPress={() => {
                             setPickedColor(aColor)
                             openModal()
                         }}
-                        style={styles.editButton}
-                    >
-                        <View
-                            style={[
-                                styles.colorDot,
-                                {
-                                    backgroundColor: aColor,
-                                },
-                            ]}
-                        />
+                    />
+                }
+            />
 
-                        <Text style={[styles.editText, { color: vars.textColor }]}>Edit</Text>
-                    </PressableScale>
-                </LiquidGlassView>
-            </View>
+            <RowDivider inset={ROW_DIVIDER_INSET} />
 
-            <View style={styles.row}>
-                <View style={styles.textBlock}>
-                    <Text
-                        style={[
-                            styles.rowTitle,
-                            {
-                                color: vars.textColor,
-                            },
-                        ]}
-                    >
-                        Use Accent Color for Header
-                    </Text>
+            <SettingRow
+                label="Accent colour on the header"
+                description="Applies the accent colour to the app header."
+                value={aColorUse.header}
+                onToggle={() =>
+                    setAColorUse({
+                        ...aColorUse,
+                        header: !aColorUse.header,
+                    })
+                }
+            />
 
-                    <Text
-                        style={[
-                            styles.description,
-                            {
-                                color: vars.secondaryTextColor,
-                            },
-                        ]}
+            <SettingsModal
+                visible={modalVisible}
+                onClose={closeModal}
+                animatedStyle={animatedStyle}
+                title="Accent colour"
+                subtitle="Pick the colour of buttons and highlights"
+                actions={
+                    <>
+                        <PillButton label="Reset" variant="ghost" onPress={resetToDefault} style={styles.flex1} />
+                        <PillButton label="Done" onPress={closeModal} style={styles.flex1} />
+                    </>
+                }
+            >
+                <View style={styles.colorPickerContainer}>
+                    <ColorPicker
+                        value={pickedColor}
+                        sliderThickness={20}
+                        thumbSize={24}
+                        onCompleteJS={onColorPick}
+                        boundedThumb
+                        style={styles.colorPicker}
                     >
-                        Applies accent color to the app header.
-                    </Text>
+                        <HueCircular thumbShape="circle" containerStyle={styles.hueContainer}>
+                            <Panel1 style={styles.panel} />
+                        </HueCircular>
+                    </ColorPicker>
                 </View>
-
-                <CustomSwitch
-                    value={aColorUse.header}
-                    onChange={(val) =>
-                        setAColorUse({
-                            ...aColorUse,
-                            header: val,
-                        })
-                    }
-                />
-            </View>
-
-            <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={closeModal}>
-                <BlurView intensity={24} tint={appearance} style={styles.modalOverlay}>
-                    <Animated.View style={[styles.animatedModal, animatedStyle]}>
-                        <LiquidGlassView style={styles.modalContent}>
-                            <View style={styles.modalHeader}>
-                                <View>
-                                    <Text style={[styles.modalTitle, { color: vars.textColor }]}>Accent Color</Text>
-
-                                    <Text
-                                        style={[
-                                            styles.modalSubtitle,
-                                            {
-                                                color: vars.secondaryTextColor,
-                                            },
-                                        ]}
-                                    >
-                                        Customize app accent styling
-                                    </Text>
-                                </View>
-
-                                <LiquidGlassView style={styles.closeGlass} isInteractive>
-                                    <PressableScale onPress={closeModal} style={styles.closeButton}>
-                                        <X size={18} strokeWidth={2} color={vars.textColor} />
-                                    </PressableScale>
-                                </LiquidGlassView>
-                            </View>
-
-                            <View style={styles.colorPickerContainer}>
-                                <ColorPicker
-                                    value={pickedColor}
-                                    sliderThickness={20}
-                                    thumbSize={24}
-                                    onCompleteJS={onColorPick}
-                                    boundedThumb
-                                    style={styles.colorPicker}
-                                >
-                                    <HueCircular thumbShape="circle" containerStyle={styles.hueContainer}>
-                                        <Panel1 style={styles.panel} />
-                                    </HueCircular>
-                                </ColorPicker>
-                            </View>
-
-                            <View style={styles.actions}>
-                                <LiquidGlassView style={styles.secondaryGlass} isInteractive>
-                                    <PressableScale onPress={resetToDefault} style={styles.secondaryButton}>
-                                        <Text style={[styles.resetText, { color: vars.textColor }]}>Reset</Text>
-                                    </PressableScale>
-                                </LiquidGlassView>
-
-                                <PressableScale
-                                    onPress={closeModal}
-                                    style={[
-                                        styles.primaryButton,
-                                        {
-                                            backgroundColor: aColor,
-                                        },
-                                    ]}
-                                >
-                                    <Text style={styles.primaryText}>Done</Text>
-                                </PressableScale>
-                            </View>
-                        </LiquidGlassView>
-                    </Animated.View>
-                </BlurView>
-            </Modal>
+            </SettingsModal>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: 26,
-        borderCurve: "continuous",
-        marginHorizontal: 16,
-        paddingHorizontal: 18,
-        paddingTop: 18,
-        overflow: "hidden",
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 14,
-        marginBottom: 10,
-    },
-    titleContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        flex: 1,
-        gap: 12,
-    },
-    iconWrapper: {
-        width: 30,
-        height: 30,
-        borderRadius: 7,
-        borderCurve: "continuous",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    title: {
-        fontSize: 17,
-        fontWeight: "400",
-    },
-    subtitle: {
-        fontSize: 13,
-        marginTop: 2,
-    },
     flex1: {
         flex: 1,
     },
-    editText: {
-        fontSize: 14,
-        fontWeight: "600",
-    },
-    editGlass: {
-        height: 40,
-        minWidth: 76,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    editButton: {
-        height: 40,
-        minWidth: 76,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 12,
-    },
-    colorDot: {
-        width: 18,
-        height: 18,
-        marginRight: 8,
-        borderRadius: BORDER_RADIUS_FULL,
-    },
-    row: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 14,
-    },
-    textBlock: {
-        flex: 1,
-        paddingRight: 12,
-    },
-    rowTitle: {
-        fontSize: 15,
-        fontWeight: "600",
-    },
-    description: {
-        fontSize: 12,
-        marginTop: 3,
-        lineHeight: 16,
-    },
-    modalOverlay: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 12,
-    },
-    animatedModal: {
-        width: "100%",
-        maxWidth: 420,
-    },
-    modalContent: {
-        width: "100%",
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        padding: 22,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    modalHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-    },
-    modalTitle: {
-        fontSize: 24,
-        fontWeight: "700",
-    },
-    modalSubtitle: {
-        marginTop: 4,
-        fontSize: 14,
-    },
-    closeGlass: {
-        width: 40,
-        height: 40,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    closeButton: {
-        width: 40,
-        height: 40,
-        justifyContent: "center",
-        alignItems: "center",
-    },
     colorPickerContainer: {
-        marginTop: 24,
+        marginTop: SPACING.xl,
         alignItems: "center",
     },
     colorPicker: {
@@ -365,48 +122,5 @@ const styles = StyleSheet.create({
         height: "72%",
         borderRadius: BORDER_RADIUS_L,
         alignSelf: "center",
-    },
-    actions: {
-        flexDirection: "row",
-        gap: 12,
-        marginTop: 24,
-    },
-    secondaryGlass: {
-        flex: 1,
-        minHeight: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    secondaryButton: {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 16,
-    },
-    resetText: {
-        fontWeight: "600",
-    },
-    primaryButton: {
-        flex: 1,
-        minHeight: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_M,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    primaryText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 16,
     },
 })

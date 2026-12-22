@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { AColorUse, Theme, User, UserColorSettings } from "@/types"
 import { DEFAULT_USER_COLORS, getUser, getUserColors, setUser, setUserColors } from "@/lib/user"
-import { DEFAULT_ACOLOR, DEFAULT_ACOLORUSE, getTheme, setTheme } from "@/lib/theme"
+import { DEFAULT_ACOLOR, DEFAULT_ACOLORUSE, LEGACY_DEFAULT_ACOLOR, getTheme, setTheme } from "@/lib/theme"
 import {
     getAColor,
     getAColorUse,
@@ -61,7 +61,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
         if (fontSize !== null) next.fontSize = parseInt(fontSize, 10)
         if (user !== null) next.user = user
         if (theme !== null) next.theme = theme as Theme
-        if (aColor !== null) next.aColor = aColor
+        // The old default (systemBlue) was saved like a choice; treat it as "never picked".
+        if (aColor !== null && aColor.toUpperCase() !== LEGACY_DEFAULT_ACOLOR) next.aColor = aColor
         if (aColorUse !== null) next.aColorUse = aColorUse
         if (userColors !== null) next.userColors = userColors
         if (newUI !== null) next.newUI = newUI

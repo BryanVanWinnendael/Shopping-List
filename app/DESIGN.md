@@ -1,0 +1,72 @@
+# Design: the garden look
+
+The shopping list shares its visual language with Plouto: soft, warm and rounded, light-first, with one friendly mascot. Friendly, never childish: lists stay dense and fast to scan.
+
+## Where values live
+
+- Colours: `useThemes().vars` (`hooks/themes/useThemes.ts`). Never hardcode hex in components, except the mascot drawing and pure white/black on photos.
+- Tokens: `lib/theme.ts` (`DISPLAY_FONT`, `SPACING`, `BORDER_RADIUS_*`, `CARD_SHADOW`, `FLOAT_SHADOW`, `MOTION`, dock metrics).
+- Primitives: `components/ui.tsx` (`Card`, `ScreenTitle`, `SectionTitle`, `DisplayText`, `PillButton`, `RoundButton`, `TintBadge`, `Chip`, `EmptyState`, `RowDivider`).
+- Mascot: `components/mascot.tsx` (`Mascot` animated, `MascotArt` static).
+
+## Colours (`vars`)
+
+| var | light | role |
+| --- | --- | --- |
+| `backgroundColor` | cream `#FBF7F0` | the ground of every screen and sheet |
+| `surfaceColor` | `#FFFFFF` | cards, rows, floating controls |
+| `secondaryBackgroundColor` | `#F3EEE5` | quiet fills: inputs, chips, ghost buttons, pressed rows |
+| `textColor` / `secondaryTextColor` / `tertiaryTextColor` | warm ink / muted / strong | text |
+| `borderColor` | `#ECE5D8` | hairlines between rows inside one card |
+| `accentColor` / `onAccentColor` / `accentSoftColor` | garden green | the one action colour, text on it, its soft field |
+| `dangerColor` / `dangerSoftColor` | | delete only |
+| `tints.{mint,sky,lilac,butter,peach}` + `dots.*` | pastel fields + solid swatches | meaning, not decoration |
+| `cardShadow` / `floatShadow` | warm lift in light, `null` in dark | spread into a style array |
+| `scrimColor` | warm ink / black | dims the screen behind dialogs and the open drawer |
+
+Tint jobs: **mint** = the shopping list / done / success; **butter** = weekly; **peach** = my recipes, warnings that aren't errors; **sky** = online recipes, info; **lilac** = search, the assistant, admin tools.
+
+Dark and true-dark keep the same names, so `vars` is all a component needs.
+
+## Type
+
+- `DISPLAY_FONT` (SF Pro Rounded) for screen titles (32/800, -0.6 tracking), section titles (20/700), card headings, numbers, button labels (17/700) and the header pill.
+- Body and labels stay on the system font (15–17 regular/500, muted 13–15).
+- Sentence case everywhere. No uppercase eyebrow labels.
+
+## Shape and depth
+
+- Cards 24 (`BORDER_RADIUS_L`), hero cards and sheets 32 (`BORDER_RADIUS_XL`), inset tiles 18 (`BORDER_RADIUS_M`), badges 34 % of their size, pills fully round. Pair radii with `borderCurve: "continuous"`.
+- Light: white cards on cream with `vars.cardShadow`; floating controls with `vars.floatShadow`. Tinted cards have no shadow. Dark: no shadows, depth is the tonal step.
+- No borders on cards, no gradients, no glows.
+- Floating controls (docked search bars and composers, FABs, the menu button, the header pill, round buttons over photos) are frosted glass via `LiquidGlassView`, like Plouto's tab bar: a blur with a warm ~85 % tint of the page colour, a hairline rim and the float shadow. Solid surface on Android and with Reduce Transparency. Pass `tintColor` for a filled button (e.g. the accent FAB). Don't put `overflow: "hidden"` on it; the glass layer clips itself.
+- Cards, rows and sheets stay solid: glass is only for things that float over content.
+
+## Layout
+
+- One column, 16 px side padding, 24 px between sections. Group rows inside one card with inset hairlines, not one card per row (product rows on the home list are the exception: they're the content).
+- Every drawer screen has a floating header (menu button left, title pill right) drawn by `components/drawer/drawerScene.tsx`. Content starts below `HEADER_HEIGHT`.
+- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent.
+
+## Components
+
+- Buttons: `PillButton` (primary filled accent, ghost quiet fill, danger soft red), 50 pt tall. `RoundButton` 44 pt for icon actions.
+- Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-coloured text, or a white thumb on a pill track.
+- Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
+- Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
+- Bottom sheets: cream background, 32 corners, a rounded title at the top.
+- Icons: lucide at strokeWidth ~2.2, or SF Symbols via `expo-symbols`. Never emoji or unicode glyphs as icons.
+
+## Mascot
+
+A round shopping bag with leek leaves and a baguette poking out. One mascot only. Moods map to state: `calm`, `happy`, `wave` (greetings, empty), `cheer` (rare celebrations: list emptied, recipe saved), `thinking` (assistant working), `sleepy` (nothing here), `sad` (something failed; gentle, never scolding). It breathes, blinks, sways and reacts to taps; all motion stops under Reduce Motion. Decorative to VoiceOver unless given a `label`.
+
+## Motion
+
+Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, dampingRatio: 1 }` / `{ duration: 300, dampingRatio: 0.8 }`; ease-out `Easing.bezier(0.23, 1, 0.32, 1)`. Press feedback is global through pressto (scale 0.95, soft haptic). No `Easing.in` on UI. Use `.get()` / `.set()` on shared values.
+
+## Don'ts
+
+- No second accent colour, no gradients, no card borders, no uppercase labels. Glass only on floating controls.
+- Don't hardcode colours or font sizes that a token covers.
+- The mascot never scolds and never appears more than once per screen.

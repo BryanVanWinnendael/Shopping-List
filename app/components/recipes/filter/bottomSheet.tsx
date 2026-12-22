@@ -1,4 +1,3 @@
-import { BlurView } from "expo-blur"
 import {
     KeyboardAvoidingView,
     Platform,
@@ -14,12 +13,14 @@ import { useRecipesStore } from "@/stores/useRecipesStore"
 import MealTypeSegment from "@/components/recipes/mealTypeSegment"
 import Field from "@/components/recipes/filter/field"
 import CountriesFilter from "@/components/recipes/filter/countriesFilter"
+import SheetHeader from "@/components/recipes/sheetHeader"
 import useThemes from "@/hooks/themes/useThemes"
 import CustomSwitch from "@/components/customSwitch"
 import { MealType } from "@/types/generated/models/meal_type"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
-import { PressableScale } from "pressto"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { Card, PillButton, RowDivider } from "@/components/ui"
+import { formStyles } from "@/components/recipes/formParts"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     sheetRef: RefObject<BottomSheetRef | null>
@@ -27,7 +28,7 @@ type Props = {
 }
 
 export default function BottomSheet({ sheetRef, onClose }: Props) {
-    const { vars, theme, appearance } = useThemes()
+    const { vars, appearance } = useThemes()
 
     const { activeFilter, updateFilter, setActiveFilter } = useRecipesStore()
 
@@ -51,6 +52,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
             enablePanDownToClose
             onClose={onClose}
             backgroundMode="adaptive"
+            backgroundColor={vars.backgroundColor}
         >
             <KeyboardAvoidingView
                 style={styles.container}
@@ -58,11 +60,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                 keyboardVerticalOffset={0}
             >
                 <View style={styles.inner}>
-                    <View style={styles.header}>
-                        <BlurView intensity={10} tint={appearance} style={styles.blur}>
-                            <Text style={[styles.headerTitle, { color: vars.textColor }]}>Filter Recipes</Text>
-                        </BlurView>
-                    </View>
+                    <SheetHeader title="Filter recipes" />
 
                     <ScrollView
                         ref={scrollViewRef}
@@ -73,7 +71,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                         keyboardDismissMode="interactive"
                     >
                         <View style={styles.fields}>
-                            <Field label="Meal Type">
+                            <Field label="Meal type">
                                 <MealTypeSegment
                                     value={activeFilter.mealType}
                                     onChange={(v: MealType) =>
@@ -84,12 +82,13 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                 />
                             </Field>
 
-                            <View>
+                            {/* Both toggles grouped in one card with a hairline between them. */}
+                            <Card style={styles.switchCard}>
                                 <View style={styles.switchRow}>
                                     <View style={styles.switchTextBlock}>
                                         <Text style={[styles.switchTitle, { color: vars.textColor }]}>Public</Text>
 
-                                        <Text style={[styles.switchSubtitle, { color: vars.tertiaryTextColor }]}>
+                                        <Text style={[styles.switchSubtitle, { color: vars.secondaryTextColor }]}>
                                             Turn off to show only private recipes. When enabled, all recipes will be
                                             shown.
                                         </Text>
@@ -104,9 +103,9 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                         }
                                     />
                                 </View>
-                            </View>
 
-                            <View>
+                                <RowDivider />
+
                                 <View style={styles.switchRow}>
                                     <View style={styles.switchTextBlock}>
                                         <Text style={[styles.switchTitle, { color: vars.textColor }]}>Saved</Text>
@@ -125,7 +124,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                         }
                                     />
                                 </View>
-                            </View>
+                            </Card>
 
                             <Field label="Country">
                                 <CountriesFilter />
@@ -136,11 +135,12 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                     maxTimeY.current = event.nativeEvent.layout.y
                                 }}
                             >
-                                <Field label="Max Time">
+                                <Field label="Max time (min)">
                                     <TextInput
                                         returnKeyType="done"
                                         placeholder="e.g. 30"
-                                        placeholderTextColor="#aaa"
+                                        placeholderTextColor={vars.secondaryTextColor}
+                                        selectionColor={vars.accentColor}
                                         keyboardType="numeric"
                                         value={activeFilter.time?.toString() || ""}
                                         onFocus={handleMaxTimeFocus}
@@ -151,9 +151,8 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                         }
                                         keyboardAppearance={appearance}
                                         style={[
-                                            styles.timeInput,
+                                            formStyles.input,
                                             {
-                                                borderColor: vars.borderColor,
                                                 backgroundColor: vars.secondaryBackgroundColor,
                                                 color: vars.textColor,
                                             },
@@ -164,8 +163,10 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                         </View>
                     </ScrollView>
 
-                    <View style={styles.footer}>
-                        <PressableScale
+                    <View style={[styles.footer, { backgroundColor: vars.backgroundColor }]}>
+                        <PillButton
+                            label="Clear"
+                            variant="ghost"
                             onPress={() =>
                                 setActiveFilter({
                                     mealType: "Any",
@@ -175,21 +176,9 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                                     time: null,
                                 })
                             }
-                            accessibilityRole="button"
-                            accessibilityLabel="Clear filters"
-                            style={[styles.clearButton, { backgroundColor: vars.secondaryBorderColor }]}
-                        >
-                            <Text style={[styles.clearText, { color: vars.textColor }]}>Clear Filters</Text>
-                        </PressableScale>
+                        />
 
-                        <PressableScale
-                            onPress={onClose}
-                            accessibilityRole="button"
-                            accessibilityLabel="Show results"
-                            style={[styles.applyButton, { backgroundColor: vars.accentColor }]}
-                        >
-                            <Text style={styles.applyText}>Show results</Text>
-                        </PressableScale>
+                        <PillButton label="Show results" onPress={onClose} style={styles.applyButton} />
                     </View>
                 </View>
             </KeyboardAvoidingView>
@@ -204,44 +193,29 @@ const styles = StyleSheet.create({
     inner: {
         flex: 1,
     },
-    header: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 88,
-        zIndex: 10,
-        overflow: "hidden",
-    },
-    blur: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 48,
-        paddingBottom: 10,
-    },
-    headerTitle: {
-        fontSize: 22,
-        fontWeight: "700",
-    },
     scrollView: {
         flex: 1,
     },
     scrollContent: {
         paddingHorizontal: 20,
-        paddingTop: 64,
+        paddingTop: SPACING.s,
         paddingBottom: 100,
     },
     fields: {
-        gap: 22,
+        gap: SPACING.xl,
+    },
+    switchCard: {
+        paddingVertical: 4,
     },
     switchRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        paddingVertical: SPACING.m,
     },
     switchTextBlock: {
         flex: 1,
-        paddingRight: 16,
+        paddingRight: SPACING.l,
     },
     switchTitle: {
         fontSize: 16,
@@ -251,13 +225,6 @@ const styles = StyleSheet.create({
         marginTop: 3,
         fontSize: 13,
         lineHeight: 18,
-    },
-    timeInput: {
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS_M,
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontSize: 16,
     },
     footer: {
         position: "absolute",
@@ -270,36 +237,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 10,
         paddingBottom: 10,
-        backgroundColor: "transparent",
-    },
-    clearButton: {
-        minHeight: 54,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 20,
-    },
-    clearText: {
-        fontWeight: "600",
-        fontSize: 16,
     },
     applyButton: {
         flex: 1,
-        minHeight: 54,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowOffset: {
-            width: 0,
-            height: 5,
-        },
-        shadowOpacity: 0.18,
-        shadowRadius: 10,
-        elevation: 5,
-    },
-    applyText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 16,
     },
 })

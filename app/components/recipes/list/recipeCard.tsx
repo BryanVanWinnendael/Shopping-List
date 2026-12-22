@@ -1,17 +1,17 @@
 import { StyleSheet, Text, View } from "react-native"
 import { Link } from "expo-router"
-import { MEALS } from "@/lib/constants"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import useThemes from "@/hooks/themes/useThemes"
 import { Image } from "expo-image"
-import LiquidGlassView from "@/components/native/liquidGlassView"
-import { EyeOff, Globe } from "lucide-react-native"
+import { Clock, EyeOff, Globe, LucideIcon, MapPin, Users } from "lucide-react-native"
 import { Recipe } from "@/types/generated/models/recipe"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import useDeleteRecipe from "@/hooks/recipes/useDeleteRecipe"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L } from "@/lib/theme"
+import { Card, DisplayText } from "@/components/ui"
+import { MEAL_ICONS } from "@/components/recipes/mealIcon"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
@@ -32,6 +32,11 @@ export default function RecipeCard({ recipe, toggleFavorite }: Props) {
         await actions.deleteRecipe(recipe.id)
     }
 
+    const hasMeal = !!recipe.mealType && recipe.mealType !== "Any"
+    const hasTime = Number(recipe.time) > 0
+    const hasPersons = Number(recipe.persons) > 0
+    const hasMeta = hasMeal || !!recipe.country || hasTime || hasPersons
+
     return (
         <Link
             href={{
@@ -44,8 +49,8 @@ export default function RecipeCard({ recipe, toggleFavorite }: Props) {
             style={styles.link}
         >
             <Link.Trigger>
-                <View style={styles.recipeCard}>
-                    <View style={styles.imageWrapper}>
+                <Card style={styles.card}>
+                    <View style={[styles.imageWrapper, { backgroundColor: vars.secondaryBackgroundColor }]}>
                         {recipe.banner ? (
                             <Image
                                 source={recipe.banner}
@@ -56,110 +61,43 @@ export default function RecipeCard({ recipe, toggleFavorite }: Props) {
                                 transition={250}
                             />
                         ) : (
-                            <View
-                                style={[
-                                    styles.recipeImage,
-                                    {
-                                        backgroundColor: vars.secondaryBackgroundColor,
-                                    },
-                                ]}
-                            />
+                            <View style={styles.recipeImage} />
                         )}
 
-                        <View pointerEvents="box-none" style={styles.overlay}>
-                            <LiquidGlassView style={styles.titleGlass} isInteractive>
-                                <Text
-                                    style={[
-                                        styles.recipeTitle,
-                                        {
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                    numberOfLines={2}
-                                    ellipsizeMode="tail"
-                                >
-                                    {recipe.title}
-                                </Text>
-                            </LiquidGlassView>
-
-                            <View style={styles.chipsRow}>
-                                {recipe.mealType && recipe.mealType !== "Any" && (
-                                    <LiquidGlassView style={styles.chipGlass} isInteractive>
-                                        <Text
-                                            style={[
-                                                styles.chipText,
-                                                {
-                                                    color: vars.textColor,
-                                                },
-                                            ]}
-                                        >
-                                            {MEALS[recipe.mealType]} {recipe.mealType}
-                                        </Text>
-                                    </LiquidGlassView>
+                        {(recipe.isSaved || !recipe.public) && (
+                            <View pointerEvents="none" style={styles.indicators}>
+                                {recipe.isSaved && (
+                                    <View style={[styles.indicator, { backgroundColor: vars.surfaceColor }]}>
+                                        <Globe size={15} strokeWidth={2.3} color={vars.dots.sky} />
+                                    </View>
                                 )}
 
-                                {recipe.country && (
-                                    <LiquidGlassView style={styles.chipGlass} isInteractive>
-                                        <Text
-                                            style={[
-                                                styles.chipText,
-                                                {
-                                                    color: vars.textColor,
-                                                },
-                                            ]}
-                                        >
-                                            {recipe.country}
-                                        </Text>
-                                    </LiquidGlassView>
-                                )}
-
-                                {Number(recipe.time) > 0 && (
-                                    <LiquidGlassView style={styles.chipGlass} isInteractive>
-                                        <Text
-                                            style={[
-                                                styles.chipText,
-                                                {
-                                                    color: vars.textColor,
-                                                },
-                                            ]}
-                                        >
-                                            ⏱ {recipe.time} min
-                                        </Text>
-                                    </LiquidGlassView>
-                                )}
-
-                                {Number(recipe.persons) > 0 && (
-                                    <LiquidGlassView style={styles.chipGlass} isInteractive>
-                                        <Text
-                                            style={[
-                                                styles.chipText,
-                                                {
-                                                    color: vars.textColor,
-                                                },
-                                            ]}
-                                        >
-                                            👥 {recipe.persons} Persons
-                                        </Text>
-                                    </LiquidGlassView>
+                                {!recipe.public && (
+                                    <View style={[styles.indicator, { backgroundColor: vars.surfaceColor }]}>
+                                        <EyeOff size={15} strokeWidth={2.3} color={vars.secondaryTextColor} />
+                                    </View>
                                 )}
                             </View>
-                        </View>
-
-                        <View pointerEvents="box-none" style={styles.savedIndicators}>
-                            {recipe.isSaved && (
-                                <LiquidGlassView style={styles.savedGlass} isInteractive>
-                                    <Globe size={18} strokeWidth={2.2} color={vars.textColor} />
-                                </LiquidGlassView>
-                            )}
-
-                            {!recipe.public && (
-                                <LiquidGlassView style={styles.savedGlass} isInteractive>
-                                    <EyeOff size={18} strokeWidth={2.2} color={vars.textColor} />
-                                </LiquidGlassView>
-                            )}
-                        </View>
+                        )}
                     </View>
-                </View>
+
+                    <View style={styles.body}>
+                        <DisplayText style={styles.recipeTitle} numberOfLines={2}>
+                            {recipe.title}
+                        </DisplayText>
+
+                        {hasMeta && (
+                            <View style={styles.metaRow}>
+                                {hasMeal && recipe.mealType && (
+                                    <Meta Icon={MEAL_ICONS[recipe.mealType]} text={recipe.mealType} />
+                                )}
+                                {!!recipe.country && <Meta Icon={MapPin} text={recipe.country} />}
+                                {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
+                                {hasPersons && <Meta Icon={Users} text={`${recipe.persons} persons`} />}
+                            </View>
+                        )}
+                    </View>
+                </Card>
             </Link.Trigger>
 
             <Link.Menu>
@@ -208,7 +146,7 @@ export default function RecipeCard({ recipe, toggleFavorite }: Props) {
             </Link.Menu>
 
             <Link.Preview style={styles.preview}>
-                <View style={styles.previewCard}>
+                <View style={[styles.previewCard, { backgroundColor: vars.secondaryBackgroundColor }]}>
                     {recipe.banner ? (
                         <Image
                             source={recipe.banner}
@@ -218,118 +156,92 @@ export default function RecipeCard({ recipe, toggleFavorite }: Props) {
                             contentFit="cover"
                             transition={250}
                         />
-                    ) : (
-                        <View
-                            style={[
-                                styles.previewImage,
-                                {
-                                    backgroundColor: vars.secondaryBackgroundColor,
-                                },
-                            ]}
-                        />
-                    )}
+                    ) : null}
                 </View>
             </Link.Preview>
         </Link>
     )
 }
 
+/** Quiet meta pill under the title: icon + short label. */
+function Meta({ Icon, text }: { Icon: LucideIcon; text: string }) {
+    const { vars } = useThemes()
+
+    return (
+        <View style={[styles.meta, { backgroundColor: vars.secondaryBackgroundColor }]}>
+            <Icon size={13} strokeWidth={2.3} color={vars.secondaryTextColor} />
+            <Text style={[styles.metaText, { color: vars.secondaryTextColor }]} numberOfLines={1}>
+                {text}
+            </Text>
+        </View>
+    )
+}
+
 const styles = StyleSheet.create({
     link: {
-        marginBottom: 16,
+        marginBottom: SPACING.l,
     },
-    recipeCard: {
+    card: {
         width: "100%",
-        borderRadius: BORDER_RADIUS_L,
-        overflow: "hidden",
-        backgroundColor: "transparent",
+        padding: 8,
     },
     imageWrapper: {
-        position: "relative",
         overflow: "hidden",
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
     },
     recipeImage: {
         width: "100%",
-        height: 190,
+        height: 170,
     },
-    overlay: {
+    indicators: {
         position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        padding: 14,
-        gap: 8,
-    },
-    titleGlass: {
-        alignSelf: "flex-start",
-        maxWidth: "90%",
-        paddingHorizontal: 13,
-        paddingVertical: 8,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    recipeTitle: {
-        fontSize: 17,
-        lineHeight: 21,
-        fontWeight: "700",
-        letterSpacing: -0.2,
-    },
-    chipsRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 7,
-        alignItems: "center",
-    },
-    chipGlass: {
-        alignSelf: "flex-start",
-        paddingHorizontal: 11,
-        paddingVertical: 7,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    chipText: {
-        fontSize: 12,
-        lineHeight: 16,
-        fontWeight: "600",
-        letterSpacing: 0.1,
-    },
-    savedIndicators: {
-        position: "absolute",
-        top: 12,
-        right: 12,
+        top: 10,
+        right: 10,
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
     },
-    savedGlass: {
-        width: 40,
-        height: 40,
+    indicator: {
+        width: 32,
+        height: 32,
         borderRadius: BORDER_RADIUS_FULL,
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
+    },
+    body: {
+        paddingHorizontal: 10,
+        paddingTop: SPACING.m,
+        paddingBottom: 8,
+        gap: SPACING.s,
+    },
+    recipeTitle: {
+        fontSize: 18,
+        lineHeight: 23,
+        letterSpacing: -0.2,
+    },
+    metaRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 6,
+    },
+    meta: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: BORDER_RADIUS_FULL,
+    },
+    metaText: {
+        fontSize: 13,
+        fontWeight: "600",
     },
     previewCard: {
         width: "100%",
         height: "100%",
         borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
         overflow: "hidden",
     },
     previewImage: {

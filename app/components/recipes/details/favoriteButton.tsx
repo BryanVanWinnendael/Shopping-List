@@ -1,15 +1,17 @@
-import { Star, StarOff } from "lucide-react-native"
+import { Star } from "lucide-react-native"
 import { PressableScale } from "pressto"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import { StyleSheet } from "react-native"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import useThemes from "@/hooks/themes/useThemes"
+import LiquidGlassView from "@/components/native/liquidGlassView"
 import { Recipe } from "@/types/generated/models/recipe"
-import { BORDER_RADIUS_FULL, FAB_ICON_SIZE, FAB_SIZE } from "@/lib/theme"
+import { BORDER_RADIUS_FULL } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
 }
+
+const SIZE = 44
 
 export default function FavoriteButton({ recipe }: Props) {
     const { vars } = useThemes()
@@ -26,13 +28,21 @@ export default function FavoriteButton({ recipe }: Props) {
     }
 
     return (
-        <PressableScale onPress={handleAddToFavorites} style={styles.button}>
-            <LiquidGlassView style={styles.glass} isInteractive>
-                {isFavorite ? (
-                    <StarOff size={FAB_ICON_SIZE} color={vars.textColor} />
-                ) : (
-                    <Star size={FAB_ICON_SIZE} color={vars.textColor} />
-                )}
+        <PressableScale
+            onPress={handleAddToFavorites}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            accessibilityState={{ selected: isFavorite }}
+        >
+            <LiquidGlassView style={styles.button}>
+                {/* Favourites wear the butter tint, like their section in the list. */}
+                <Star
+                    size={19}
+                    strokeWidth={2.3}
+                    color={isFavorite ? vars.dots.butter : vars.textColor}
+                    fill={isFavorite ? vars.dots.butter : "transparent"}
+                />
             </LiquidGlassView>
         </PressableScale>
     )
@@ -40,23 +50,10 @@ export default function FavoriteButton({ recipe }: Props) {
 
 const styles = StyleSheet.create({
     button: {
-        justifyContent: "center",
-        alignItems: "center",
-        width: FAB_SIZE,
-        height: FAB_SIZE,
-    },
-    glass: {
+        width: SIZE,
+        height: SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
         justifyContent: "center",
         alignItems: "center",
-        width: FAB_SIZE,
-        height: FAB_SIZE,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 3,
     },
 })

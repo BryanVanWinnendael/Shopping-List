@@ -1,17 +1,21 @@
-import { useCallback, useMemo, useState } from "react"
+import { Fragment, useCallback, useMemo, useState } from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
-import { Check, ShoppingBasket } from "lucide-react-native"
+import { Check, Plus, ShoppingBasket } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import { useProductsList } from "@/hooks/products-list/useProductsList"
 import useThemes from "@/hooks/themes/useThemes"
 import CustomImage from "@/components/customImage"
 import Toast from "react-native-toast-message"
 import { Recipe } from "@/types/generated/models/recipe"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { Card, DisplayText, RowDivider, TintBadge } from "@/components/ui"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_S, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
 }
+
+const CARD_PADDING = 18
+const THUMB_SIZE = 40
 
 export default function IngredientsList({ recipe }: Props) {
     const { vars } = useThemes()
@@ -85,222 +89,174 @@ export default function IngredientsList({ recipe }: Props) {
     }, [actions, ingredients, loadingAll, selectedSet, recipeRef])
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                },
-            ]}
-        >
+        <Card style={styles.card}>
             {/* Header */}
             <View style={styles.header}>
-                <View style={styles.titleContainer}>
-                    <View
-                        style={[
-                            styles.iconWrapper,
-                            {
-                                backgroundColor: `${vars.accentColor}18`,
-                            },
-                        ]}
-                    >
-                        <ShoppingBasket size={19} strokeWidth={2.2} color={vars.accentColor} />
-                    </View>
+                <TintBadge Icon={ShoppingBasket} tint="mint" size={40} />
 
-                    <View style={styles.textBlock}>
-                        <Text style={[styles.title, { color: vars.textColor }]}>Ingredients</Text>
+                <View style={styles.textBlock}>
+                    <DisplayText style={styles.title}>Ingredients</DisplayText>
 
-                        <Text style={styles.subtitle}>Add ingredients to your shopping list</Text>
-                    </View>
+                    <Text style={[styles.subtitle, { color: vars.secondaryTextColor }]}>
+                        Add them to your shopping list
+                    </Text>
                 </View>
 
                 <PressableScale
                     onPress={addAll}
                     enabled={!allAdded && !loadingAll}
+                    accessibilityRole="button"
+                    accessibilityLabel={allAdded ? "All ingredients added" : "Add all ingredients"}
                     style={[
-                        styles.addAllButton,
+                        styles.pill,
+                        styles.addAllPill,
                         {
-                            backgroundColor: allAdded ? `${vars.accentColor}14` : vars.backgroundColor,
-                            borderColor: vars.secondaryBorderColor,
+                            backgroundColor: allAdded ? vars.tints.mint : vars.accentColor,
                             opacity: loadingAll ? 0.6 : 1,
                         },
                     ]}
                 >
                     {loadingAll ? (
-                        <ActivityIndicator size="small" color={vars.accentColor} />
+                        <ActivityIndicator size="small" color={vars.onAccentColor} />
                     ) : allAdded ? (
                         <>
-                            <Check size={15} strokeWidth={2.5} color={vars.accentColor} />
-
-                            <Text style={[styles.addAllText, { color: vars.accentColor }]}>Added</Text>
+                            <Check size={15} strokeWidth={2.8} color={vars.dots.mint} />
+                            <Text style={[styles.pillText, { color: vars.textColor }]}>Added</Text>
                         </>
                     ) : (
-                        <Text style={[styles.addAllText, { color: vars.textColor }]}>Add All</Text>
+                        <Text style={[styles.pillText, { color: vars.onAccentColor }]}>Add all</Text>
                     )}
                 </PressableScale>
             </View>
 
-            {/* Ingredients */}
+            {/* Ingredients, grouped in one card with inset hairlines */}
             <View style={styles.list}>
                 {ingredients.map((ingredient, index) => {
                     const isSelected = selectedSet.has(index)
+                    const hasImage = ingredient.type === "image" && !!ingredient.url
 
                     return (
-                        <View
-                            key={`${ingredient.product}-${index}`}
-                            style={[
-                                styles.itemRow,
-                                {
-                                    backgroundColor: vars.backgroundColor,
-                                    borderColor: vars.secondaryBorderColor,
-                                },
-                            ]}
-                        >
-                            <View style={styles.itemContent}>
-                                {ingredient.type === "image" && ingredient.url && (
-                                    <CustomImage url={ingredient.url} height={40} width={40} />
-                                )}
+                        <Fragment key={`${ingredient.product}-${index}`}>
+                            {index > 0 && <RowDivider inset={hasImage ? THUMB_SIZE + SPACING.m : 0} />}
 
-                                <Text style={[styles.itemText, { color: vars.textColor }]} numberOfLines={1}>
-                                    {ingredient.product}
-                                </Text>
-                            </View>
+                            <View style={styles.itemRow}>
+                                <View style={styles.itemContent}>
+                                    {hasImage && (
+                                        <CustomImage
+                                            url={ingredient.url!}
+                                            height={THUMB_SIZE}
+                                            width={THUMB_SIZE}
+                                            style={styles.thumb}
+                                        />
+                                    )}
 
-                            <PressableScale
-                                enabled={!isSelected}
-                                onPress={() => addSelectedItem(index)}
-                                style={[
-                                    styles.itemButton,
-                                    {
-                                        backgroundColor: isSelected ? `${vars.accentColor}12` : "transparent",
-                                    },
-                                ]}
-                            >
-                                {isSelected ? (
-                                    <>
-                                        <Check size={15} strokeWidth={2.5} color={vars.accentColor} />
-
-                                        <Text
-                                            style={[
-                                                styles.itemButtonText,
-                                                {
-                                                    color: vars.accentColor,
-                                                },
-                                            ]}
-                                        >
-                                            Added
-                                        </Text>
-                                    </>
-                                ) : (
                                     <Text
                                         style={[
-                                            styles.itemButtonText,
-                                            {
-                                                color: vars.accentColor,
-                                            },
+                                            styles.itemText,
+                                            { color: isSelected ? vars.secondaryTextColor : vars.textColor },
                                         ]}
+                                        numberOfLines={2}
                                     >
-                                        Add
+                                        {ingredient.product}
                                     </Text>
-                                )}
-                            </PressableScale>
-                        </View>
+                                </View>
+
+                                <PressableScale
+                                    enabled={!isSelected}
+                                    onPress={() => addSelectedItem(index)}
+                                    hitSlop={6}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={
+                                        isSelected ? `${ingredient.product} added` : `Add ${ingredient.product}`
+                                    }
+                                    style={[
+                                        styles.pill,
+                                        {
+                                            backgroundColor: isSelected ? vars.tints.mint : vars.accentSoftColor,
+                                        },
+                                    ]}
+                                >
+                                    {isSelected ? (
+                                        <>
+                                            <Check size={14} strokeWidth={2.8} color={vars.dots.mint} />
+                                            <Text style={[styles.pillText, { color: vars.textColor }]}>Added</Text>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Plus size={14} strokeWidth={2.8} color={vars.accentColor} />
+                                            <Text style={[styles.pillText, { color: vars.accentColor }]}>Add</Text>
+                                        </>
+                                    )}
+                                </PressableScale>
+                            </View>
+                        </Fragment>
                     )
                 })}
             </View>
-        </View>
+        </Card>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: BORDER_RADIUS_L,
-        padding: 14,
-        gap: 12,
+    card: {
+        padding: CARD_PADDING,
+        paddingBottom: 6,
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-    },
-    titleContainer: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 11,
-        paddingRight: 10,
-    },
-    iconWrapper: {
-        width: 40,
-        height: 40,
-        borderRadius: BORDER_RADIUS_M,
-        justifyContent: "center",
-        alignItems: "center",
+        gap: SPACING.m,
+        marginBottom: SPACING.s,
     },
     textBlock: {
         flex: 1,
     },
     title: {
-        fontSize: 17,
-        fontWeight: "700",
+        fontSize: 20,
         letterSpacing: -0.2,
     },
     subtitle: {
         marginTop: 2,
-        fontSize: 12.5,
-        color: "#8E8E93",
+        fontSize: 13,
     },
-    addAllButton: {
+    pill: {
         minHeight: 34,
         paddingHorizontal: 12,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: StyleSheet.hairlineWidth,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 5,
-    },
-    addAllText: {
-        fontSize: 13,
-        fontWeight: "600",
-    },
-    list: {
-        gap: 7,
-    },
-    itemRow: {
-        minHeight: 58,
-        borderRadius: BORDER_RADIUS_M,
-        paddingHorizontal: 10,
-        paddingVertical: 9,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        borderWidth: StyleSheet.hairlineWidth,
-    },
-    itemContent: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        paddingRight: 8,
-    },
-    itemText: {
-        flex: 1,
-        fontSize: 15,
-        fontWeight: "500",
-        letterSpacing: -0.1,
-    },
-    itemButton: {
-        minHeight: 32,
-        paddingHorizontal: 10,
-        borderRadius: BORDER_RADIUS_M,
+        borderRadius: BORDER_RADIUS_FULL,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
     },
-    itemButtonText: {
-        fontSize: 13,
-        fontWeight: "600",
+    addAllPill: {
+        minWidth: 76,
+    },
+    pillText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 14,
+        fontWeight: "700",
+    },
+    list: {},
+    itemRow: {
+        minHeight: 56,
+        paddingVertical: 8,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+    itemContent: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: SPACING.m,
+        paddingRight: SPACING.s,
+    },
+    thumb: {
+        borderRadius: BORDER_RADIUS_S,
+    },
+    itemText: {
+        flex: 1,
+        fontSize: 16,
+        fontWeight: "500",
     },
 })

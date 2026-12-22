@@ -2,11 +2,13 @@ import { useEffect, useRef } from "react"
 import { StyleSheet, View } from "react-native"
 import { PressableScale } from "pressto"
 import Animated, {
+    Easing,
     FadeIn,
     FadeOut,
     useAnimatedStyle,
     useSharedValue,
     withSequence,
+    withSpring,
     withTiming,
 } from "react-native-reanimated"
 import LiquidGlassView from "@/components/native/liquidGlassView"
@@ -33,7 +35,11 @@ const ICONS = {
 const EXPANDED_WIDTH = 110
 const COLLAPSED_WIDTH = FAB_SIZE
 const SEGMENT_WIDTH = EXPANDED_WIDTH / OPTIONS.length
-const ICON_SIZE = FAB_ICON_SIZE
+const THUMB_INSET = 5
+const ICON_SIZE = FAB_ICON_SIZE - 2
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const THUMB_SPRING = { duration: 300, dampingRatio: 0.8 }
 
 const CONTENT_FADE_IN = FadeIn.duration(150)
 const CONTENT_FADE_OUT = FadeOut.duration(150)
@@ -51,15 +57,20 @@ export default function StyleButton({ value, setStyle, collapsed }: Props) {
     const prevValue = useRef(value)
 
     const pulse = (inDuration: number, outDuration: number) => {
-        scale.value = withSequence(withTiming(1.03, { duration: inDuration }), withTiming(1, { duration: outDuration }))
+        scale.set(
+            withSequence(
+                withTiming(1.03, { duration: inDuration, easing: EASE_OUT }),
+                withTiming(1, { duration: outDuration, easing: EASE_OUT })
+            )
+        )
     }
 
     useEffect(() => {
-        translateX.value = withTiming(SEGMENT_WIDTH * selectedIndex, { duration: 200 })
+        translateX.set(withSpring(SEGMENT_WIDTH * selectedIndex, THUMB_SPRING))
     }, [selectedIndex, translateX])
 
     useEffect(() => {
-        width.value = withTiming(collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH, { duration: 250 })
+        width.set(withTiming(collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH, { duration: 250, easing: EASE_OUT }))
 
         if (collapsed) pulse(120, 180)
     }, [collapsed, width])
@@ -72,12 +83,12 @@ export default function StyleButton({ value, setStyle, collapsed }: Props) {
     }, [value])
 
     const containerStyle = useAnimatedStyle(() => ({
-        width: width.value,
-        transform: [{ scale: scale.value }],
+        width: width.get(),
+        transform: [{ scale: scale.get() }],
     }))
 
     const indicatorStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: translateX.value }],
+        transform: [{ translateX: translateX.get() }],
     }))
 
     const ActiveIcon = ICONS[value]
@@ -85,49 +96,57 @@ export default function StyleButton({ value, setStyle, collapsed }: Props) {
     return (
         <View style={styles.wrapper}>
             <Animated.View style={containerStyle}>
-                <LiquidGlassView style={styles.container} isInteractive>
-                    {collapsed ? (
-                        <Animated.View
-                            key="collapsed"
-                            entering={CONTENT_FADE_IN}
-                            exiting={CONTENT_FADE_OUT}
-                            style={styles.activeIconContainer}
-                        >
-                            <ActiveIcon size={ICON_SIZE} color={vars.textColor} />
-                        </Animated.View>
-                    ) : (
-                        <Animated.View
-                            key="expanded"
-                            entering={CONTENT_FADE_IN}
-                            exiting={CONTENT_FADE_OUT}
-                            style={styles.expandedContent}
-                        >
+                {/* The surface carries the shadow; the inner view clips while the width animates. */}
+                <LiquidGlassView style={styles.surface} isInteractive>
+                    <View style={styles.clip}>
+                        {collapsed ? (
                             <Animated.View
-                                style={[styles.indicator, { backgroundColor: vars.backgroundColor }, indicatorStyle]}
-                            />
+                                key="collapsed"
+                                entering={CONTENT_FADE_IN}
+                                exiting={CONTENT_FADE_OUT}
+                                style={styles.activeIconContainer}
+                            >
+                                <ActiveIcon size={ICON_SIZE} strokeWidth={2.2} color={vars.textColor} />
+                            </Animated.View>
+                        ) : (
+                            <Animated.View
+                                key="expanded"
+                                entering={CONTENT_FADE_IN}
+                                exiting={CONTENT_FADE_OUT}
+                                style={styles.expandedContent}
+                            >
+                                <Animated.View
+                                    style={[
+                                        styles.indicator,
+                                        { backgroundColor: vars.secondaryBackgroundColor },
+                                        indicatorStyle,
+                                    ]}
+                                />
 
-                            {OPTIONS.map((option) => {
-                                const Icon = ICONS[option]
-                                const selected = option === value
+                                {OPTIONS.map((option) => {
+                                    const Icon = ICONS[option]
+                                    const selected = option === value
 
-                                return (
-                                    <PressableScale
-                                        key={option}
-                                        onPress={() => setStyle(option)}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`${option} view`}
-                                        accessibilityState={{ selected }}
-                                        style={styles.button}
-                                    >
-                                        <Icon
-                                            size={ICON_SIZE}
-                                            color={selected ? vars.textColor : vars.secondaryTextColor}
-                                        />
-                                    </PressableScale>
-                                )
-                            })}
-                        </Animated.View>
-                    )}
+                                    return (
+                                        <PressableScale
+                                            key={option}
+                                            onPress={() => setStyle(option)}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`${option} view`}
+                                            accessibilityState={{ selected }}
+                                            style={styles.button}
+                                        >
+                                            <Icon
+                                                size={ICON_SIZE}
+                                                strokeWidth={2.2}
+                                                color={selected ? vars.textColor : vars.secondaryTextColor}
+                                            />
+                                        </PressableScale>
+                                    )
+                                })}
+                            </Animated.View>
+                        )}
+                    </View>
                 </LiquidGlassView>
             </Animated.View>
         </View>
@@ -140,19 +159,15 @@ const styles = StyleSheet.create({
         bottom: DOCK_BOTTOM,
         right: DOCK_SIDE,
     },
-    container: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
+    surface: {
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
         height: FAB_SIZE,
+    },
+    clip: {
+        flex: 1,
+        flexDirection: "row",
+        borderRadius: BORDER_RADIUS_FULL,
         overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 3,
     },
     expandedContent: {
         flex: 1,
@@ -161,10 +176,10 @@ const styles = StyleSheet.create({
     },
     indicator: {
         position: "absolute",
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: SEGMENT_WIDTH,
+        left: THUMB_INSET,
+        top: THUMB_INSET,
+        bottom: THUMB_INSET,
+        width: SEGMENT_WIDTH - THUMB_INSET * 2,
         borderRadius: BORDER_RADIUS_FULL,
     },
     button: {

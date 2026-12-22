@@ -29,6 +29,9 @@ type RecipesState = {
     setUserRecipes: (recipes: RecipeSummary[]) => void
 
     addRecipe: (recipe: RecipeSummary) => void
+    // The recipe the user just created; the list scrolls to it once, then clears it.
+    lastCreatedId: string | null
+    clearLastCreated: () => void
     updateRecipe: (recipe: RecipeSummary) => void
     deleteRecipe: (id: string) => void
 
@@ -104,7 +107,11 @@ export const useRecipesStore = create<RecipesState>((set, get) => ({
         set((state) => ({
             recipes: sortByTitle([...state.recipes, recipe]),
             userRecipes: recipe.user ? sortByTitle([...state.userRecipes, recipe]) : state.userRecipes,
+            lastCreatedId: recipe.id ?? null,
         })),
+
+    lastCreatedId: null,
+    clearLastCreated: () => set({ lastCreatedId: null }),
 
     updateRecipe: (updated) => {
         const isFavorite = get().favoriteRecipes.some((r) => r.id === updated.id)

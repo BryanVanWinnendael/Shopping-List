@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from "react-native"
 import CustomSwitch from "@/components/customSwitch"
 import useThemes from "@/hooks/themes/useThemes"
+import { ROW_DIVIDER_INSET } from "@/components/settings/row"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     label: string
@@ -9,6 +11,7 @@ type Props = {
     onToggle: () => void
 }
 
+// A nested toggle under a parent row: no badge, text aligned with the parent's title.
 export default function SettingRow({ label, description, value, onToggle }: Props) {
     const { vars } = useThemes()
 
@@ -17,7 +20,9 @@ export default function SettingRow({ label, description, value, onToggle }: Prop
             <View style={styles.textBlock}>
                 <Text style={[styles.title, { color: vars.textColor }]}>{label}</Text>
 
-                {description && <Text style={styles.description}>{description}</Text>}
+                {description && (
+                    <Text style={[styles.description, { color: vars.secondaryTextColor }]}>{description}</Text>
+                )}
             </View>
 
             <CustomSwitch value={value} onChange={onToggle} />
@@ -28,20 +33,22 @@ export default function SettingRow({ label, description, value, onToggle }: Prop
 const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
+        gap: SPACING.m,
+        paddingLeft: ROW_DIVIDER_INSET,
+        paddingRight: SPACING.l,
+        paddingVertical: SPACING.m,
     },
     textBlock: {
         flex: 1,
-        marginRight: 10,
     },
     title: {
         fontSize: 16,
-        fontWeight: "600",
+        fontWeight: "500",
     },
     description: {
-        fontSize: 12,
+        fontSize: 13,
+        lineHeight: 18,
         marginTop: 2,
-        color: "#9ca3af",
     },
 })

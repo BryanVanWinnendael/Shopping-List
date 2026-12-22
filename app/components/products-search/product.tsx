@@ -4,101 +4,103 @@ import AddButton from "@/components/products-search/addButton"
 import useThemes from "@/hooks/themes/useThemes"
 import CustomImage from "@/components/customImage"
 import { Product as ProductType } from "@/types/generated/models/product"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { BORDER_RADIUS_L, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
     product: ProductType
 }
 
+const IMAGE_SIZE = 64
+
 export default function Product({ product }: Props) {
     const { vars, actions } = useThemes()
 
     return (
-        <View
-            style={[
-                styles.card,
-                { backgroundColor: vars.secondaryBackgroundColor, borderColor: vars.secondaryBorderColor },
-            ]}
-        >
-            <View style={styles.innerCard}>
-                <CustomImage style={styles.image} url={product.image} height={60} width={60} />
-                <View style={styles.info}>
-                    <Text style={[styles.productName, { color: vars.textColor, fontSize: vars.textSize }]}>
-                        {product.name}
+        <View style={[styles.card, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
+            <View style={[styles.imageTile, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                <CustomImage style={styles.image} url={product.image} height={IMAGE_SIZE} width={IMAGE_SIZE} />
+            </View>
+
+            <View style={styles.info}>
+                <Text
+                    numberOfLines={2}
+                    style={[styles.productName, { color: vars.textColor, fontSize: vars.textSize }]}
+                >
+                    {product.name}
+                </Text>
+                <Text
+                    numberOfLines={1}
+                    style={[styles.brandName, { color: actions.getLabelColor(), fontSize: vars.labelSize }]}
+                >
+                    {product.brand}
+                </Text>
+                <View style={styles.categoryContainer}>
+                    <CategoryIcon category={product.category} size={22} svgSizeSmaller={11} />
+                    <Text
+                        numberOfLines={1}
+                        style={[styles.categoryText, { color: vars.secondaryTextColor, fontSize: vars.labelSize }]}
+                    >
+                        {product.category}
                     </Text>
-                    <Text style={[styles.brandName, { color: actions.getLabelColor(), fontSize: vars.labelSize }]}>
-                        {product.brand}
-                    </Text>
-                    <View style={styles.categoryContainer}>
-                        <CategoryIcon category={product.category} size={25} svgSizeSmaller={12} />
-                        <Text
-                            style={[styles.categoryText, { color: actions.getLabelColor(), fontSize: vars.labelSize }]}
-                        >
-                            {product.category}
-                        </Text>
-                    </View>
                 </View>
             </View>
 
-            <View style={styles.buttons}>
-                {!__DEV__ && (
-                    <>
-                        <AddButton product={product} mode="image" />
-                        <AddButton product={product} mode="text" />
-                    </>
-                )}
-            </View>
+            {!__DEV__ && (
+                <View style={styles.buttons}>
+                    <AddButton product={product} mode="image" />
+                    <AddButton product={product} mode="text" />
+                </View>
+            )}
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     card: {
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS_L,
-        padding: 10,
-        marginVertical: 10,
-        overflow: "hidden",
-        position: "relative",
-    },
-    innerCard: {
         flexDirection: "row",
         alignItems: "center",
+        borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
+        padding: SPACING.m,
+        marginBottom: SPACING.m,
+        gap: SPACING.m,
+    },
+    imageTile: {
+        width: IMAGE_SIZE,
+        height: IMAGE_SIZE,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
+        overflow: "hidden",
     },
     image: {
         borderRadius: BORDER_RADIUS_M,
     },
-    buttons: {
-        marginTop: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-    },
     info: {
         flex: 1,
         justifyContent: "center",
-        position: "relative",
-        paddingBottom: 20,
-        marginLeft: 20,
     },
     productName: {
+        fontFamily: DISPLAY_FONT,
         fontWeight: "700",
-        marginBottom: 4,
+        marginBottom: 2,
     },
     brandName: {
-        fontWeight: "400",
-        marginBottom: 8,
+        fontWeight: "500",
     },
     categoryContainer: {
-        position: "absolute",
-        bottom: 4,
-        right: 4,
         flexDirection: "row",
         alignItems: "center",
+        gap: 6,
+        marginTop: 6,
     },
     categoryText: {
-        marginLeft: 4,
+        flexShrink: 1,
         fontWeight: "500",
+        textTransform: "capitalize",
+    },
+    buttons: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: SPACING.s,
     },
 })

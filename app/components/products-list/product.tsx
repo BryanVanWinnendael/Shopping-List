@@ -1,13 +1,6 @@
 import { memo, RefObject } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
-import Animated, {
-    Easing,
-    interpolateColor,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-    withTiming,
-} from "react-native-reanimated"
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import * as Haptics from "expo-haptics"
 import { PressableScale } from "pressto"
@@ -16,15 +9,17 @@ import { Product as ProductType } from "@/types/list"
 import CategoryIcon from "@/components/categoryIcon"
 import { deleteProduct } from "@/hooks/products-list/useProductsList"
 import useThemes from "@/hooks/themes/useThemes"
-import { Pencil, Trash } from "lucide-react-native"
+import { Pencil, Trash2 } from "lucide-react-native"
 import CustomImage from "@/components/customImage"
-import { BORDER_RADIUS_L } from "@/lib/theme"
+import { RoundButton } from "@/components/ui"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 const SWIPE_DISTANCE = -140
 const SWIPE_THRESHOLD = -20
 const OVER_SWIPE_DISTANCE = 120
-const ACTION_SIZE = 56
+const ACTION_SIZE = 52
 const ICON_SIZE = 22
+const IMAGE_SIZE = 64
 
 const PRESS_RESET_DURATION = 150
 
@@ -47,133 +42,122 @@ function Product({ product, scrollRef, openEditProductModal }: Props) {
     const triggeredHaptic = useSharedValue(false)
 
     const handleEditPress = () => {
-        offsetX.value = withTiming(0, { duration: PRESS_RESET_DURATION }, (finished) => {
-            if (finished) scheduleOnRN(openEditProductModal, product)
-        })
+        offsetX.set(
+            withTiming(0, { duration: PRESS_RESET_DURATION }, (finished) => {
+                if (finished) scheduleOnRN(openEditProductModal, product)
+            })
+        )
     }
 
     const panGesture = Gesture.Pan()
         .activeOffsetX([-10, 10])
         .failOffsetY([-10, 10])
         .onBegin(() => {
-            startX.value = offsetX.value
+            startX.set(offsetX.get())
         })
         .onUpdate((e) => {
-            const newX = startX.value + e.translationX
-            offsetX.value = Math.min(0, newX)
+            const newX = startX.get() + e.translationX
+            offsetX.set(Math.min(0, newX))
 
             // One haptic when the delete point is crossed (only scheduled on the crossing, not per frame).
-            const passedDeletePoint = offsetX.value < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE
-            if (passedDeletePoint !== triggeredHaptic.value) {
-                triggeredHaptic.value = passedDeletePoint
+            const passedDeletePoint = offsetX.get() < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE
+            if (passedDeletePoint !== triggeredHaptic.get()) {
+                triggeredHaptic.set(passedDeletePoint)
                 if (passedDeletePoint) scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium)
             }
         })
         .onEnd((e) => {
-            if (offsetX.value < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE) {
-                offsetX.value = withTiming(-500, { duration: 180, easing: EASE_OUT }, (finished) => {
-                    if (finished) scheduleOnRN(deleteProduct, product)
-                })
+            if (offsetX.get() < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE) {
+                offsetX.set(
+                    withTiming(-500, { duration: 180, easing: EASE_OUT }, (finished) => {
+                        if (finished) scheduleOnRN(deleteProduct, product)
+                    })
+                )
                 return
             }
             // Snap open or closed by distance or a flick, carrying the finger's velocity.
-            const projected = offsetX.value + e.velocityX * 0.1
+            const projected = offsetX.get() + e.velocityX * 0.1
             const target = Math.abs(projected - SWIPE_DISTANCE) < Math.abs(projected) ? SWIPE_DISTANCE : 0
-            offsetX.value = withSpring(target, { ...SNAP_SPRING, velocity: e.velocityX })
+            offsetX.set(withSpring(target, { ...SNAP_SPRING, velocity: e.velocityX }))
         })
         .simultaneousWithExternalGesture(scrollRef as any)
 
     const animatedStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: offsetX.value }],
+        transform: [{ translateX: offsetX.get() }],
     }))
 
-    const backgroundAnimatedStyle = useAnimatedStyle(() => ({
-        backgroundColor: interpolateColor(
-            offsetX.value < 0 ? 1 : 0,
-            [0, 1],
-            [vars.backgroundColor, vars.secondaryBackgroundColor]
-        ),
+    // The actions stay hidden until the card starts moving, so they never peek out from under its shadow.
+    const actionsStyle = useAnimatedStyle(() => ({
+        opacity: offsetX.get() < SWIPE_THRESHOLD ? 1 : 0,
     }))
 
+    // The delete pill stretches with an over-swipe and its icon slides to the leading edge past the delete point.
     const deleteBackgroundStyle = useAnimatedStyle(() => {
-        const isVisible = offsetX.value < SWIPE_THRESHOLD
-        const passedDeletePoint = offsetX.value < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE
+        const isVisible = offsetX.get() < SWIPE_THRESHOLD
+        const passedDeletePoint = offsetX.get() < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE
 
-        const baseWidth = isVisible ? 48 : 0
-        const extraWidth = isVisible ? Math.max(0, -(offsetX.value - SWIPE_DISTANCE)) : 0
+        const extraWidth = isVisible ? Math.max(0, -(offsetX.get() - SWIPE_DISTANCE)) : 0
 
         return {
-            width: baseWidth + extraWidth,
-            opacity: isVisible ? 1 : 0,
-            borderRadius: BORDER_RADIUS_L,
-            justifyContent: "center",
+            width: ACTION_SIZE + extraWidth,
             alignItems: passedDeletePoint ? "flex-start" : "center",
-            paddingLeft: passedDeletePoint ? 16 : 0,
         }
     })
 
     return (
         <View style={styles.wrapper}>
-            <View style={styles.deleteBackground}>
-                <View
-                    style={[
-                        styles.editIconWrapper,
-                        {
-                            backgroundColor: vars.secondaryBackgroundColor,
-                            borderColor: vars.secondaryBorderColor,
-                        },
-                    ]}
-                >
-                    <PressableScale onPress={handleEditPress}>
-                        <Pencil size={ICON_SIZE} color={vars.textColor} />
-                    </PressableScale>
-                </View>
+            <Animated.View style={[styles.actions, actionsStyle]}>
+                <RoundButton
+                    Icon={Pencil}
+                    label="Edit product"
+                    onPress={handleEditPress}
+                    tone="surface"
+                    size={ACTION_SIZE}
+                />
 
-                <Animated.View style={[styles.deleteBackgroundInner, deleteBackgroundStyle]}>
-                    <PressableScale onPress={() => deleteProduct(product)} style={styles.deleteIconWrapper}>
-                        <Trash size={ICON_SIZE} color="white" />
+                <Animated.View
+                    style={[styles.deleteBackground, { backgroundColor: vars.dangerSoftColor }, deleteBackgroundStyle]}
+                >
+                    <PressableScale
+                        onPress={() => deleteProduct(product)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Delete product"
+                        style={styles.deleteButton}
+                    >
+                        <Trash2 size={ICON_SIZE} color={vars.dangerColor} strokeWidth={2.3} />
                     </PressableScale>
                 </Animated.View>
-            </View>
+            </Animated.View>
 
             <GestureDetector gesture={panGesture}>
-                <Animated.View style={[styles.container, animatedStyle, backgroundAnimatedStyle]}>
-                    <View style={styles.pressableContent}>
-                        {product.url && (
-                            <CustomImage style={styles.productImage} url={product.url} height={100} width={90} />
-                        )}
+                <Animated.View
+                    style={[styles.card, { backgroundColor: vars.surfaceColor }, vars.cardShadow, animatedStyle]}
+                >
+                    {product.url ? (
+                        <CustomImage
+                            style={styles.productImage}
+                            url={product.url}
+                            height={IMAGE_SIZE}
+                            width={IMAGE_SIZE}
+                        />
+                    ) : (
+                        <CategoryIcon category={product.category} />
+                    )}
 
-                        {!product.url && (
-                            <View style={styles.iconContainer}>
-                                <CategoryIcon category={product.category} />
-                            </View>
-                        )}
+                    <View style={styles.textContainer}>
+                        <Text style={[styles.productName, { fontSize: vars.textSize, color: vars.textColor }]}>
+                            {product.name}
+                        </Text>
 
-                        <View style={[styles.textContainer, { borderColor: vars.borderColor }]}>
-                            <Text
-                                style={[
-                                    styles.productName,
-                                    {
-                                        fontSize: vars.textSize,
-                                        color: vars.textColor,
-                                    },
-                                ]}
-                            >
-                                {product.name}
-                            </Text>
-
-                            <Text
-                                style={[
-                                    styles.addedBy,
-                                    {
-                                        fontSize: vars.labelSize,
-                                        color: themesActions.getLabelColor(product.user),
-                                    },
-                                ]}
-                            >
-                                added by {product.user}
-                            </Text>
-                        </View>
+                        <Text
+                            numberOfLines={1}
+                            style={[
+                                styles.addedBy,
+                                { fontSize: vars.labelSize, color: themesActions.getLabelColor(product.user) },
+                            ]}
+                        >
+                            added by {product.user}
+                        </Text>
                     </View>
                 </Animated.View>
             </GestureDetector>
@@ -183,73 +167,53 @@ function Product({ product, scrollRef, openEditProductModal }: Props) {
 
 const styles = StyleSheet.create({
     wrapper: {
-        width: "100%",
-        marginVertical: 4,
+        marginHorizontal: SPACING.l,
+        marginVertical: 5,
     },
-    container: {
+    card: {
         flexDirection: "row",
-        paddingVertical: 12,
-        paddingHorizontal: 12,
-        gap: 8,
         alignItems: "center",
+        gap: SPACING.m,
+        paddingVertical: SPACING.m,
+        paddingLeft: SPACING.m,
+        paddingRight: SPACING.l,
+        minHeight: 72,
         borderRadius: BORDER_RADIUS_L,
-    },
-    pressableContent: {
-        flex: 1,
-        flexDirection: "row",
-        gap: 8,
+        borderCurve: "continuous",
     },
     productImage: {
-        borderRadius: 14,
-    },
-    iconContainer: {
-        width: 48,
-        alignItems: "center",
-        justifyContent: "center",
+        borderRadius: BORDER_RADIUS_M,
     },
     textContainer: {
         flex: 1,
-        borderBottomWidth: 1,
-        flexDirection: "column",
-        justifyContent: "space-between",
-        paddingVertical: 4,
+        minWidth: 0,
+        gap: 3,
     },
     productName: {
-        fontWeight: "500",
+        fontFamily: DISPLAY_FONT,
+        fontWeight: "600",
         flexWrap: "wrap",
     },
     addedBy: {
-        marginTop: 8,
-        textAlign: "right",
         fontWeight: "500",
     },
-    deleteBackground: {
+    actions: {
         ...StyleSheet.absoluteFill,
-        justifyContent: "flex-end",
-        alignItems: "center",
-        paddingRight: 20,
-        display: "flex",
         flexDirection: "row",
-        gap: 8,
-    },
-    deleteBackgroundInner: {
-        backgroundColor: "#FF3B30",
-        height: ACTION_SIZE,
-        justifyContent: "center",
         alignItems: "center",
+        justifyContent: "flex-end",
+        gap: SPACING.s,
+        paddingRight: SPACING.xs,
     },
-    deleteIconWrapper: {
+    deleteBackground: {
+        height: ACTION_SIZE,
+        borderRadius: BORDER_RADIUS_FULL,
+        borderCurve: "continuous",
+        justifyContent: "center",
+    },
+    deleteButton: {
         width: ACTION_SIZE,
         height: ACTION_SIZE,
-        borderRadius: ACTION_SIZE / 2,
-        backgroundColor: "#FF3B30",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    editIconWrapper: {
-        width: ACTION_SIZE,
-        height: ACTION_SIZE,
-        borderWidth: 1,
         borderRadius: ACTION_SIZE / 2,
         justifyContent: "center",
         alignItems: "center",
