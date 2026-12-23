@@ -12,6 +12,7 @@ import {
     ExternalLink,
     ListPlus,
     LucideIcon,
+    Search,
     Users,
 } from "lucide-react-native"
 import { DisplayText } from "@/components/ui"
@@ -43,7 +44,7 @@ export default function ChatCards({ cards, onAction }: { cards: ChatCard[]; onAc
                 card.kind === "recipe" ? (
                     <RecipeCard key={index} recipe={card.recipe} onAction={onAction} />
                 ) : (
-                    <RecipeRow key={index} recipes={card.recipes} onAction={onAction} />
+                    <RecipeRow key={index} recipes={card.recipes} query={card.query} onAction={onAction} />
                 )
             )}
         </View>
@@ -242,12 +243,14 @@ function CardButton({
 
 // ---------------------------------------------------------------------------
 
-/** A few recipes side by side; tap one to open it. */
+/** A few recipes side by side; tap one to open it. Ends with "Search more" for online results. */
 const RecipeRow = memo(function RecipeRow({
     recipes,
+    query,
     onAction,
 }: {
     recipes: Extract<ChatCard, { kind: "recipes" }>["recipes"]
+    query?: string
     onAction: CardActionRunner
 }) {
     const { vars } = useThemes()
@@ -284,6 +287,26 @@ const RecipeRow = memo(function RecipeRow({
                     </PressableScale>
                 )
             })}
+
+            {!!query && (
+                <PressableScale
+                    onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+                        onAction("open_screen", { screen: "online-recipes", query })
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search more recipes for ${query} on the online recipes page`}
+                    style={[styles.tile, styles.moreTile, { backgroundColor: vars.accentSoftColor }]}
+                >
+                    <View style={[styles.moreIcon, { backgroundColor: vars.accentColor }]}>
+                        <Search size={22} color={vars.onAccentColor} strokeWidth={2.4} />
+                    </View>
+                    <DisplayText style={[styles.moreTitle, { color: vars.accentColor }]}>Search more</DisplayText>
+                    <Text numberOfLines={2} style={[styles.moreQuery, { color: vars.secondaryTextColor }]}>
+                        "{query}"
+                    </Text>
+                </PressableScale>
+            )}
         </ScrollView>
     )
 })
@@ -420,6 +443,27 @@ const styles = StyleSheet.create({
         height: 110,
         borderRadius: BORDER_RADIUS_M,
         borderCurve: "continuous",
+    },
+    moreTile: {
+        alignItems: "center",
+        justifyContent: "center",
+        gap: SPACING.s,
+        paddingHorizontal: SPACING.m,
+    },
+    moreIcon: {
+        width: 48,
+        height: 48,
+        borderRadius: 24,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    moreTitle: {
+        fontSize: 15,
+        fontWeight: "700",
+    },
+    moreQuery: {
+        fontSize: 13,
+        textAlign: "center",
     },
     tileTitle: {
         fontSize: 15,

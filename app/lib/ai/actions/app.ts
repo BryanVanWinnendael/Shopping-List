@@ -21,7 +21,7 @@ const SCREENS = {
 
 type ScreenKey = keyof typeof SCREENS | "recipe" | "online-recipe"
 
-type OpenArgs = { screen?: ScreenKey; recipeId?: string; recipeTitle?: string; url?: string }
+type OpenArgs = { screen?: ScreenKey; recipeId?: string; recipeTitle?: string; url?: string; query?: string }
 
 export const openScreen: AiAction<OpenArgs, { opened?: string; error?: string }> = {
     name: "open_screen",
@@ -36,6 +36,7 @@ export const openScreen: AiAction<OpenArgs, { opened?: string; error?: string }>
             recipeId: { type: "string" },
             recipeTitle: { type: "string" },
             url: { type: "string", description: "Online recipe url, for screen 'online-recipe'." },
+            query: { type: "string", description: "Search words to fill in, for screen 'online-recipes'." },
         },
         required: ["screen"],
     },
@@ -62,6 +63,13 @@ export const openScreen: AiAction<OpenArgs, { opened?: string; error?: string }>
         const target = screen ? SCREENS[screen] : undefined
         if (!target) return { error: `Unknown screen. Use one of: ${Object.keys(SCREENS).join(", ")}.` }
         closeAssistantSheet()
+
+        if (screen === "online-recipes" && args.query?.trim()) {
+            // t makes the same search run again if the page is already open with it.
+            router.navigate({ pathname: "/online-recipes", params: { q: args.query.trim(), t: String(Date.now()) } })
+            return { opened: `${target.name} for "${args.query.trim()}"` }
+        }
+
         router.navigate(target.path)
         return { opened: target.name }
     },

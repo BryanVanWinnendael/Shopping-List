@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
+import { useLocalSearchParams } from "expo-router"
 import useThemes from "@/hooks/themes/useThemes"
 import useOnlineRecipes from "@/hooks/recipes/useOnlineRecipes"
 import { List } from "@/components/online-recipes/list"
@@ -10,7 +11,8 @@ import { useAiContextStore } from "@/stores/useAiContextStore"
 
 export default function OnlineRecipes() {
     const { vars } = useThemes()
-    const { actions, states } = useOnlineRecipes()
+    const { q, t } = useLocalSearchParams<{ q?: string; t?: string }>()
+    const { actions, states } = useOnlineRecipes(q, t)
     const setOnlineRecipes = useAiContextStore((state) => state.setOnlineRecipes)
 
     useEffect(() => {

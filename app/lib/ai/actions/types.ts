@@ -59,7 +59,12 @@ export type RecipeCardData = {
 /** Rich content under an assistant reply. */
 export type ChatCard =
     | { kind: "recipe"; recipe: RecipeCardData }
-    | { kind: "recipes"; recipes: Pick<RecipeCardData, "title" | "image" | "url" | "recipeId">[] }
+    | {
+          kind: "recipes"
+          recipes: Pick<RecipeCardData, "title" | "image" | "url" | "recipeId">[]
+          /** Online search words, for the "Search more" tile that opens the online recipes page. */
+          query?: string
+      }
 
 /** A short line under the assistant's reply saying what actually changed. */
 export type ActionReceipt = {

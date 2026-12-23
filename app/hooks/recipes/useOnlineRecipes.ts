@@ -16,12 +16,20 @@ const pinFirst = (recipes: OnlineRecipe[], pinnedRecipes: OnlineRecipe[], isSear
     return [...top, ...recipes.filter((recipe) => !pinned.has(recipe.url))]
 }
 
-export default function useOnlineRecipes() {
+const NO_FILTER: OnlineRecipeFilter = { kitchens: [], courses: [], dishes: [], specials: [] }
+
+/**
+ * @param requestedQuery Search to run on open, e.g. from the assistant's "Search more".
+ * @param requestId Changes for every request, so the same search can run again.
+ */
+export default function useOnlineRecipes(requestedQuery?: string, requestId?: string) {
     const { setHeaderText } = useHeaderStore()
     const viewLater = useViewLaterStore((state) => state.recipes)
 
     const debounceTimeout = useRef<NodeJS.Timeout | null>(null)
     const loadingRef = useRef(false)
+    // Set as soon as a search starts, so a browse page that arrives later can't replace its results.
+    const searchingRef = useRef(false)
 
     const [recipes, setRecipes] = useState<OnlineRecipe[]>([])
     const [page, setPage] = useState(0)
@@ -60,7 +68,7 @@ export default function useOnlineRecipes() {
             try {
                 const response = await onlineRecipesClient.getOnlineRecipes(filterRef.current, pageNumber)
 
-                if (response) {
+                if (response && !searchingRef.current) {
                     setPage(response.page)
                     setMaxPages(response.maxPages)
                     setTotalRecipes(response.totalRecipes)
@@ -80,10 +88,11 @@ export default function useOnlineRecipes() {
     )
 
     const search = useCallback(
-        async (q: string, pageNumber = 1) => {
-            if (loadingRef.current) return
+        async (q: string, pageNumber = 1, force = false) => {
+            if (loadingRef.current && !force) return
 
             if (!q.trim()) {
+                searchingRef.current = false
                 setQuery("")
                 setIsSearching(false)
                 setHeaderText("online-recipes", null)
@@ -93,6 +102,7 @@ export default function useOnlineRecipes() {
             }
 
             setLoadingState(true)
+            searchingRef.current = true
             setIsSearching(true)
             setQuery(q)
 
@@ -171,14 +181,26 @@ export default function useOnlineRecipes() {
         }
     }, [isSearching, query, search, getPage])
 
+    // A requested search loads instead of the first page.
+    const requestedRef = useRef(requestedQuery)
+
     useEffect(() => {
+        if (requestedRef.current) return
         getPage(0)
     }, [getPage])
 
-    const orderedRecipes = useMemo(
-        () => pinFirst(recipes, viewLater, isSearching),
-        [recipes, viewLater, isSearching]
-    )
+    useEffect(() => {
+        const q = requestedQuery?.trim()
+        if (!q) return
+        requestedRef.current = q
+        // Same results as the assistant's search: no filters.
+        filterRef.current = NO_FILTER
+        setFilter(NO_FILTER)
+        void search(q, 1, true)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [requestedQuery, requestId])
+
+    const orderedRecipes = useMemo(() => pinFirst(recipes, viewLater, isSearching), [recipes, viewLater, isSearching])
 
     return {
         states: {
