@@ -50,9 +50,12 @@ func main() {
 	ws := services.NewWeeklyProductsService(httpClient, config.Vars.ProductsAPIURL+"/weekly")
 	wh := handlers.NewWeeklyProductsHandler(ws)
 
+	sgs := services.NewSuggestionsService(httpClient, config.Vars.ProductsAPIURL+"/suggestions")
+	sgh := handlers.NewSuggestionsHandler(sgs)
+
 	ah := handlers.NewAdminHandler(ls, ns, ps, rs, ss)
 
-	handlers.SetupRoutes(api, ch, lh, nh, ph, sh, rh, wh)
+	handlers.SetupRoutes(api, ch, lh, nh, ph, sh, rh, wh, sgh)
 	handlers.SetupDeprecatedRoutes(api, ch, ph, wh)
 
 	admin := e.Group("/admin")

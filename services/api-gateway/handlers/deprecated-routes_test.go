@@ -15,7 +15,7 @@ func TestDeprecatedRoutes(t *testing.T) {
 	ch := NewCategoriesHandler(&MockCategoriesService{})
 	ph := NewProductsHandler(&MockProductsService{})
 	wh := NewWeeklyProductsHandler(&MockWeeklyProductsService{})
-	SetupRoutes(api, ch, &LogsHandler{}, &NotificationsHandler{}, ph, &StorageHandler{}, &RecipesHandler{}, wh)
+	SetupRoutes(api, ch, &LogsHandler{}, &NotificationsHandler{}, ph, &StorageHandler{}, &RecipesHandler{}, wh, &SuggestionsHandler{})
 	SetupDeprecatedRoutes(api, ch, ph, wh)
 
 	call := func(method, path, body string) *httptest.ResponseRecorder {

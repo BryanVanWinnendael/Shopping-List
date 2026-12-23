@@ -7,7 +7,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func SetupRoutes(e *echo.Echo, ph *ProductsHandler, wh *WeeklyProductsHandler, ch *CategoryHandler, mh *ModelHandler) {
+func SetupRoutes(e *echo.Echo, ph *ProductsHandler, wh *WeeklyProductsHandler, ch *CategoryHandler, mh *ModelHandler, sh *SuggestionsHandler) {
 	products := e.Group("/api/products")
 	products.GET("/search", ph.SearchProducts)
 	products.GET("/search/fuzzy", ph.FuzzySearchProducts)
@@ -26,4 +26,9 @@ func SetupRoutes(e *echo.Echo, ph *ProductsHandler, wh *WeeklyProductsHandler, c
 	categories.POST("", ch.CreateCategory)
 	categories.GET("/predict", ch.GetCategory)
 	categories.POST("/train", mh.TrainModel)
+
+	// What each user usually adds, to suggest it at the right time
+	suggestions := products.Group("/suggestions")
+	suggestions.POST("", sh.RecordProduct)
+	suggestions.GET("/users/:user", sh.GetSuggestions)
 }

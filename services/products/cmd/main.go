@@ -47,7 +47,10 @@ func main() {
 	}
 	ch := handlers.NewCategoryHandler(cs)
 
-	handlers.SetupRoutes(e, ph, wh, ch, mh)
+	ss := services.NewSuggestionsService(bbolt)
+	sh := handlers.NewSuggestionsHandler(ss)
+
+	handlers.SetupRoutes(e, ph, wh, ch, mh, sh)
 
 	c := jobs.StartJobs(ws)
 	defer c.Stop()

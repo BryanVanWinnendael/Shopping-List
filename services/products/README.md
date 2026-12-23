@@ -5,6 +5,7 @@ Everything about products:
 - **Search**: searches the products of the store.
 - **Weekly products**: adds them to the shopping list on a schedule and sends a reminder.
 - **Categories**: predicts the category of a product with a model trained on known products.
+- **Suggestions**: remembers on which days each user added which product, and suggests what they probably want to add today.
 
 ## Requirements
 
