@@ -46,12 +46,9 @@ export function useNotifications() {
 
         const keys: NotificationType[] = ["added", "timed", "removed"]
 
-        await Promise.all([
-            ...keys
-                .filter((k) => subscribedNotifications[k])
-                .map((k) => notificationsClient.deleteNotification(user, k)),
-            notificationsClient.deleteNotification(user, "general"),
-        ])
+        await Promise.all(
+            keys.filter((k) => subscribedNotifications[k]).map((k) => notificationsClient.deleteNotification(user, k))
+        )
 
         updateNotifications({
             added: false,
