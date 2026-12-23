@@ -1,46 +1,43 @@
+import { Fragment } from "react"
 import { CATEGORY_ORDER } from "@/lib/constants"
-import { FlatList, StyleSheet, Text, View } from "react-native"
+import { ScrollView, StyleSheet, Text } from "react-native"
 import { PressableScale } from "pressto"
 
 import CategoryIcon from "@/components/categoryIcon"
+import { Card, RowDivider } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { Category } from "@/types/generated/models/category"
-import { BORDER_RADIUS_M } from "@/lib/theme"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     updateCategory: (category: Category) => void
 }
 
+const ICON_SIZE = 38
+
+const label = (category: string) => category.charAt(0).toUpperCase() + category.slice(1)
+
 export default function UpdateCategoryList({ updateCategory }: Props) {
     const { vars } = useThemes()
 
     return (
-        <FlatList
-            style={styles.list}
-            data={CATEGORY_ORDER}
-            keyExtractor={(item) => item}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            renderItem={({ item: category }) => (
-                <PressableScale
-                    onPress={() => updateCategory(category)}
-                    style={[
-                        styles.row,
-                        {
-                            borderColor: vars.secondaryBorderColor,
-                            backgroundColor: vars.secondaryBackgroundColor,
-                        },
-                    ]}
-                >
-                    <View style={styles.iconContainer}>
-                        <CategoryIcon category={category} />
-                    </View>
-
-                    <Text style={[styles.label, { color: vars.textColor }]}>{category}</Text>
-                </PressableScale>
-            )}
-        />
+        <ScrollView style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
+            <Card style={styles.card}>
+                {CATEGORY_ORDER.map((category, index) => (
+                    <Fragment key={category}>
+                        {index > 0 && <RowDivider inset={SPACING.l + ICON_SIZE + SPACING.m} />}
+                        <PressableScale
+                            onPress={() => updateCategory(category)}
+                            accessibilityRole="button"
+                            style={styles.row}
+                        >
+                            <CategoryIcon category={category} size={ICON_SIZE} svgSizeSmaller={5} />
+                            <Text style={[styles.label, { color: vars.textColor }]}>{label(category)}</Text>
+                        </PressableScale>
+                    </Fragment>
+                ))}
+            </Card>
+        </ScrollView>
     )
 }
 
@@ -49,32 +46,25 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     listContent: {
-        paddingHorizontal: 20,
-        paddingTop: 64,
-        paddingBottom: 20,
+        paddingHorizontal: SPACING.l,
+        paddingTop: SPACING.xs,
+        paddingBottom: SPACING.xl,
     },
-    separator: {
-        height: 8,
+    card: {
+        padding: 0,
+        paddingVertical: SPACING.xs,
     },
     row: {
-        minHeight: 58,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: BORDER_RADIUS_M,
-        borderWidth: 1,
+        minHeight: 56,
+        paddingHorizontal: SPACING.l,
+        paddingVertical: SPACING.s,
+        gap: SPACING.m,
         flexDirection: "row",
         alignItems: "center",
     },
-    iconContainer: {
-        width: 38,
-        height: 38,
-        alignItems: "center",
-        justifyContent: "center",
-        marginRight: 12,
-    },
     label: {
         flex: 1,
-        fontSize: 16,
-        fontWeight: "600",
+        fontSize: 17,
+        fontWeight: "500",
     },
 })

@@ -1,4 +1,3 @@
-import { BlurView } from "expo-blur"
 import { RefObject, useEffect } from "react"
 import { StyleSheet, Text, View } from "react-native"
 
@@ -8,14 +7,17 @@ import { List } from "@/components/products-search/list"
 import Filter from "@/components/products-search/filter"
 import FilterButton from "@/components/products-search/filterButton"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
+import { DisplayText } from "@/components/ui"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 
 const SNAP_POINTS = ["40%", "55%"]
 
 export default function SearchProducts() {
-    const { vars, appearance } = useThemes()
+    const { vars } = useThemes()
     const { states, actions, refs } = useProductsSearch()
     const loadUserRecipes = useRecipesStore((state) => state.loadUserRecipes)
     const setSearchSnapshot = useAiContextStore((state) => state.setSearchSnapshot)
@@ -28,20 +30,24 @@ export default function SearchProducts() {
         setSearchSnapshot({ query: states.query, products: states.results.products })
     }, [states.query, states.results.products, setSearchSnapshot])
 
+    const filterCount = states.selectedCategories.length
+
     return (
         <>
             <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
-                <SearchBar value={states.query} updateQuery={actions.updateQuery} />
-
-                <FilterButton open={actions.open} count={states.selectedCategories.length} />
-
                 <List
                     results={states.results}
                     loading={states.loading}
                     refreshing={states.refreshing}
                     getNextPage={actions.getNextPage}
                     onRefresh={actions.refresh}
+                    searching={states.query.trim().length > 0 || filterCount > 0}
                 />
+
+                <KeyboardDock>
+                    <SearchBar value={states.query} updateQuery={actions.updateQuery} />
+                    <FilterButton open={actions.open} count={filterCount} />
+                </KeyboardDock>
             </View>
 
             <AppBottomSheet
@@ -53,10 +59,11 @@ export default function SearchProducts() {
                 backgroundMode="adaptive"
             >
                 <View style={styles.sheetContent}>
-                    <View style={styles.headerOverlay}>
-                        <BlurView intensity={18} tint={appearance} style={styles.headerBlur}>
-                            <Text style={[styles.headerTitle, { color: vars.textColor }]}>Filter Products</Text>
-                        </BlurView>
+                    <View style={styles.sheetHeader}>
+                        <DisplayText style={styles.headerTitle}>Filter products</DisplayText>
+                        <Text style={[styles.headerCount, { color: vars.secondaryTextColor }]}>
+                            {filterCount ? `${filterCount} selected` : "All categories"}
+                        </Text>
                     </View>
 
                     <Filter
@@ -73,28 +80,21 @@ export default function SearchProducts() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 12,
     },
     sheetContent: {
         flex: 1,
     },
-    headerOverlay: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 88,
-        zIndex: 10,
-        overflow: "hidden",
-    },
-    headerBlur: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 48,
-        paddingBottom: 10,
+    sheetHeader: {
+        paddingHorizontal: SPACING.l + 4,
+        paddingTop: SPACING.xl,
+        paddingBottom: SPACING.m,
     },
     headerTitle: {
         fontSize: 22,
-        fontWeight: "700",
+        letterSpacing: -0.3,
+    },
+    headerCount: {
+        marginTop: 2,
+        fontSize: 14,
     },
 })

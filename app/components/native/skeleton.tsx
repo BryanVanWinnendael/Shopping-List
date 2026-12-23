@@ -26,20 +26,22 @@ export default function Skeleton({ style, delay = 0 }: SkeletonProps) {
     const opacity = useSharedValue(1)
 
     useEffect(() => {
-        opacity.value = withDelay(
-            delay,
-            withRepeat(
-                withSequence(
-                    withTiming(DIM_OPACITY, { duration: PULSE_DURATION / 2 }),
-                    withTiming(1, { duration: PULSE_DURATION / 2 })
-                ),
-                -1
+        opacity.set(
+            withDelay(
+                delay,
+                withRepeat(
+                    withSequence(
+                        withTiming(DIM_OPACITY, { duration: PULSE_DURATION / 2 }),
+                        withTiming(1, { duration: PULSE_DURATION / 2 })
+                    ),
+                    -1
+                )
             )
         )
     }, [delay, opacity])
 
     const animatedStyle = useAnimatedStyle(() => ({
-        opacity: opacity.value,
+        opacity: opacity.get(),
     }))
 
     return (
@@ -49,9 +51,12 @@ export default function Skeleton({ style, delay = 0 }: SkeletonProps) {
     )
 }
 
+/** Matches a product card: white card, tinted badge on the left, name and "added by" stacked. */
 export function ProductRowSkeleton({ index = 0 }: { index?: number }) {
+    const { vars } = useThemes()
+
     return (
-        <View style={styles.row}>
+        <View style={[styles.row, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
             <Skeleton delay={index * 120} style={styles.rowIcon} />
             <View style={styles.rowText}>
                 <Skeleton delay={index * 120 + 60} style={styles.rowTitle} />
@@ -80,34 +85,38 @@ const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 72,
         paddingVertical: 12,
-        paddingHorizontal: 12,
-        marginVertical: 4,
-        gap: 8,
+        paddingLeft: 12,
+        paddingRight: 16,
+        marginVertical: 5,
+        gap: 12,
+        borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
     },
     rowIcon: {
         width: 48,
         height: 48,
-        borderRadius: BORDER_RADIUS_FULL,
+        borderRadius: 48 * 0.34,
+        borderCurve: "continuous",
     },
     rowText: {
         flex: 1,
         gap: 8,
-        paddingVertical: 4,
     },
     rowTitle: {
         height: 16,
         width: "55%",
-        borderRadius: BORDER_RADIUS_M,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     rowSubtitle: {
         height: 12,
         width: "30%",
-        borderRadius: BORDER_RADIUS_M,
-        alignSelf: "flex-end",
+        borderRadius: BORDER_RADIUS_FULL,
     },
     card: {
         borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
         overflow: "hidden",
         marginVertical: 4,
     },
@@ -115,6 +124,7 @@ const styles = StyleSheet.create({
         width: "100%",
         height: 140,
         borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
     },
     cardBody: {
         gap: 8,

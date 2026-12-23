@@ -1,13 +1,14 @@
 import { Linking, StyleSheet, Text, View } from "react-native"
 import Animated, { SharedValue, useAnimatedScrollHandler } from "react-native-reanimated"
+import { Clock, ExternalLink, LucideIcon, MapPin, Users } from "lucide-react-native"
 import IngredientsList from "@/components/recipes/details/ingredientsList"
 import Instructions from "@/components/recipes/details/instructions"
-import useThemes from "@/hooks/themes/useThemes"
+import { HERO_HEIGHT } from "@/components/recipes/details/background"
+import { MEAL_ICONS } from "@/components/recipes/mealIcon"
+import { DisplayText, PillButton } from "@/components/ui"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
-import { PressableScale } from "pressto"
-import { ChevronRight } from "lucide-react-native"
-import { MEALS } from "@/lib/constants"
-import { BORDER_RADIUS_M } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
@@ -16,133 +17,93 @@ type Props = {
 }
 
 export default function RecipeContent({ recipe, open, scrollY }: Props) {
-    const { vars } = useThemes()
-
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
-            scrollY.value = event.contentOffset.y
+            scrollY.set(event.contentOffset.y)
         },
     })
 
     return (
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <Text
-                    style={[
-                        styles.title,
-                        {
-                            color: vars.textColor,
-                        },
-                    ]}
-                >
-                    {recipe.title}
-                </Text>
+                <DisplayText style={styles.title}>{recipe.title}</DisplayText>
 
                 <View style={styles.info}>
-                    {recipe.country ? <Meta text={recipe.country} accent={vars.accentColor} /> : null}
-
                     {recipe.mealType && recipe.mealType !== "Any" ? (
-                        <Meta text={`${MEALS[recipe.mealType]} ${recipe.mealType}`} accent={vars.accentColor} />
+                        <Meta Icon={MEAL_ICONS[recipe.mealType]} text={recipe.mealType} tint="butter" />
                     ) : null}
+
+                    {recipe.country ? <Meta Icon={MapPin} text={recipe.country} tint="sky" /> : null}
 
                     {recipe.time && recipe.time != 0 ? (
-                        <Meta text={`⏱ ${recipe.time} min`} accent={vars.accentColor} />
+                        <Meta Icon={Clock} text={`${recipe.time} min`} tint="mint" />
                     ) : null}
 
-                    {recipe.persons ? <Meta text={`👥 ${recipe.persons}`} accent={vars.accentColor} /> : null}
+                    {recipe.persons ? <Meta Icon={Users} text={`${recipe.persons} persons`} tint="lilac" /> : null}
                 </View>
 
-                <View>
-                    {recipe.ingredients && recipe.ingredients.length > 0 && <IngredientsList recipe={recipe} />}
-                </View>
+                {recipe.ingredients && recipe.ingredients.length > 0 && <IngredientsList recipe={recipe} />}
 
-                <View>{recipe.instructions && <Instructions recipe={recipe} open={open} />}</View>
+                {recipe.instructions && <Instructions recipe={recipe} open={open} />}
 
                 {recipe.source && (
-                    <PressableScale onPress={() => Linking.openURL(recipe.source!)} style={styles.source}>
-                        <Text
-                            style={[
-                                styles.sourceText,
-                                {
-                                    color: vars.accentColor,
-                                },
-                            ]}
-                        >
-                            View original recipe
-                        </Text>
-                        <ChevronRight color={vars.accentColor} />
-                    </PressableScale>
+                    <PillButton
+                        label="View original recipe"
+                        variant="ghost"
+                        Icon={ExternalLink}
+                        onPress={() => Linking.openURL(recipe.source!)}
+                        style={styles.source}
+                    />
                 )}
             </View>
         </Animated.ScrollView>
     )
 }
 
-function Meta({ text, accent }: { text: string; accent: string }) {
+/** Soft tinted info chip: icon in the tint's solid dot color, ink label. */
+function Meta({ Icon, text, tint }: { Icon: LucideIcon; text: string; tint: TintKey }) {
+    const { vars } = useThemes()
+
     return (
-        <View
-            style={[
-                styles.meta,
-                {
-                    backgroundColor: `${accent}20`,
-                },
-            ]}
-        >
-            <Text
-                style={[
-                    styles.metaText,
-                    {
-                        color: accent,
-                    },
-                ]}
-            >
-                {text}
-            </Text>
+        <View style={[styles.meta, { backgroundColor: vars.tints[tint] }]}>
+            <Icon size={15} strokeWidth={2.3} color={vars.dots[tint]} />
+            <Text style={[styles.metaText, { color: vars.textColor }]}>{text}</Text>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: 240,
-        paddingHorizontal: 20,
+        paddingTop: HERO_HEIGHT,
+        paddingHorizontal: SPACING.l,
         paddingBottom: 80,
     },
     title: {
-        fontSize: 32,
-        lineHeight: 40,
+        fontSize: 30,
+        lineHeight: 36,
         fontWeight: "800",
-        letterSpacing: -1.5,
-        marginBottom: 14,
-        paddingTop: 8,
+        letterSpacing: -0.6,
+        marginBottom: SPACING.m,
     },
     info: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 8,
-        marginBottom: 14,
+        gap: SPACING.s,
+        marginBottom: SPACING.xl,
     },
     meta: {
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 11,
-        paddingVertical: 6,
-        borderRadius: BORDER_RADIUS_M,
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: BORDER_RADIUS_FULL,
     },
     metaText: {
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: "600",
-        letterSpacing: -0.1,
     },
     source: {
-        paddingVertical: 15,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    sourceText: {
-        fontSize: 16,
-        fontWeight: "600",
-        letterSpacing: -0.2,
+        marginTop: SPACING.xl,
     },
 })

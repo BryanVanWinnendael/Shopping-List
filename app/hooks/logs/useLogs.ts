@@ -1,172 +1,121 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react"
+import { useFocusEffect } from "expo-router"
 import { logsClient } from "@/lib/logs"
-import { Trace } from "@/types/generated/models/trace"
+import { LogEntry, toLogEntries } from "@/lib/logView"
 import { useHeaderStore } from "@/stores/useHeaderStore"
-import { DEBOUNCE_TIME } from "@/lib/constants"
+import { Trace } from "@/types/generated/models/trace"
 
+/** "all", "errors", "slow", or the name of a service. */
+export type LogFilter = string
+
+// The server keeps 300 lines, so everything fits in a few pages.
+const MAX_PAGES = 10
+
+const matches = (entry: LogEntry, filter: LogFilter) => {
+    if (filter === "all") return true
+    if (filter === "errors") return entry.error
+    if (filter === "slow") return entry.slow
+    return entry.service === filter
+}
+
+/** Loads every log, so searching, filtering and counting are instant and complete. */
 export function useLogs() {
-    const { setHeaderText } = useHeaderStore()
+    const setHeaderText = useHeaderStore((state) => state.setHeaderText)
 
-    const debounceTimeout = useRef<NodeJS.Timeout | null>(null)
-    const loadingRef = useRef(false)
-
-    const [traces, setTraces] = useState<Trace[]>([])
-    const [page, setPage] = useState(1)
-    const [hasNext, setHasNext] = useState(false)
-
-    const [loading, setLoading] = useState(false)
-    const [loadingDelete, setLoadingDelete] = useState(false)
+    const [entries, setEntries] = useState<LogEntry[]>([])
+    const [loading, setLoading] = useState(true)
+    const [failed, setFailed] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
-
+    const [deleting, setDeleting] = useState(false)
     const [query, setQuery] = useState("")
-    const [isSearching, setIsSearching] = useState(false)
+    const [filter, setFilter] = useState<LogFilter>("all")
 
-    const setLoadingState = (value: boolean) => {
-        loadingRef.current = value
-        setLoading(value)
-    }
+    const requestRef = useRef(0)
+    const hasEntries = useRef(false)
 
-    const getLogs = useCallback(
-        async (pageNumber = 1) => {
-            if (loadingRef.current) return
-            if (isSearching) return
-
-            setLoadingState(true)
-
-            try {
-                const response = await logsClient.getLogs(pageNumber)
-
-                if (response) {
-                    setPage(response.page)
-                    setHeaderText("logs", `${response.totalTraces} Logs`)
-                    setHasNext(response.hasNext)
-
-                    if (pageNumber === 1) {
-                        setTraces(response.traces)
-                    } else {
-                        setTraces((prev) => [...prev, ...response.traces])
-                    }
-                }
-            } finally {
-                setLoadingState(false)
-            }
+    const show = useCallback(
+        (next: LogEntry[]) => {
+            hasEntries.current = next.length > 0
+            setEntries(next)
+            setHeaderText("logs", `${next.length} ${next.length === 1 ? "Log" : "Logs"}`)
         },
-        [isSearching, setHeaderText]
+        [setHeaderText]
     )
 
-    const search = useCallback(
-        async (q: string, pageNumber = 1) => {
-            if (loadingRef.current) return
+    const load = useCallback(async () => {
+        const request = ++requestRef.current
+        const isLatest = () => request === requestRef.current
+        // The first time, pages show as they come in. After that the list is
+        // replaced in one go, so it never shrinks for a moment.
+        const isFirstTime = !hasEntries.current
+        // New logs move the pages along, which can bring a request twice.
+        const traces = new Map<string, Trace>()
 
-            if (!q.trim()) {
-                setQuery("")
-                setIsSearching(false)
-                setHeaderText("logs", null)
-                setTraces([])
-                await getLogs(1)
-                return
-            }
+        setLoading(true)
 
-            setLoadingState(true)
-            setIsSearching(true)
-            setQuery(q)
+        try {
+            for (let page = 1; page <= MAX_PAGES; page++) {
+                const response = await logsClient.getLogs(page)
+                if (!isLatest()) return
 
-            try {
-                const response = await logsClient.searchLogs(q, pageNumber)
-
-                if (response) {
-                    setPage(response.page)
-                    setHeaderText("logs", `${response.totalTraces} Logs`)
-                    setHasNext(response.hasNext)
-
-                    if (pageNumber === 1) {
-                        setTraces(response.traces)
-                    } else {
-                        setTraces((prev) => [...prev, ...response.traces])
-                    }
+                setFailed(!response)
+                if (!response) {
+                    if (page > 1) show(toLogEntries([...traces.values()]))
+                    return
                 }
-            } finally {
-                setLoadingState(false)
+
+                for (const trace of response.traces ?? []) traces.set(trace.traceId, trace)
+
+                const isLast = !response.hasNext || page === MAX_PAGES
+                if (isFirstTime || isLast) show(toLogEntries([...traces.values()]))
+                if (isLast) return
             }
-        },
-        [getLogs, setHeaderText]
+        } finally {
+            if (isLatest()) setLoading(false)
+        }
+    }, [show])
+
+    // Every visit shows what happened since the last one.
+    useFocusEffect(
+        useCallback(() => {
+            void load()
+        }, [load])
     )
-
-    const getNextPage = useCallback(async () => {
-        if (loading) return
-        if (!hasNext) return
-
-        if (isSearching) {
-            await search(query, page + 1)
-        } else {
-            await getLogs(page + 1)
-        }
-    }, [page, hasNext, loading, isSearching, query, search, getLogs])
-
-    const updateQuery = (q: string) => {
-        setQuery(q)
-
-        if (debounceTimeout.current) {
-            clearTimeout(debounceTimeout.current)
-        }
-
-        debounceTimeout.current = setTimeout(async () => {
-            await search(q, 1)
-        }, DEBOUNCE_TIME)
-    }
 
     const refresh = useCallback(async () => {
         setRefreshing(true)
-
         try {
-            if (isSearching) {
-                await search(query, 1)
-            } else {
-                await getLogs(1)
-            }
+            await load()
         } finally {
             setRefreshing(false)
         }
-    }, [isSearching, query, search, getLogs])
+    }, [load])
 
     const deleteLogs = useCallback(async () => {
-        setLoadingDelete(true)
-
+        setDeleting(true)
         try {
-            const response = await logsClient.deleteLogs()
-
-            if (response) {
-                setTraces([])
-                setPage(1)
-                setHasNext(false)
-                setHeaderText("logs", "0 Logs")
-            }
+            if (!(await logsClient.deleteLogs())) return
+            // Whatever is still loading is from before.
+            requestRef.current++
+            setLoading(false)
+            setFilter("all")
+            show([])
         } finally {
-            setLoadingDelete(false)
+            setDeleting(false)
         }
-    }, [])
+    }, [show])
 
-    useEffect(() => {
-        getLogs(1)
-    }, [getLogs])
+    // Typing stays smooth; the list follows a moment later.
+    const search = useDeferredValue(query).trim().toLowerCase()
+
+    const found = useMemo(
+        () => (search ? entries.filter((entry) => entry.searchText.includes(search)) : entries),
+        [entries, search]
+    )
+    const visible = useMemo(() => found.filter((entry) => matches(entry, filter)), [found, filter])
 
     return {
-        states: {
-            traces,
-            page,
-            hasNext,
-            loading,
-            loadingDelete,
-            refreshing,
-            query,
-        },
-        actions: {
-            getLogs,
-            search,
-            getNextPage,
-            updateQuery,
-            refresh,
-            deleteLogs,
-        },
+        states: { entries, found, visible, loading, failed, refreshing, deleting, query, filter },
+        actions: { refresh, deleteLogs, setQuery, setFilter },
     }
 }

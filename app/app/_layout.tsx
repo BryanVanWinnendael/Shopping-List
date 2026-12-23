@@ -1,32 +1,20 @@
 import { useCallback, useEffect, useRef } from "react"
-import { Appearance, KeyboardAvoidingView, Platform, StatusBar, StyleSheet } from "react-native"
+import { StatusBar, StyleSheet, View } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import Drawer from "expo-router/drawer"
 import { usePathname } from "expo-router"
 import { PressablesConfig } from "pressto"
 import * as Haptics from "expo-haptics"
 import Toast, { ToastConfig } from "react-native-toast-message"
-import {
-    Bookmark,
-    BookOpen,
-    CalendarCog,
-    CalendarPlus,
-    List,
-    LucideIcon,
-    Search,
-    Settings,
-    TagIcon,
-    TextSearch,
-} from "lucide-react-native"
-import CustomDrawerContent from "@/components/customDrawerContent"
-import NavButton from "@/components/navButton"
-import Header from "@/components/header"
-import CustomHeader from "@/components/customHeader"
-import GradientBackground from "@/components/gradientBackground"
+import { Bookmark, BookOpen, CalendarCog, CalendarPlus, Globe, ListChecks, Search, TagIcon } from "lucide-react-native"
+import CustomDrawerContent, { DrawerEntry } from "@/components/customDrawerContent"
+import DrawerScene from "@/components/drawer/drawerScene"
+import ThemeTransition from "@/components/themes/themeTransition"
 import ThemesBottomSheet from "@/components/themes/bottomSheet"
 import UsersBottomSheet from "@/components/users/bottomSheet"
 import SelectUser from "@/components/users/selectUser"
 import AiChatBottomSheet from "@/components/ai/chatBottomSheet"
+import { registerAssistantSheet } from "@/lib/ai/assistantUi"
 import SuccessToast from "@/components/toasts/success"
 import ErrorToast from "@/components/toasts/error"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
@@ -40,36 +28,36 @@ import { useNotificationsStore } from "@/stores/useNotificationsStore"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 import { ADMIN_USERS_ARRAY } from "@/lib/constants"
 
-const ICON_SIZE = 18
-
-// Matches /recipes/[id] and /online-recipes/[id]
-const RECIPE_DETAIL_REGEX = /^\/(online-)?recipes\/[^/]+$/
-
 const softHaptic = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)
 }
 
-type DrawerScreen = {
-    name: string
-    label: string
-    Icon: LucideIcon
-    adminOnly?: boolean
-}
-
-const DRAWER_SCREENS: DrawerScreen[] = [
-    { name: "index", label: "List", Icon: List },
-    { name: "recipes", label: "Recipes", Icon: Bookmark },
-    { name: "online-recipes", label: "Online Recipes", Icon: TextSearch },
-    { name: "searchProducts", label: "Search Products", Icon: Search },
-    { name: "weekly", label: "Weekly List", Icon: CalendarPlus },
-    { name: "logs", label: "Logs", Icon: BookOpen, adminOnly: true },
-    { name: "categories", label: "Categories", Icon: TagIcon, adminOnly: true },
-    { name: "weeklyCategories", label: "Weekly Categories", Icon: CalendarCog, adminOnly: true },
-    { name: "settings", label: "Settings", Icon: Settings },
+// Each entry owns a garden tint for its badge. Settings lives on the round
+// button at the bottom of the drawer instead of in the list.
+const DRAWER_ENTRIES: DrawerEntry[] = [
+    { name: "index", label: "Shopping list", Icon: ListChecks, tint: "mint", section: "Lists" },
+    { name: "weekly", label: "Weekly list", Icon: CalendarPlus, tint: "butter", section: "Lists" },
+    { name: "searchProducts", label: "Search products", Icon: Search, tint: "lilac", section: "Lists" },
+    { name: "recipes", label: "My recipes", Icon: Bookmark, tint: "peach", section: "Recipes" },
+    { name: "online-recipes", label: "Online recipes", Icon: Globe, tint: "sky", section: "Recipes" },
+    { name: "logs", label: "Logs", Icon: BookOpen, tint: "lilac", section: "Admin", adminOnly: true },
+    { name: "categories", label: "Categories", Icon: TagIcon, tint: "mint", section: "Admin", adminOnly: true },
+    {
+        name: "weeklyCategories",
+        label: "Weekly categories",
+        Icon: CalendarCog,
+        tint: "butter",
+        section: "Admin",
+        adminOnly: true,
+    },
 ]
 
-const PRESSABLES_ANIMATION_CONFIG = { damping: 30, stiffness: 200 }
-const PRESSABLES_CONFIG = { minScale: 0.9, activeOpacity: 0.6 }
+const DRAWER_SCREEN_NAMES = [...DRAWER_ENTRIES.map((entry) => entry.name), "settings"]
+
+// Press feedback: quick, critically damped (no wobble), and still interruptible.
+// The old damping/stiffness spring took 400ms+ to settle on every button and row.
+const PRESSABLES_ANIMATION_CONFIG = { duration: 200, dampingRatio: 1 }
+const PRESSABLES_CONFIG = { minScale: 0.95, activeOpacity: 0.6 }
 const PRESSABLES_HANDLERS = { onPress: softHaptic }
 
 const TOAST_CONFIG: ToastConfig = {
@@ -84,7 +72,6 @@ export default function RootLayout() {
     const provider = useAiContextStore((state) => state.provider)
     const loadProvider = useAiContextStore((state) => state.loadProvider)
     const user = useSettingsStore((state) => state.user)
-    const theme = useSettingsStore((state) => state.theme)
     const loadSettings = useSettingsStore((state) => state.loadSettings)
     const loadRecipes = useRecipesStore((state) => state.loadRecipes)
     const loadNotifications = useNotificationsStore((state) => state.loadNotifications)
@@ -92,7 +79,6 @@ export default function RootLayout() {
     const pathname = usePathname()
     const assistantSheetRef = useRef<BottomSheetRef>(null)
 
-    const inRecipeDetail = RECIPE_DETAIL_REGEX.test(pathname)
     const isAdmin = ADMIN_USERS_ARRAY.includes(user ?? "")
 
     const openAssistant = useCallback(() => {
@@ -110,15 +96,22 @@ export default function RootLayout() {
         loadProvider()
     }, [loadProvider])
 
+    // Lets assistant actions close the chat, e.g. after opening a screen.
+    useEffect(() => {
+        registerAssistantSheet(closeAssistant)
+        return () => registerAssistantSheet(null)
+    }, [closeAssistant])
+
+    // Settings once on startup (loadSettings also sets `user`, so it must not
+    // depend on it); user-scoped data whenever the user changes.
     useEffect(() => {
         loadSettings()
-        loadRecipes()
-        loadNotifications()
-    }, [user])
+    }, [loadSettings])
 
     useEffect(() => {
-        Appearance.setColorScheme(appearance ?? null) // null = follow system
-    }, [appearance])
+        loadRecipes()
+        loadNotifications()
+    }, [user, loadRecipes, loadNotifications])
 
     useShake(openAssistant)
     useNetworkMonitor()
@@ -131,60 +124,56 @@ export default function RootLayout() {
             globalHandlers={PRESSABLES_HANDLERS}
         >
             <GestureHandlerRootView style={[styles.root, { backgroundColor: vars.backgroundColor }]}>
-                <SelectUser />
-                <GradientBackground />
-                <StatusBar barStyle={theme === "light" ? "dark-content" : "light-content"} animated />
+                {/* Everything inside is captured for the circular theme reveal. */}
+                <ThemeTransition>
+                    <SelectUser />
+                    <StatusBar barStyle={appearance === "light" ? "dark-content" : "light-content"} animated />
 
-                <KeyboardAvoidingView
-                    style={styles.fill}
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    keyboardVerticalOffset={0}
-                >
-                    <Drawer
-                        screenListeners={{ drawerItemPress: softHaptic }}
-                        screenOptions={({ navigation }) => ({
-                            title: "",
-                            headerTransparent: true,
-                            headerStyle: styles.transparentHeader,
-                            headerLeft: () => (inRecipeDetail ? null : <NavButton open={navigation.toggleDrawer} />),
-                            headerRight: () => (inRecipeDetail ? null : <Header />),
-                            headerBackground: () => (inRecipeDetail ? null : <CustomHeader />),
-                            swipeEdgeWidth: 200,
-                            lazy: true,
-                            detachInactiveScreens: true,
-                            drawerType: "slide",
-                            drawerActiveTintColor: vars.textColor,
-                            drawerInactiveTintColor: vars.textColor,
-                            drawerActiveBackgroundColor: "transparent",
-                            drawerLabelStyle: styles.drawerLabel,
-                        })}
-                        drawerContent={(props) => (
-                            <CustomDrawerContent
-                                {...props}
-                                openThemes={themesActions.open}
-                                openUsers={usersActions.open}
-                            />
-                        )}
-                    >
-                        {DRAWER_SCREENS.map(({ name, label, Icon, adminOnly }) => (
-                            <Drawer.Screen
-                                key={name}
-                                name={name}
-                                options={{
-                                    drawerLabel: label,
-                                    drawerIcon: ({ color }) => <Icon color={color} size={ICON_SIZE} strokeWidth={2} />,
-                                    drawerItemStyle: adminOnly && !isAdmin ? styles.hidden : undefined,
-                                }}
-                            />
-                        ))}
-                    </Drawer>
-                </KeyboardAvoidingView>
+                    {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
+                    <View style={styles.fill}>
+                        <Drawer
+                            detachInactiveScreens
+                            // Every screen draws its own floating header inside DrawerScene, so the
+                            // header rounds and dims together with the screen when the drawer opens.
+                            screenLayout={({ children, navigation }) => (
+                                <DrawerScene openDrawer={navigation.openDrawer}>{children}</DrawerScene>
+                            )}
+                            screenOptions={{
+                                headerShown: false,
+                                // The navigator paints each scene with its theme background (white).
+                                // DrawerScene draws its own, so this must stay clear or the white
+                                // shows behind the rounded corners while the drawer is open.
+                                sceneStyle: styles.clearScene,
+                                swipeEdgeWidth: 200,
+                                lazy: true,
+                                // "back": the drawer stays put underneath and the screen slides over it.
+                                drawerType: "back",
+                                overlayColor: "transparent",
+                                drawerStyle: { width: "80%", backgroundColor: vars.backgroundColor },
+                            }}
+                            drawerContent={(props) => (
+                                <CustomDrawerContent
+                                    {...props}
+                                    entries={DRAWER_ENTRIES}
+                                    isAdmin={isAdmin}
+                                    openThemes={themesActions.open}
+                                    openUsers={usersActions.open}
+                                    openAssistant={provider === "disabled" ? undefined : openAssistant}
+                                />
+                            )}
+                        >
+                            {DRAWER_SCREEN_NAMES.map((name) => (
+                                <Drawer.Screen key={name} name={name} />
+                            ))}
+                        </Drawer>
+                    </View>
 
-                <ThemesBottomSheet sheetRef={themesRefs.bottomSheetRef} close={themesActions.close} />
-                <UsersBottomSheet sheetRef={usersRefs.bottomSheetRef} close={usersActions.close} />
-                <AiChatBottomSheet pathname={pathname} sheetRef={assistantSheetRef} onClose={closeAssistant} />
+                    <ThemesBottomSheet sheetRef={themesRefs.bottomSheetRef} close={themesActions.close} />
+                    <UsersBottomSheet sheetRef={usersRefs.bottomSheetRef} close={usersActions.close} />
+                    <AiChatBottomSheet pathname={pathname} sheetRef={assistantSheetRef} onClose={closeAssistant} />
 
-                <Toast config={TOAST_CONFIG} topOffset={100} />
+                    <Toast config={TOAST_CONFIG} topOffset={100} />
+                </ThemeTransition>
             </GestureHandlerRootView>
         </PressablesConfig>
     )
@@ -199,14 +188,7 @@ const styles = StyleSheet.create({
         flex: 1,
         height: "100%",
     },
-    transparentHeader: {
+    clearScene: {
         backgroundColor: "transparent",
-    },
-    drawerLabel: {
-        fontSize: 15,
-        fontWeight: "500",
-    },
-    hidden: {
-        display: "none",
     },
 })

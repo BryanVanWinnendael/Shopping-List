@@ -130,7 +130,7 @@ export const DISHES: { value: string; label: string }[] = [
     { value: "barbecuen", label: "Barbecue" },
     { value: "broodgerecht", label: "Bread dish" },
     { value: "carpaccio", label: "Carpaccio" },
-    { value: "confituurgelei", label: "Confit egg" },
+    { value: "confituurgelei", label: "Jam and jelly" },
     { value: "curry", label: "Curry" },
     { value: "eigerecht", label: "Egg dish" },
     { value: "fruitgerecht", label: "Fruit dish" },
@@ -172,7 +172,7 @@ export const DISHES: { value: string; label: string }[] = [
 export const SPECIALS: { value: string; label: string }[] = [
     { value: "caloriearm", label: "Low calorie" },
     { value: "cholesterolarm", label: "Low cholesterol" },
-    { value: "hoogvezelgehalte", label: "High fibre" },
+    { value: "hoogvezelgehalte", label: "High fiber" },
     { value: "koolhydraatarm", label: "Low carb" },
     { value: "lactosevrij", label: "Lactose free" },
     { value: "suikerarm", label: "Low sugar" },
@@ -201,3 +201,6 @@ export const DEBOUNCE_TIME = 1000
 export const VERSION = Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? "Unknown"
 
 export const HEADER_HEIGHT = 110
+// The floating header row (menu button + title pill), positioned from the safe area.
+export const HEADER_ROW_TOP = 4
+export const HEADER_ROW_HEIGHT = 52

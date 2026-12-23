@@ -1,71 +1,146 @@
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from "react-native"
+import { LayoutChangeEvent, Modal, Pressable, StyleSheet, Text, View } from "react-native"
+import Animated, {
+    Easing,
+    Extrapolation,
+    interpolate,
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+    withTiming,
+} from "react-native-reanimated"
 import * as ImagePicker from "expo-image-picker"
 import { PressableScale } from "pressto"
 import { SaveFormat, useImageManipulator } from "expo-image-manipulator"
 import { useEffect, useRef, useState } from "react"
 import useThemes from "@/hooks/themes/useThemes"
 import { type CameraType, CameraView, useCameraPermissions } from "expo-camera"
-import { Camera, ImagePlus, RotateCcw, X } from "lucide-react-native"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, FAB_SIZE } from "@/lib/theme"
+import { Camera, ImagePlus, Images, RotateCcw, X } from "lucide-react-native"
+import {
+    BORDER_RADIUS_FULL,
+    BORDER_RADIUS_S,
+    COMPOSER_BUTTON_INSET,
+    COMPOSER_BUTTON_SIZE,
+    COMPOSER_MIN_HEIGHT,
+    DISPLAY_FONT,
+    SPACING,
+} from "@/lib/theme"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 
 type Props = {
     onPick: (uri: string, image: ImagePicker.ImagePickerAsset) => void
-    type: "list" | "recipe"
+    /** "list": inside the composer, "row": at the start of a form row, "recipe": a labelled button. */
+    type: "list" | "row" | "recipe"
     onFocus?: () => void
     onBlur?: () => void
 }
 
 const FIFTEEN_MB = 15 * 1024 * 1024
 
+const MENU_WIDTH = 250
+const MENU_ROW_HEIGHT = 52
+const MENU_HEIGHT = MENU_ROW_HEIGHT * 2 + SPACING.s * 2
+const MENU_START_SCALE = 0.2
+// Same corners as the composer bar, which the open menu lines up with.
+const SURFACE_RADIUS = COMPOSER_MIN_HEIGHT / 2
+
+// Fitted to a recording of the iOS glass menu this copies: it opens critically
+// damped (no bounce) and closes about twice as fast.
+const OPEN_SPRING = { mass: 1, stiffness: 576, damping: 48 }
+const CLOSE_SPRING = { mass: 1, stiffness: 1444, damping: 65, overshootClamping: true }
+const CONTENT_IN = { duration: 150, easing: Easing.linear }
+const CONTENT_OUT = { duration: 60, easing: Easing.linear }
+
+/**
+ * Photo button that itself grows into the "Camera / Photos" menu and
+ * shrinks back into the button, like the iOS glass menus. One progress value
+ * drives the shape on the UI thread, so a tap halfway simply turns it around.
+ */
 export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = () => {} }: Props) {
+    const isList = type === "list"
+    const isIconOnly = type !== "recipe"
     const { vars, theme } = useThemes()
 
     const [permission, requestPermission] = useCameraPermissions()
 
     const [pickedUri, setPickedUri] = useState<string | null>(null)
-    const [menuVisible, setMenuVisible] = useState(false)
+    // The recipe forms can hold many of these, so they mount the menu on the
+    // first touch and keep it. The composer has just one: ready from the start.
+    const [menuMounted, setMenuMounted] = useState(isList)
+    const [menuOpen, setMenuOpen] = useState(false)
     const [cameraVisible, setCameraVisible] = useState(false)
     const [facing, setFacing] = useState<CameraType>("back")
 
     const cameraRef = useRef<CameraView>(null)
 
-    /*
-     * Only animate scale.
-     *
-     * Do NOT animate opacity on a parent of GlassView.
-     */
-    const menuScale = useRef(new Animated.Value(0.82)).current
+    const menuLaidOut = useRef(false)
+    const openOnLayout = useRef(false)
+
+    const outset = isList ? COMPOSER_BUTTON_INSET : 0
+
+    const progress = useSharedValue(0)
+    const contentOpacity = useSharedValue(0)
+    const buttonWidth = useSharedValue(COMPOSER_BUTTON_SIZE)
+    const buttonHeight = useSharedValue(COMPOSER_BUTTON_SIZE)
+
+    const surfaceStyle = useAnimatedStyle(() => ({
+        width: interpolate(progress.get(), [0, 1], [buttonWidth.get(), MENU_WIDTH]),
+        height: interpolate(progress.get(), [0, 1], [buttonHeight.get(), MENU_HEIGHT]),
+        // The button is flat; the glass takes over as it starts to grow.
+        opacity: interpolate(progress.get(), [0, 0.12], [0, 1], Extrapolation.CLAMP),
+        // Inside the composer the menu slides out to the bar's own corner.
+        transform: [{ translateX: -outset * progress.get() }, { translateY: outset * progress.get() }],
+    }))
+
+    // The rows are laid out once at full size and scale along with the surface.
+    const contentStyle = useAnimatedStyle(() => ({
+        opacity: contentOpacity.get(),
+        transform: [{ scale: interpolate(progress.get(), [0, 1], [MENU_START_SCALE, 1]) }],
+    }))
+
+    const buttonStyle = useAnimatedStyle(() => ({
+        opacity: interpolate(progress.get(), [0, 0.15], [1, 0], Extrapolation.CLAMP),
+    }))
+
+    const handleButtonLayout = (event: LayoutChangeEvent) => {
+        buttonWidth.set(event.nativeEvent.layout.width)
+        buttonHeight.set(event.nativeEvent.layout.height)
+    }
 
     const manipulator = useImageManipulator(pickedUri ?? "")
+
+    const prepareMenu = () => setMenuMounted(true)
+
+    const animateMenuIn = () => {
+        progress.set(withSpring(1, OPEN_SPRING))
+        contentOpacity.set(withTiming(1, CONTENT_IN))
+    }
+
+    const handleMenuLayout = () => {
+        menuLaidOut.current = true
+        if (!openOnLayout.current) return
+
+        openOnLayout.current = false
+        animateMenuIn()
+    }
 
     const openMenu = () => {
         onFocus()
 
-        setMenuVisible(true)
+        setMenuMounted(true)
+        setMenuOpen(true)
 
-        menuScale.setValue(0.82)
-
-        requestAnimationFrame(() => {
-            Animated.spring(menuScale, {
-                toValue: 1,
-                friction: 8,
-                tension: 110,
-                useNativeDriver: true,
-            }).start()
-        })
+        // A very quick first tap can beat the mount; don't animate a menu that isn't there yet.
+        if (menuLaidOut.current) animateMenuIn()
+        else openOnLayout.current = true
     }
 
     const closeMenu = () => {
         onBlur()
 
-        Animated.timing(menuScale, {
-            toValue: 0.96,
-            duration: 70,
-            useNativeDriver: true,
-        }).start(() => {
-            setMenuVisible(false)
-        })
+        openOnLayout.current = false
+        setMenuOpen(false)
+        progress.set(withSpring(0, CLOSE_SPRING))
+        contentOpacity.set(withTiming(0, CONTENT_OUT))
     }
 
     const pickImageLibrary = async () => {
@@ -159,74 +234,32 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
 
     const renderMenu = () => (
         <>
-            {menuVisible && (
-                <>
-                    <Pressable onPress={closeMenu} style={styles.menuBackdrop} />
+            {menuOpen && <Pressable onPress={closeMenu} accessibilityLabel="Close menu" style={styles.menuBackdrop} />}
+
+            {menuMounted && (
+                <Animated.View pointerEvents={menuOpen ? "box-none" : "none"} style={[styles.surface, surfaceStyle]}>
+                    <LiquidGlassView key={theme} style={styles.glass}>
+                        {null}
+                    </LiquidGlassView>
 
                     <Animated.View
-                        style={[
-                            styles.menuWrapper,
-                            type === "recipe" && styles.recipeMenuWrapper,
-                            {
-                                transform: [
-                                    {
-                                        scale: menuScale,
-                                    },
-                                ],
-                            },
-                        ]}
+                        onLayout={handleMenuLayout}
+                        pointerEvents={menuOpen ? "auto" : "none"}
+                        accessibilityElementsHidden={!menuOpen}
+                        importantForAccessibility={menuOpen ? "auto" : "no-hide-descendants"}
+                        style={[styles.menuContent, contentStyle]}
                     >
-                        <LiquidGlassView key={theme} style={styles.menu} isInteractive>
-                            <PressableScale onPress={openCamera} style={styles.menuItem}>
-                                <View
-                                    style={[
-                                        styles.menuIcon,
-                                        {
-                                            backgroundColor: vars.secondaryBackgroundColor,
-                                        },
-                                    ]}
-                                >
-                                    <Camera size={18} color={vars.textColor} strokeWidth={2} />
-                                </View>
+                        <PressableScale onPress={openCamera} accessibilityRole="button" style={styles.menuItem}>
+                            <Camera size={22} color={vars.textColor} strokeWidth={2} />
+                            <Text style={[styles.menuText, { color: vars.textColor }]}>Camera</Text>
+                        </PressableScale>
 
-                                <Text
-                                    style={[
-                                        styles.menuText,
-                                        {
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                >
-                                    Take Photo
-                                </Text>
-                            </PressableScale>
-
-                            <PressableScale onPress={pickImageLibrary} style={styles.menuItem}>
-                                <View
-                                    style={[
-                                        styles.menuIcon,
-                                        {
-                                            backgroundColor: vars.secondaryBackgroundColor,
-                                        },
-                                    ]}
-                                >
-                                    <ImagePlus size={18} color={vars.textColor} strokeWidth={2} />
-                                </View>
-
-                                <Text
-                                    style={[
-                                        styles.menuText,
-                                        {
-                                            color: vars.textColor,
-                                        },
-                                    ]}
-                                >
-                                    Choose Photo
-                                </Text>
-                            </PressableScale>
-                        </LiquidGlassView>
+                        <PressableScale onPress={pickImageLibrary} accessibilityRole="button" style={styles.menuItem}>
+                            <Images size={22} color={vars.textColor} strokeWidth={2} />
+                            <Text style={[styles.menuText, { color: vars.textColor }]}>Photos</Text>
+                        </PressableScale>
                     </Animated.View>
-                </>
+                </Animated.View>
             )}
         </>
     )
@@ -243,20 +276,32 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
                         animateShutter
                     />
 
-                    <LiquidGlassView style={styles.cameraCloseGlass} isInteractive>
-                        <PressableScale onPress={() => setCameraVisible(false)} style={styles.cameraControl}>
-                            <X size={20} color="#fff" strokeWidth={2} />
-                        </PressableScale>
-                    </LiquidGlassView>
+                    {/* Controls over the live photo: plain black/white so they read on any scene. */}
+                    <PressableScale
+                        onPress={() => setCameraVisible(false)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Close camera"
+                        style={[styles.cameraControl, styles.cameraClose]}
+                    >
+                        <X size={20} color="#fff" strokeWidth={2.4} />
+                    </PressableScale>
 
-                    <LiquidGlassView style={styles.cameraFlipGlass} isInteractive>
-                        <PressableScale onPress={flipCamera} style={styles.cameraControl}>
-                            <RotateCcw size={19} color="#fff" strokeWidth={2} />
-                        </PressableScale>
-                    </LiquidGlassView>
+                    <PressableScale
+                        onPress={flipCamera}
+                        accessibilityRole="button"
+                        accessibilityLabel="Flip camera"
+                        style={[styles.cameraControl, styles.cameraFlip]}
+                    >
+                        <RotateCcw size={19} color="#fff" strokeWidth={2.4} />
+                    </PressableScale>
 
                     <View style={styles.cameraBottom}>
-                        <Pressable onPress={takePhoto} style={styles.shutterOuter}>
+                        <Pressable
+                            onPress={takePhoto}
+                            accessibilityRole="button"
+                            accessibilityLabel="Take photo"
+                            style={styles.shutterOuter}
+                        >
                             <View style={styles.shutterInner} />
                         </Pressable>
                     </View>
@@ -265,126 +310,104 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
         </Modal>
     )
 
-    if (type === "list") {
-        return (
-            <View style={styles.listContainer}>
-                <LiquidGlassView style={styles.listGlass} isInteractive>
-                    <PressableScale onPress={openMenu} style={styles.listButton}>
-                        <ImagePlus size={20} color={vars.textColor} strokeWidth={2} />
-                    </PressableScale>
-                </LiquidGlassView>
-
-                {renderMenu()}
-                {renderCamera()}
-            </View>
-        )
-    }
-
     return (
-        <>
-            <PressableScale
-                onPress={openMenu}
-                style={{
-                    marginTop: 12,
-                    paddingVertical: 12,
-                    paddingHorizontal: 12,
-                    borderRadius: BORDER_RADIUS_L,
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderWidth: 1,
-                    borderColor: vars.secondaryBorderColor,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                }}
+        <View style={isIconOnly ? styles.iconContainer : styles.recipeContainer}>
+            <Animated.View
+                onLayout={handleButtonLayout}
+                accessibilityElementsHidden={menuOpen}
+                importantForAccessibility={menuOpen ? "no-hide-descendants" : "auto"}
+                style={buttonStyle}
             >
-                <ImagePlus size={15} color={vars.textColor} strokeWidth={2} />
-
-                <Text
-                    style={{
-                        color: vars.textColor,
-                        fontSize: 13,
-                        fontWeight: "600",
-                    }}
+                <PressableScale
+                    onPressIn={prepareMenu}
+                    onPress={openMenu}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add image"
+                    style={[
+                        isIconOnly ? styles.iconButton : styles.recipeButton,
+                        type === "row" && styles.rowButton,
+                        { backgroundColor: vars.secondaryBackgroundColor },
+                    ]}
                 >
-                    Add Image
-                </Text>
-            </PressableScale>
+                    <ImagePlus size={isIconOnly ? 20 : 17} color={vars.textColor} strokeWidth={2.2} />
+
+                    {!isIconOnly && <Text style={[styles.recipeButtonText, { color: vars.textColor }]}>Add image</Text>}
+                </PressableScale>
+            </Animated.View>
 
             {renderMenu()}
             {renderCamera()}
-        </>
+        </View>
     )
 }
 
 const styles = StyleSheet.create({
-    listContainer: {
-        width: FAB_SIZE,
-        height: FAB_SIZE,
-        position: "relative",
+    iconContainer: {
+        width: COMPOSER_BUTTON_SIZE,
+        height: COMPOSER_BUTTON_SIZE,
         zIndex: 100,
-        overflow: "visible",
     },
-    listGlass: {
-        width: FAB_SIZE,
-        height: FAB_SIZE,
+    recipeContainer: {
+        marginTop: SPACING.m,
+        zIndex: 100,
+    },
+    iconButton: {
+        width: COMPOSER_BUTTON_SIZE,
+        height: COMPOSER_BUTTON_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    listButton: {
-        width: "100%",
-        height: "100%",
         alignItems: "center",
         justifyContent: "center",
     },
-    menuWrapper: {
+    // The same tile the picked photo will fill.
+    rowButton: {
+        borderRadius: BORDER_RADIUS_S,
+        borderCurve: "continuous",
+    },
+    surface: {
         position: "absolute",
         left: 0,
         bottom: 0,
-        width: 250,
-        transformOrigin: "bottom left",
         zIndex: 200,
     },
-    recipeMenuWrapper: {
-        left: 0,
-        bottom: 0,
+    glass: {
+        ...StyleSheet.absoluteFill,
+        borderRadius: SURFACE_RADIUS,
+        borderCurve: "continuous",
     },
-    menu: {
-        width: "100%",
-        borderRadius: BORDER_RADIUS_L,
-        padding: 6,
-        overflow: "hidden",
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
+    menuContent: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: MENU_WIDTH,
+        height: MENU_HEIGHT,
+        padding: SPACING.s,
+        transformOrigin: "top left",
     },
     menuItem: {
-        height: 54,
+        height: MENU_ROW_HEIGHT,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 10,
-        borderRadius: 18,
-    },
-    menuIcon: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        alignItems: "center",
-        justifyContent: "center",
-        marginRight: 11,
+        gap: SPACING.l,
+        paddingHorizontal: SPACING.l,
     },
     menuText: {
-        fontSize: 16,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 17,
         fontWeight: "500",
+    },
+    recipeButton: {
+        minHeight: 44,
+        paddingHorizontal: SPACING.l,
+        borderRadius: BORDER_RADIUS_FULL,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: SPACING.s,
+    },
+    recipeButtonText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 15,
+        fontWeight: "700",
     },
     menuBackdrop: {
         position: "absolute",
@@ -406,47 +429,28 @@ const styles = StyleSheet.create({
         minHeight: 380,
         backgroundColor: "#000",
         borderRadius: 48,
+        borderCurve: "continuous",
         overflow: "hidden",
         position: "relative",
     },
     cameraPreview: {
         ...StyleSheet.absoluteFill,
     },
-    cameraCloseGlass: {
-        position: "absolute",
-        top: 14,
-        left: 14,
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    cameraFlipGlass: {
-        position: "absolute",
-        top: 14,
-        right: 14,
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
     cameraControl: {
-        width: "100%",
-        height: "100%",
+        position: "absolute",
+        top: 16,
+        width: 44,
+        height: 44,
+        borderRadius: BORDER_RADIUS_FULL,
+        backgroundColor: "rgba(0,0,0,0.45)",
         alignItems: "center",
         justifyContent: "center",
+    },
+    cameraClose: {
+        left: 16,
+    },
+    cameraFlip: {
+        right: 16,
     },
     cameraBottom: {
         position: "absolute",

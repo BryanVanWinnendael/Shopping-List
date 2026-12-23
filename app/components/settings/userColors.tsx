@@ -1,62 +1,25 @@
-import { StyleSheet, Text, View } from "react-native"
+import { Fragment } from "react"
+import { StyleSheet, View } from "react-native"
 import { Users } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { USERS_ARRAY } from "@/lib/constants"
 import Accordion from "@/components/accordion"
 import UserColor from "@/components/settings/userColor"
 import CustomSwitch from "@/components/customSwitch"
-import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L } from "@/lib/theme"
+import { RowDivider } from "@/components/ui"
+import { ROW_DIVIDER_INSET, SettingsRow } from "@/components/settings/row"
 
 export default function UserColors() {
-    const { vars, theme } = useThemes()
     const { setUserColors, userColors } = useSettingsStore()
 
     return (
-        <View
-            style={[
-                styles.container,
-                {
-                    backgroundColor: vars.secondaryBackgroundColor,
-                    borderColor: vars.secondaryBorderColor,
-                },
-            ]}
-        >
-            <View style={styles.header}>
-                <View style={styles.titleContainer}>
-                    <LiquidGlassView style={styles.iconGlass}>
-                        <View style={styles.iconWrapper}>
-                            <Users size={18} strokeWidth={2} color={vars.accentColor} />
-                        </View>
-                    </LiquidGlassView>
-
-                    <View style={styles.textContainer}>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: vars.textColor,
-                                },
-                            ]}
-                        >
-                            User Colors
-                        </Text>
-
-                        <Text
-                            style={[
-                                styles.subtitle,
-                                {
-                                    color: theme === "light" ? "#6b7280" : "#9ca3af",
-                                },
-                            ]}
-                        >
-                            Enable custom label colors for each user
-                        </Text>
-                    </View>
-                </View>
-
+        <SettingsRow
+            Icon={Users}
+            tint="lilac"
+            title="User colors"
+            subtitle="Give each person's name its own color"
+            right={
                 <CustomSwitch
                     value={userColors.enabled}
                     onChange={(val) =>
@@ -66,74 +29,24 @@ export default function UserColors() {
                         })
                     }
                 />
-            </View>
-
-            <Accordion expanded={userColors.enabled} style={styles.accordion}>
-                <View style={styles.userList}>
+            }
+        >
+            <Accordion expanded={userColors.enabled} contentStyle={styles.accordionContent}>
+                <View>
                     {USERS_ARRAY.map((user, index) => (
-                        <UserColor user={user} key={index} />
+                        <Fragment key={index}>
+                            <RowDivider inset={ROW_DIVIDER_INSET} />
+                            <UserColor user={user} />
+                        </Fragment>
                     ))}
                 </View>
             </Accordion>
-        </View>
+        </SettingsRow>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        borderRadius: BORDER_RADIUS_L,
-        marginHorizontal: 8,
-        paddingHorizontal: 18,
-        paddingTop: 18,
-        borderWidth: 1,
-        overflow: "hidden",
-    },
-    header: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 14,
-    },
-    titleContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        flex: 1,
-        gap: 12,
-    },
-    textContainer: {
-        flex: 1,
-    },
-    iconGlass: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    iconWrapper: {
-        width: 42,
-        height: 42,
-        borderRadius: BORDER_RADIUS_FULL,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    title: {
-        fontSize: 18,
-        fontWeight: "700",
-    },
-    subtitle: {
-        fontSize: 13,
-        marginTop: 2,
-    },
-    accordion: {
-        marginTop: 20,
-    },
-    userList: {
-        gap: 12,
+    accordionContent: {
+        paddingBottom: 0,
     },
 })

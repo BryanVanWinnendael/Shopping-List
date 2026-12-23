@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
+import { useLocalSearchParams } from "expo-router"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 import useOnlineRecipes from "@/hooks/recipes/useOnlineRecipes"
 import { List } from "@/components/online-recipes/list"
@@ -10,7 +12,8 @@ import { useAiContextStore } from "@/stores/useAiContextStore"
 
 export default function OnlineRecipes() {
     const { vars } = useThemes()
-    const { actions, states } = useOnlineRecipes()
+    const { q, t } = useLocalSearchParams<{ q?: string; t?: string }>()
+    const { actions, states } = useOnlineRecipes(q, t)
     const setOnlineRecipes = useAiContextStore((state) => state.setOnlineRecipes)
 
     useEffect(() => {
@@ -28,19 +31,24 @@ export default function OnlineRecipes() {
                 onRefresh={actions.refresh}
                 results={states.recipes}
                 variant={states.style}
+                searching={states.isSearching}
+                noMatches={states.totalRecipes === 0}
+                onClearFilters={states.filtered ? actions.clearFilters : undefined}
             />
 
-            <SearchBar
-                value={states.query}
-                onChange={actions.updateQuery}
-                focused={searchFocused}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-            />
+            <KeyboardDock>
+                <SearchBar
+                    value={states.query}
+                    onChange={actions.updateQuery}
+                    focused={searchFocused}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                />
 
-            <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
+                <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
 
-            <OnlineRecipeFilters filter={states.filter} onApply={actions.setFilters} />
+                <OnlineRecipeFilters filter={states.filter} total={states.totalRecipes} onChange={actions.setFilters} />
+            </KeyboardDock>
         </View>
     )
 }
@@ -48,6 +56,5 @@ export default function OnlineRecipes() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingHorizontal: 12,
     },
 })

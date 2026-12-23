@@ -1,89 +1,132 @@
-import { useCallback } from "react"
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native"
-import { ScrollText } from "lucide-react-native"
-import Log from "@/components/logs/log"
+import { useCallback, useMemo } from "react"
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
+import LogRow from "@/components/logs/logRow"
+import { Filters, Overview } from "@/components/logs/overview"
 import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
+import { DisplayText, EmptyState } from "@/components/ui"
+import { useLogs } from "@/hooks/logs/useLogs"
 import useThemes from "@/hooks/themes/useThemes"
-import { Trace } from "@/types/generated/models/trace"
-import { HEADER_HEIGHT } from "@/lib/constants"
+import useHeaderInset from "@/hooks/useHeaderInset"
+import { formatDay, LogEntry } from "@/lib/logView"
+import { DOCK_BOTTOM, FAB_SIZE, SPACING } from "@/lib/theme"
 
-type Props = {
-    traces: Trace[]
-    loading: boolean
-    refreshing: boolean
-    onRefresh: () => void
-    onEndReached: () => void
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6]
+
+type Item = { type: "day"; title: string } | { type: "entry"; entry: LogEntry; first: boolean; last: boolean }
+
+/** Day titles between the rows; the rows of one day form one card. */
+function toItems(entries: LogEntry[]) {
+    const now = Date.now()
+    const days = entries.map((entry) => formatDay(entry.time, now))
+
+    return entries.flatMap((entry, index): Item[] => {
+        const first = days[index] !== days[index - 1]
+        const row: Item = { type: "entry", entry, first, last: days[index] !== days[index + 1] }
+        return first ? [{ type: "day", title: days[index] }, row] : [row]
+    })
 }
 
-const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
+const keyExtractor = (item: Item) => (item.type === "day" ? `day-${item.title}` : item.entry.id)
 
-function SkeletonRows() {
-    return (
-        <>
-            {SKELETON_ROWS.map((index) => (
-                <ProductRowSkeleton key={`skeleton-${index}`} index={index} />
-            ))}
-        </>
-    )
+type Props = ReturnType<typeof useLogs> & {
+    onOpen: (entry: LogEntry) => void
 }
 
-const keyExtractor = (item: Trace) => item.traceId
-
-function EmptyState() {
+export default function List({ states, actions, onOpen }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
+    const { entries, found, visible, loading, failed, refreshing, filter } = states
 
-    return (
-        <View style={styles.empty}>
-            <ScrollText size={28} color={vars.secondaryTextColor} />
-            <Text style={[styles.emptyTitle, { color: vars.textColor }]}>No logs found</Text>
-            <Text style={[styles.emptySubtitle, { color: vars.secondaryTextColor }]}>
-                Logs appear here as you use the app.
-            </Text>
-        </View>
+    const items = useMemo(() => toItems(visible), [visible])
+
+    const renderItem = useCallback(
+        ({ item }: { item: Item }) =>
+            item.type === "day" ? (
+                <DisplayText style={styles.day}>{item.title}</DisplayText>
+            ) : (
+                <LogRow entry={item.entry} first={item.first} last={item.last} onPress={onOpen} />
+            ),
+        [onOpen]
     )
-}
 
-export default function List({ traces, loading, onEndReached, refreshing, onRefresh }: Props) {
-    const renderItem = useCallback(({ item }: { item: Trace }) => <Log trace={item} />, [])
-    const isInitialLoading = loading && traces.length === 0
+    const showEverything = () => {
+        actions.setFilter("all")
+        actions.setQuery("")
+    }
+
+    const empty = entries.length ? (
+        <EmptyState
+            mood="sleepy"
+            title="No logs match"
+            body="Try another word or another filter."
+            action="Show everything"
+            onAction={showEverything}
+            style={styles.empty}
+        />
+    ) : loading ? (
+        <View>
+            {SKELETON_ROWS.map((index) => (
+                <ProductRowSkeleton key={index} index={index} />
+            ))}
+        </View>
+    ) : failed ? (
+        <EmptyState
+            mood="sad"
+            title="Couldn't load the logs"
+            body="Check that the server is running."
+            action="Try again"
+            onAction={() => void actions.refresh()}
+        />
+    ) : (
+        <EmptyState mood="sleepy" title="No logs yet" body="Logs appear here as you use the app." />
+    )
 
     return (
         <FlatList
-            data={traces}
+            data={items}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
-            onEndReached={onEndReached}
-            onEndReachedThreshold={0.5}
-            refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            initialNumToRender={14}
+            refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={actions.refresh} />}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
-            ListEmptyComponent={isInitialLoading ? <SkeletonRows /> : <EmptyState />}
-            ListFooterComponent={loading && !isInitialLoading ? <ActivityIndicator style={styles.loader} /> : null}
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
+            ListHeaderComponent={
+                entries.length ? (
+                    <View>
+                        <Overview entries={entries} />
+                        <Filters entries={found} filter={filter} onChange={actions.setFilter} />
+                    </View>
+                ) : undefined
+            }
+            ListEmptyComponent={empty}
+            ListFooterComponent={
+                loading && !refreshing && entries.length ? (
+                    <ActivityIndicator color={vars.secondaryTextColor} style={styles.loader} />
+                ) : undefined
+            }
         />
     )
 }
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: HEADER_HEIGHT,
-        paddingBottom: 90,
+        paddingHorizontal: SPACING.l,
+        paddingBottom: DOCK_BOTTOM + FAB_SIZE + SPACING.xl,
     },
-    loader: {
-        marginTop: 10,
+    day: {
+        fontSize: 20,
+        letterSpacing: -0.2,
+        marginTop: SPACING.m,
+        marginBottom: SPACING.s,
     },
     empty: {
-        alignItems: "center",
-        justifyContent: "center",
-        paddingTop: 80,
-        gap: 8,
+        marginTop: SPACING.m,
     },
-    emptyTitle: {
-        fontSize: 16,
-        fontWeight: "600",
-        marginTop: 4,
-    },
-    emptySubtitle: {
-        fontSize: 13,
+    loader: {
+        marginTop: SPACING.l,
     },
 })

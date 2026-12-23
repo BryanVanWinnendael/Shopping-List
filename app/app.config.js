@@ -12,7 +12,8 @@ export default {
         splash: {
             image: "./assets/splash-icon.png",
             resizeMode: "contain",
-            backgroundColor: "#ffffff",
+            // Garden cream, so launch flows straight into the first screen.
+            backgroundColor: "#FBF7F0",
         },
 
         ios: {
@@ -24,6 +25,8 @@ export default {
             infoPlist: {
                 ITSAppUsesNonExemptEncryption: false,
                 CFBundleDisplayName: "Shopping List",
+                // Let animations run at 120fps on ProMotion iPhones instead of the 60fps cap.
+                CADisableMinimumFrameDurationOnPhone: true,
             },
             googleServicesFile: process.env.GOOGLE_SERVICES_PLIST,
             config: {
@@ -35,7 +38,7 @@ export default {
         android: {
             adaptiveIcon: {
                 foregroundImage: "./assets/adaptive-icon.png",
-                backgroundColor: "#ffffff",
+                backgroundColor: "#FBF7F0",
             },
             edgeToEdgeEnabled: true,
             package: "com.bryanvw.shoppinglist",

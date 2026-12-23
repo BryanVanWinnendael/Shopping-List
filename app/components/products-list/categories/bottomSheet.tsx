@@ -1,10 +1,10 @@
-import { BlurView } from "expo-blur"
 import { RefObject } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import UpdateCategoryList from "@/components/products-list/categories/updateCategoryList"
 import useThemes from "@/hooks/themes/useThemes"
 import { Category } from "@/types/generated/models/category"
+import { DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
     bottomSheetRef: RefObject<BottomSheetRef | null>
@@ -13,7 +13,7 @@ type Props = {
 }
 
 export default function BottomSheet({ bottomSheetRef, updateCategory, close }: Props) {
-    const { vars, appearance } = useThemes()
+    const { vars } = useThemes()
 
     return (
         <AppBottomSheet
@@ -25,11 +25,9 @@ export default function BottomSheet({ bottomSheetRef, updateCategory, close }: P
             backgroundMode="adaptive"
         >
             <View style={styles.container}>
-                <View style={styles.headerWrapper}>
-                    <BlurView intensity={10} tint={appearance} style={styles.blurContent}>
-                        <Text style={[styles.title, { color: vars.textColor }]}>Select Category</Text>
-                    </BlurView>
-                </View>
+                <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
+                    Pick a category
+                </Text>
 
                 <UpdateCategoryList updateCategory={updateCategory} />
             </View>
@@ -41,23 +39,13 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
     },
-    headerWrapper: {
-        position: "absolute",
-        top: -40,
-        left: 0,
-        right: 0,
-        height: 88,
-        zIndex: 10,
-        overflow: "hidden",
-    },
-    blurContent: {
-        flex: 1,
-        paddingHorizontal: 20,
-        paddingTop: 48,
-        paddingBottom: 10,
-    },
     title: {
+        fontFamily: DISPLAY_FONT,
         fontSize: 22,
-        fontWeight: "700",
+        fontWeight: "800",
+        letterSpacing: -0.3,
+        paddingHorizontal: SPACING.l + 4,
+        paddingTop: SPACING.s,
+        paddingBottom: SPACING.m,
     },
 })

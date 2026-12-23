@@ -1,11 +1,11 @@
 import { StyleSheet, View } from "react-native"
 import { useSharedValue } from "react-native-reanimated"
-import Background from "@/components/online-recipes/details/background"
+import Background, { IMAGE_HEIGHT } from "@/components/online-recipes/details/background"
 import Buttons from "@/components/online-recipes/details/buttons"
 import RecipeContent from "@/components/online-recipes/details/content"
 import useThemes from "@/hooks/themes/useThemes"
 import Skeleton from "@/components/native/skeleton"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, BORDER_RADIUS_XL, SPACING } from "@/lib/theme"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
@@ -35,11 +35,13 @@ export default function DetailsScreen({ recipe, open }: Props) {
 }
 
 function DetailsSkeleton() {
+    const { vars } = useThemes()
+
     return (
         <View style={styles.content}>
             <Skeleton style={styles.skeletonBanner} />
 
-            <View style={styles.skeletonBody}>
+            <View style={[styles.skeletonBody, { backgroundColor: vars.backgroundColor }]}>
                 <Skeleton delay={60} style={styles.skeletonTitle} />
 
                 <View style={styles.skeletonMetaRow}>
@@ -47,8 +49,7 @@ function DetailsSkeleton() {
                     <Skeleton delay={180} style={styles.skeletonMeta} />
                 </View>
 
-                <Skeleton delay={240} style={styles.skeletonLine} />
-                <Skeleton delay={300} style={styles.skeletonLineShort} />
+                <Skeleton delay={240} style={styles.skeletonCard} />
             </View>
         </View>
     )
@@ -66,39 +67,37 @@ const styles = StyleSheet.create({
         top: 0,
         left: 0,
         right: 0,
-        height: 240,
+        height: IMAGE_HEIGHT,
+        borderRadius: 0,
     },
     skeletonBody: {
-        paddingTop: 240,
-        paddingHorizontal: 20,
-        paddingBottom: 80,
+        flex: 1,
+        marginTop: IMAGE_HEIGHT - BORDER_RADIUS_XL,
+        borderTopLeftRadius: BORDER_RADIUS_XL,
+        borderTopRightRadius: BORDER_RADIUS_XL,
+        borderCurve: "continuous",
+        paddingTop: BORDER_RADIUS_XL,
+        paddingHorizontal: SPACING.l,
     },
     skeletonTitle: {
-        height: 36,
+        height: 34,
         width: "70%",
         borderRadius: BORDER_RADIUS_M,
-        marginTop: 8,
-        marginBottom: 14,
+        marginBottom: SPACING.m,
     },
     skeletonMetaRow: {
         flexDirection: "row",
-        gap: 8,
-        marginBottom: 14,
+        gap: SPACING.s,
+        marginBottom: SPACING.xl,
     },
     skeletonMeta: {
-        height: 28,
+        height: 32,
         width: 90,
-        borderRadius: BORDER_RADIUS_L,
+        borderRadius: BORDER_RADIUS_FULL,
     },
-    skeletonLine: {
-        height: 16,
+    skeletonCard: {
+        height: 220,
         width: "100%",
-        borderRadius: BORDER_RADIUS_M,
-        marginBottom: 10,
-    },
-    skeletonLineShort: {
-        height: 16,
-        width: "60%",
-        borderRadius: BORDER_RADIUS_M,
+        borderRadius: BORDER_RADIUS_L,
     },
 })

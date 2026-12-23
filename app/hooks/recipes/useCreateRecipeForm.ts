@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker"
 import { Country, CreateRecipeRequest, Ingredient } from "@/types/recipes"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { MealType } from "@/types/generated/models/meal_type"
+import { cleanIngredients, cleanInstructions } from "@/lib/recipeRows"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 
 export function useCreateRecipeForm() {
@@ -34,47 +35,6 @@ export function useCreateRecipeForm() {
         bottomSheetRef.current?.close()
     }, [])
 
-    const addInstruction = useCallback(() => {
-        setInstructions((prev) => [...prev, ""])
-    }, [])
-
-    const updateInstruction = useCallback((index: number, value: string) => {
-        setInstructions((prev) => {
-            const updated = [...prev]
-            updated[index] = value
-            return updated
-        })
-    }, [])
-
-    const removeInstruction = useCallback((index: number) => {
-        setInstructions((prev) => prev.filter((_, i) => i !== index))
-    }, [])
-
-    const addIngredient = useCallback(() => {
-        setIngredients((prev) => [
-            ...prev,
-            {
-                product: "",
-                type: "text",
-            },
-        ])
-    }, [])
-
-    const updateIngredient = useCallback((index: number, field: keyof Ingredient, value: any) => {
-        setIngredients((prev) => {
-            const updated = [...prev]
-            updated[index] = {
-                ...updated[index],
-                [field]: value,
-            }
-            return updated
-        })
-    }, [])
-
-    const removeIngredient = useCallback((index: number) => {
-        setIngredients((prev) => prev.filter((_, i) => i !== index))
-    }, [])
-
     const setBannerImage = useCallback((uri: string | null, image: ImagePicker.ImagePickerAsset | null) => {
         setBanner(uri)
         setImage(image)
@@ -104,12 +64,12 @@ export function useCreateRecipeForm() {
             title,
             public: publicRecipe,
             image,
-            instructions,
+            instructions: cleanInstructions(instructions),
             source,
             mealType,
             country: countryObject ? `${countryObject.flag} ${countryObject.name}` : null,
             time,
-            ingredients,
+            ingredients: cleanIngredients(ingredients),
             persons,
         }
     }, [user, title, publicRecipe, image, instructions, source, mealType, countryObject, time, ingredients, persons])
@@ -133,16 +93,12 @@ export function useCreateRecipeForm() {
             setTitle,
             setPublicRecipe,
             setBannerImage,
-            addInstruction,
-            removeInstruction,
-            updateInstruction,
+            setInstructions,
             setSource,
             setCountryObject,
             setMealType,
             setTime,
-            addIngredient,
-            updateIngredient,
-            removeIngredient,
+            setIngredients,
             reset,
             getCreateRecipeRequest,
             close,

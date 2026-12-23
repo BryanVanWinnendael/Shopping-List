@@ -1,9 +1,11 @@
 import { StyleSheet, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import BackButton from "@/components/recipes/details/backButton"
 import FavoriteButton from "@/components/recipes/details/favoriteButton"
 import BottomSheetButton from "@/components/recipes/update/bottomSheetButton"
 import { Recipe } from "@/types/generated/models/recipe"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
@@ -12,11 +14,12 @@ type Props = {
 
 export default function Buttons({ recipe, open }: Props) {
     const { user } = useSettingsStore()
+    const insets = useSafeAreaInsets()
 
     const canEdit = recipe.user === user
 
     return (
-        <View style={styles.topBar}>
+        <View pointerEvents="box-none" style={[styles.topBar, { top: insets.top + 8 }]}>
             <BackButton />
 
             <View style={styles.actions}>
@@ -31,9 +34,8 @@ export default function Buttons({ recipe, open }: Props) {
 const styles = StyleSheet.create({
     topBar: {
         position: "absolute",
-        top: 55,
-        left: 12,
-        right: 12,
+        left: SPACING.l,
+        right: SPACING.l,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",

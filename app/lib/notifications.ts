@@ -35,7 +35,10 @@ const createNotification = async (request: CreateNotificationRequest): Promise<C
     }
 }
 
-const deleteNotification = async (user: User, type: string): Promise<DeleteUserNotificationResponse | null> => {
+const deleteNotification = async (
+    user: User,
+    type: NotificationType
+): Promise<DeleteUserNotificationResponse | null> => {
     try {
         const response = await httpRequest<DeleteUserNotificationResponse>({
             url: `${NOTIFICATIONS_PATH}/${user}/${type}`,

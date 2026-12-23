@@ -4,18 +4,32 @@ import { notificationsClient, registerForPush } from "@/lib/notifications"
 import { useNotificationsStore } from "@/stores/useNotificationsStore"
 import { NotificationType } from "@/types/generated/models/notification_type"
 
+// Plain function (no hook) so callers like list rows don't subscribe to any store.
+export async function pushNotification(type: NotificationType) {
+    const user = useSettingsStore.getState().user
+    const { notificationPushed, setNotificationPushed } = useNotificationsStore.getState()
+
+    if (!user || notificationPushed) return
+    const response = await notificationsClient.pushNotification(type, user)
+    if (response) {
+        setNotificationPushed(true)
+    }
+}
+
 export function useNotifications() {
-    const { setNotificationPushed, notificationPushed, setSubscribedNotifications, subscribedNotifications } =
-        useNotificationsStore()
-    const { user } = useSettingsStore()
+    const setSubscribedNotifications = useNotificationsStore((state) => state.setSubscribedNotifications)
+    const subscribedNotifications = useNotificationsStore((state) => state.subscribedNotifications)
+    const user = useSettingsStore((state) => state.user)
 
     const [manualMaster, setManualMaster] = useState(false)
     const anySubscribed =
         subscribedNotifications.timed || subscribedNotifications.added || subscribedNotifications.removed
     const masterEnabled = manualMaster || anySubscribed
 
+    // Merge into the latest store state, not this render's snapshot: toggle() calls
+    // this twice across an await, and the second call used to undo the first.
     const updateNotifications = (data: Partial<typeof subscribedNotifications>) => {
-        setSubscribedNotifications({ ...subscribedNotifications, ...data })
+        setSubscribedNotifications({ ...useNotificationsStore.getState().subscribedNotifications, ...data })
     }
 
     const toggleMaster = async (value: boolean) => {
@@ -33,14 +47,8 @@ export function useNotifications() {
         const keys: NotificationType[] = ["added", "timed", "removed"]
 
         await Promise.all(
-            keys.map((k) => {
-                if (user && subscribedNotifications[k]) {
-                    notificationsClient.deleteNotification(user, k)
-                }
-            })
+            keys.filter((k) => subscribedNotifications[k]).map((k) => notificationsClient.deleteNotification(user, k))
         )
-
-        notificationsClient.deleteNotification(user, "general")
 
         updateNotifications({
             added: false,
@@ -74,14 +82,6 @@ export function useNotifications() {
         }
     }
 
-    const pushNotification = async (type: NotificationType) => {
-        if (!user || notificationPushed) return
-        const response = await notificationsClient.pushNotification(type, user)
-        if (response) {
-            setNotificationPushed(true)
-        }
-    }
-
     return {
         states: {
             masterEnabled,
@@ -90,7 +90,6 @@ export function useNotifications() {
         actions: {
             toggleMaster,
             toggle,
-            pushNotification,
         },
     }
 }

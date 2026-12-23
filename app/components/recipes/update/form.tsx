@@ -1,32 +1,22 @@
-import {
-    ActivityIndicator,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native"
-import { PressableScale } from "pressto"
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { useState } from "react"
 import FormError from "@/components/native/formError"
-import { X } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
 import { useUpdateRecipeForm } from "@/hooks/recipes/useUpdateRecipeForm"
 import { useUpdateRecipe } from "@/hooks/recipes/useUpdateRecipe"
-import Ingredient from "@/components/recipes/update/ingredient"
-import Instruction from "@/components/recipes/update/instruction"
+import IngredientsEditor from "@/components/recipes/editor/ingredientsEditor"
+import InstructionsEditor from "@/components/recipes/editor/instructionsEditor"
+import useRevealInput from "@/hooks/recipes/useRevealInput"
 import CustomSwitch from "@/components/customSwitch"
 import ImageInput from "@/components/inputs/imageInput"
 import MealTypeSegment from "@/components/recipes/mealTypeSegment"
 import CountryInput from "@/components/recipes/countryInput"
+import KeyboardPadding from "@/components/native/keyboardPadding"
 import useThemes from "@/hooks/themes/useThemes"
 import Toast from "react-native-toast-message"
 import { delay } from "@/lib/utils"
 import { Recipe } from "@/types/generated/models/recipe"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, SHEET_CTA_HEIGHT } from "@/lib/theme"
+import { FieldLabel, RemoveButton, SubmitButton, useInputStyle } from "@/components/recipes/formParts"
+import { BORDER_RADIUS_M, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
@@ -78,220 +68,153 @@ export default function EditRecipeForm({ recipe, close, updateRecipeDetails }: P
         }
     }
 
-    const dynamicInputStyle = [
-        styles.input,
-        {
-            color: vars.textColor,
-            backgroundColor: vars.secondaryBackgroundColor,
-            borderColor: vars.secondaryBorderColor,
-        },
-    ]
-
-    const dynamicLabelStyle = [styles.label, { color: vars.textColor }]
+    const dynamicInputStyle = useInputStyle()
+    const { scrollProps, contentProps, footerProps, revealGrownInput } = useRevealInput()
 
     return (
-        <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <KeyboardPadding style={styles.container} androidBehavior="height">
             <ScrollView
+                {...scrollProps}
                 style={styles.scrollView}
-                contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
-                automaticallyAdjustKeyboardInsets
             >
-                <View style={styles.titleSection}>
-                    <Text style={dynamicLabelStyle}>
-                        Title <Text style={styles.required}>*</Text>
-                    </Text>
+                <View {...contentProps} style={styles.scrollContent}>
+                    <View style={styles.section}>
+                        <FieldLabel label="Title" required />
 
-                    <TextInput
-                        value={formStates.title}
-                        onChangeText={formActions.setTitle}
-                        style={dynamicInputStyle}
-                        placeholder="Recipe title"
-                        placeholderTextColor={vars.tertiaryTextColor}
-                        keyboardAppearance={appearance}
-                    />
-                </View>
-
-                <View style={styles.rowSection}>
-                    <View style={styles.labelBlock}>
-                        <Text style={dynamicLabelStyle}>Public</Text>
-
-                        <Text style={[styles.hint, { color: vars.tertiaryTextColor }]}>
-                            Make this recipe visible to others
-                        </Text>
+                        <TextInput
+                            value={formStates.title}
+                            onChangeText={formActions.setTitle}
+                            style={dynamicInputStyle}
+                            placeholder="Recipe title"
+                            placeholderTextColor={vars.secondaryTextColor}
+                            selectionColor={vars.accentColor}
+                            keyboardAppearance={appearance}
+                        />
                     </View>
 
-                    <CustomSwitch value={formStates.publicRecipe} onChange={formActions.setPublicRecipe} />
-                </View>
+                    <View style={styles.rowSection}>
+                        <View style={styles.labelBlock}>
+                            <Text style={[styles.rowTitle, { color: vars.textColor }]}>Public</Text>
 
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Banner</Text>
-
-                    {formStates.banner ? (
-                        <View style={styles.bannerContainer}>
-                            <Image
-                                source={{
-                                    uri:
-                                        typeof formStates.banner === "string"
-                                            ? formStates.banner
-                                            : formStates.banner.uri,
-                                }}
-                                style={styles.banner}
-                            />
-
-                            <View style={styles.bannerClose}>
-                                <LiquidGlassView style={styles.closeGlass} isInteractive>
-                                    <PressableScale
-                                        onPress={() => formActions.setBannerImage(null, null)}
-                                        style={styles.closeButton}
-                                    >
-                                        <X size={17} strokeWidth={2} color={vars.textColor} />
-                                    </PressableScale>
-                                </LiquidGlassView>
-                            </View>
+                            <Text style={[styles.hint, { color: vars.secondaryTextColor }]}>
+                                Make this recipe visible to others
+                            </Text>
                         </View>
-                    ) : (
-                        <ImageInput type="recipe" onPick={formActions.setBannerImage} />
-                    )}
-                </View>
 
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Source URL</Text>
-
-                    <TextInput
-                        value={formStates.source}
-                        onChangeText={formActions.setSource}
-                        style={dynamicInputStyle}
-                        placeholder="https://..."
-                        placeholderTextColor={vars.tertiaryTextColor}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        keyboardAppearance={appearance}
-                    />
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Meal Type</Text>
-
-                    <MealTypeSegment value={formStates.mealType} onChange={formActions.setMealType} />
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Country</Text>
-
-                    <CountryInput value={formStates.countryObject} onChange={formActions.setCountryObject} />
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Time</Text>
-
-                    <TextInput
-                        value={String(formStates.time)}
-                        onChangeText={(value) => formActions.setTime(parseNumericField(value))}
-                        keyboardType="numeric"
-                        returnKeyType="done"
-                        style={dynamicInputStyle}
-                        placeholder="e.g. 45 minutes"
-                        placeholderTextColor={vars.tertiaryTextColor}
-                        keyboardAppearance={appearance}
-                    />
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Persons</Text>
-
-                    <TextInput
-                        value={String(formStates.persons)}
-                        onChangeText={(value) => formActions.setPersons(parseNumericField(value))}
-                        keyboardType="numeric"
-                        returnKeyType="done"
-                        style={dynamicInputStyle}
-                        placeholder="e.g. 4"
-                        placeholderTextColor={vars.tertiaryTextColor}
-                        keyboardAppearance={appearance}
-                    />
-                </View>
-
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Ingredients</Text>
-
-                    <View style={styles.stack}>
-                        {formStates.ingredients.map((ingredient, i) => (
-                            <Ingredient
-                                key={i}
-                                ingredient={ingredient}
-                                index={i}
-                                onUpdate={(index, field, value) =>
-                                    formActions.updateIngredient(index, {
-                                        [field]: value,
-                                    })
-                                }
-                                onRemove={formActions.deleteIngredient}
-                                onRemoveImage={formActions.deleteIngredientImage}
-                            />
-                        ))}
+                        <CustomSwitch value={formStates.publicRecipe} onChange={formActions.setPublicRecipe} />
                     </View>
 
-                    <PressableScale
-                        onPress={formActions.createIngredient}
-                        style={[
-                            styles.addButton,
-                            {
-                                backgroundColor: vars.secondaryBackgroundColor,
-                                borderColor: vars.secondaryBorderColor,
-                            },
-                        ]}
-                    >
-                        <Text style={[styles.addButtonText, { color: vars.textColor }]}>+ Add Ingredient</Text>
-                    </PressableScale>
-                </View>
+                    <View style={styles.section}>
+                        <FieldLabel label="Banner" />
 
-                <View style={styles.section}>
-                    <Text style={dynamicLabelStyle}>Instructions</Text>
+                        {formStates.banner ? (
+                            <View style={styles.bannerContainer}>
+                                <Image
+                                    source={{
+                                        uri:
+                                            typeof formStates.banner === "string"
+                                                ? formStates.banner
+                                                : formStates.banner.uri,
+                                    }}
+                                    style={styles.banner}
+                                />
 
-                    <View style={styles.stack}>
-                        {formStates.instructions.map((instruction, i) => (
-                            <Instruction
-                                key={i}
-                                instruction={instruction}
-                                index={i}
-                                onUpdate={(index, value) => formActions.updateInstruction(index, value)}
-                                onRemove={formActions.deleteInstruction}
-                            />
-                        ))}
+                                <View style={styles.bannerClose}>
+                                    <RemoveButton
+                                        label="Remove banner"
+                                        onPress={() => formActions.setBannerImage(null, null)}
+                                    />
+                                </View>
+                            </View>
+                        ) : (
+                            <ImageInput type="recipe" onPick={formActions.setBannerImage} />
+                        )}
                     </View>
 
-                    <PressableScale
-                        onPress={formActions.createInstruction}
-                        style={[
-                            styles.addButton,
-                            {
-                                backgroundColor: vars.secondaryBackgroundColor,
-                                borderColor: vars.secondaryBorderColor,
-                            },
-                        ]}
-                    >
-                        <Text style={[styles.addButtonText, { color: vars.textColor }]}>+ Add Instruction</Text>
-                    </PressableScale>
+                    <View style={styles.section}>
+                        <FieldLabel label="Source URL" />
+
+                        <TextInput
+                            value={formStates.source}
+                            onChangeText={formActions.setSource}
+                            style={dynamicInputStyle}
+                            placeholder="https://..."
+                            placeholderTextColor={vars.secondaryTextColor}
+                            selectionColor={vars.accentColor}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            keyboardAppearance={appearance}
+                        />
+                    </View>
+
+                    <View style={styles.section}>
+                        <FieldLabel label="Meal type" />
+
+                        <MealTypeSegment value={formStates.mealType} onChange={formActions.setMealType} />
+                    </View>
+
+                    <View style={styles.section}>
+                        <FieldLabel label="Country" />
+
+                        <CountryInput value={formStates.countryObject} onChange={formActions.setCountryObject} />
+                    </View>
+
+                    <View style={styles.inlineFields}>
+                        <View style={styles.inlineField}>
+                            <FieldLabel label="Time (min)" />
+
+                            <TextInput
+                                value={String(formStates.time)}
+                                onChangeText={(value) => formActions.setTime(parseNumericField(value))}
+                                keyboardType="numeric"
+                                returnKeyType="done"
+                                style={dynamicInputStyle}
+                                placeholder="e.g. 45"
+                                placeholderTextColor={vars.secondaryTextColor}
+                                selectionColor={vars.accentColor}
+                                keyboardAppearance={appearance}
+                            />
+                        </View>
+
+                        <View style={styles.inlineField}>
+                            <FieldLabel label="Persons" />
+
+                            <TextInput
+                                value={String(formStates.persons)}
+                                onChangeText={(value) => formActions.setPersons(parseNumericField(value))}
+                                keyboardType="numeric"
+                                returnKeyType="done"
+                                style={dynamicInputStyle}
+                                placeholder="e.g. 4"
+                                placeholderTextColor={vars.secondaryTextColor}
+                                selectionColor={vars.accentColor}
+                                keyboardAppearance={appearance}
+                            />
+                        </View>
+                    </View>
+
+                    <IngredientsEditor
+                        ingredients={formStates.ingredients}
+                        onChange={formActions.setIngredients}
+                        onPhotoRemoved={formActions.markImageForDeletion}
+                        onGrow={revealGrownInput}
+                    />
+
+                    <InstructionsEditor
+                        instructions={formStates.instructions}
+                        onChange={formActions.setInstructions}
+                        onGrow={revealGrownInput}
+                    />
                 </View>
             </ScrollView>
 
-            <View style={styles.updateButtonContainer}>
+            <View {...footerProps} style={[styles.updateButtonContainer, { backgroundColor: vars.backgroundColor }]}>
                 <FormError message={error} onDismiss={() => setError(null)} />
-                <PressableScale
-                    enabled={!editStates.loading}
-                    onPress={updateRecipe}
-                    style={[styles.updateButton, { backgroundColor: vars.accentColor }]}
-                >
-                    {editStates.loading ? (
-                        <ActivityIndicator color="#fff" />
-                    ) : (
-                        <Text style={styles.updateButtonText}>Update Recipe</Text>
-                    )}
-                </PressableScale>
+                <SubmitButton label="Save changes" loading={editStates.loading} onPress={updateRecipe} />
             </View>
-        </KeyboardAvoidingView>
+        </KeyboardPadding>
     )
 }
 
@@ -304,47 +227,38 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         paddingHorizontal: 20,
-        paddingTop: 64,
-        paddingBottom: 80,
-    },
-    titleSection: {
-        marginBottom: 22,
+        paddingTop: SPACING.s,
+        paddingBottom: 100,
     },
     section: {
-        marginBottom: 24,
+        marginBottom: SPACING.xl,
     },
     rowSection: {
         minHeight: 52,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 24,
+        marginBottom: SPACING.xl,
     },
     labelBlock: {
         flex: 1,
-        marginRight: 16,
+        marginRight: SPACING.l,
     },
-    input: {
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS_M,
-        paddingHorizontal: 14,
-        paddingVertical: 11,
-        fontSize: 16,
-    },
-    label: {
+    rowTitle: {
         fontWeight: "600",
         fontSize: 15,
-        marginBottom: 9,
-    },
-    required: {
-        color: "#AA4A44",
     },
     hint: {
         fontSize: 13,
-        marginTop: -5,
+        marginTop: 2,
     },
-    stack: {
-        gap: 10,
+    inlineFields: {
+        flexDirection: "row",
+        gap: SPACING.m,
+        marginBottom: SPACING.xl,
+    },
+    inlineField: {
+        flex: 1,
     },
     bannerContainer: {
         position: "relative",
@@ -362,36 +276,6 @@ const styles = StyleSheet.create({
         right: -8,
         zIndex: 1,
     },
-    closeGlass: {
-        width: 28,
-        height: 28,
-        borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        overflow: "hidden",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    closeButton: {
-        width: 28,
-        height: 28,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    addButton: {
-        marginTop: 12,
-        paddingVertical: 12,
-        borderWidth: 1,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-    },
-    addButtonText: {
-        fontWeight: "600",
-    },
     updateButtonContainer: {
         position: "absolute",
         left: 0,
@@ -400,22 +284,5 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 10,
         paddingBottom: 10,
-        backgroundColor: "transparent",
-    },
-    updateButton: {
-        minHeight: SHEET_CTA_HEIGHT,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    updateButtonText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 16,
     },
 })

@@ -1,66 +1,71 @@
-import { useCallback, useRef } from "react"
-import { NativeScrollEvent, NativeSyntheticEvent, StyleSheet, View } from "react-native"
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import { useCallback } from "react"
+import { StyleSheet, View } from "react-native"
+import Animated, {
+    Easing,
+    useAnimatedScrollHandler,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
+} from "react-native-reanimated"
 import List from "@/components/products-list/list"
-import BottomSheet from "@/components/products-list/products-search/bottomSheet"
 import { Modal } from "@/components/inputs/update/modal"
 import ProductInput from "@/components/inputs/productInput"
 import { useUpdateProduct } from "@/hooks/products-list/useUpdateProduct"
 import { useUpdateProductModal } from "@/hooks/products-list/useUpdateProductModal"
-import { useProductsSearchList } from "@/hooks/products-search/useProductsSearchList"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 
 const SCROLL_THRESHOLD = 3
 const SHRUNK_SCALE = 0.82
 const FULL_SCALE = 1
 
-const IOS_ANIMATION = {
-    duration: 280,
-    easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+const SCALE_ANIMATION = {
+    duration: 220,
+    easing: Easing.bezier(0.23, 1, 0.32, 1),
 }
 
 export default function Index() {
     const { vars } = useThemes()
     const { actions: editItemActions, states: editItemStates } = useUpdateProduct()
     const { actions: editModalActions, states: editModalStates } = useUpdateProductModal()
-    const { actions: productsSearchActions, states: productsSearchStates } = useProductsSearchList()
 
     const inputScale = useSharedValue(FULL_SCALE)
-    const isInputFocused = useRef(false)
-    const previousScrollY = useRef(0)
+    const isShrunk = useSharedValue(false)
+    const isInputFocused = useSharedValue(false)
+    const previousScrollY = useSharedValue(0)
 
     const inputAnimatedStyle = useAnimatedStyle(() => ({
-        transform: [{ scale: inputScale.value }],
+        transform: [{ scale: inputScale.get() }],
     }))
 
     const handleInputFocus = useCallback(() => {
-        isInputFocused.current = true
-        inputScale.value = withTiming(FULL_SCALE, IOS_ANIMATION)
-    }, [inputScale])
+        isInputFocused.set(true)
+        isShrunk.set(false)
+        inputScale.set(withTiming(FULL_SCALE, SCALE_ANIMATION))
+    }, [inputScale, isShrunk, isInputFocused])
 
     const handleInputBlur = useCallback(() => {
-        isInputFocused.current = false
-    }, [])
+        isInputFocused.set(false)
+    }, [isInputFocused])
 
-    const handleScroll = useCallback(
-        (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-            // Clamp first, so iOS rubber-banding (negative offsets) doesn't skew the delta.
-            const currentScrollY = Math.max(0, event.nativeEvent.contentOffset.y)
-            const scrollDelta = currentScrollY - previousScrollY.current
+    // Runs on the UI thread, and only starts an animation when the scroll
+    // direction flips, instead of restarting one on every scroll event.
+    const handleScroll = useAnimatedScrollHandler((event) => {
+        // Clamp first, so iOS rubber-banding (negative offsets) doesn't skew the delta.
+        const currentScrollY = Math.max(0, event.contentOffset.y)
+        const scrollDelta = currentScrollY - previousScrollY.get()
 
-            previousScrollY.current = currentScrollY
+        previousScrollY.set(currentScrollY)
 
-            // Keep the input full-size while typing.
-            if (isInputFocused.current) return
+        // Keep the input full-size while typing.
+        if (isInputFocused.get()) return
 
-            if (scrollDelta > SCROLL_THRESHOLD) {
-                inputScale.value = withTiming(SHRUNK_SCALE, IOS_ANIMATION)
-            } else if (scrollDelta < -SCROLL_THRESHOLD) {
-                inputScale.value = withTiming(FULL_SCALE, IOS_ANIMATION)
-            }
-        },
-        [inputScale]
-    )
+        const shrink = scrollDelta > SCROLL_THRESHOLD ? true : scrollDelta < -SCROLL_THRESHOLD ? false : null
+        if (shrink === null || shrink === isShrunk.get()) return
+
+        isShrunk.set(shrink)
+        inputScale.set(withTiming(shrink ? SHRUNK_SCALE : FULL_SCALE, SCALE_ANIMATION))
+    })
 
     const closeUpdateModal = useCallback(() => {
         editItemActions.reset()
@@ -78,19 +83,14 @@ export default function Index() {
                 <List
                     setProduct={editItemActions.setProduct}
                     openEditModal={editModalActions.open}
-                    openSearchProductsBottomSheet={productsSearchActions.open}
-                    setQuery={productsSearchActions.setQuery}
-                    searchProduct={productsSearchActions.searchProduct}
                     onScroll={handleScroll}
                 />
 
-                <View pointerEvents="box-none" style={styles.inputOverlay}>
+                <KeyboardDock style={styles.inputOverlay}>
                     <Animated.View style={[styles.animatedInput, inputAnimatedStyle]}>
                         <ProductInput onFocus={handleInputFocus} onBlur={handleInputBlur} />
                     </Animated.View>
-                </View>
-
-                <BottomSheet onClose={productsSearchActions.close} sheetRef={productsSearchStates.bottomSheetRef} />
+                </KeyboardDock>
             </View>
 
             <Modal

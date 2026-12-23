@@ -1,79 +1,241 @@
 [
     {
+        "version": "3.1.0",
+        "date": "23/12/2026",
+        "headline": "A whole new look",
+        "notes": [
+            {
+                "type": "new",
+                "icon": "design",
+                "title": "New style",
+                "text": "New colors, a new menu, a new app icon and a mascot that keeps you company."
+            },
+            {
+                "type": "new",
+                "icon": "theme",
+                "title": "Your own themes",
+                "text": "Pick your own colors, or ask the assistant for a theme like the sea or a random one."
+            },
+            {
+                "type": "new",
+                "icon": "assistant",
+                "title": "An assistant that does more",
+                "text": "It can change your list, weekly list, recipes and settings, and you can undo what it did."
+            },
+            {
+                "type": "new",
+                "icon": "recipe",
+                "title": "Recipes in the chat",
+                "text": "The assistant shows recipes as cards that you can open, save or add to your list."
+            },
+            {
+                "type": "new",
+                "icon": "edit",
+                "title": "New recipe editor",
+                "text": "Type ingredients and steps one after the other, paste a whole list or drag to reorder."
+            },
+            {
+                "type": "improved",
+                "icon": "color",
+                "title": "New color picker",
+                "text": "Choose a ready-made color or mix your own, and see right away how it looks."
+            },
+            {
+                "type": "improved",
+                "icon": "speed",
+                "title": "Smoother everywhere",
+                "text": "Faster animations, text bars that move with the keyboard and popups that slide up."
+            }
+        ]
+    },
+    {
         "version": "3.0.0",
         "date": "18/10/2026",
-        "text": [
-            "New AI Assistant that can add products to your shopping list for you, shake your screen to activate",
-            "Products added from a recipe are now grouped under the recipe name in your shopping list",
-            "Added filters to the online recipes page",
-            "Added a filter to the recipes page to narrow your recipes you saved from the online recipe section",
-            "Pin online recipes to view later",
-            "Images are now zoomable",
-            "Refreshed the UI across the app"
+        "headline": "Meet your assistant",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Shake your phone and ask it to add products to your shopping list"
+            },
+            {
+                "type": "new",
+                "text": "Products added from a recipe now sit together under the recipe's name in your shopping list"
+            },
+            {
+                "type": "new",
+                "text": "Narrow down the online recipes page"
+            },
+            {
+                "type": "new",
+                "text": "Filter the recipes you saved from the online recipes"
+            },
+            {
+                "type": "new",
+                "text": "Pin online recipes to view them later"
+            },
+            {
+                "type": "new",
+                "text": "Open an image and zoom in on it"
+            },
+            {
+                "type": "improved",
+                "text": "The design is refreshed across the app"
+            }
         ]
     },
     {
         "version": "2.5.0",
         "date": "25/07/2026",
-        "text": [
-            "Various UI improvements and polish across the app",
-            "Made Liquid Glass Style default",
-            "Added search functionality for recipes",
-            "Improved the admin logs page with tracing and navigation",
-            "Products Search now displays the first page of products by default when no search is active"
+        "headline": "Search your recipes",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Search in your recipes"
+            },
+            {
+                "type": "improved",
+                "text": "Product search shows the first page of products before you type anything"
+            },
+            {
+                "type": "improved",
+                "text": "Liquid Glass is now the default style"
+            },
+            {
+                "type": "improved",
+                "text": "The admin logs page has tracing and navigation"
+            },
+            {
+                "type": "improved",
+                "text": "Lots of small design improvements across the app"
+            }
         ]
     },
     {
         "version": "2.4.0",
         "date": "31/05/2026",
-        "text": [
-            "Improved UI across multiple screens",
-            "Added header accent color support",
-            "Added search page for online recipes",
-            "Added recipe instructions field",
-            "Removed recipe description field",
-            "Added recipe number of persons field",
-            "Made all images clickable",
-            "Added reminder notification when a product is still in the list"
+        "headline": "Richer recipes",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Search page for online recipes"
+            },
+            {
+                "type": "new",
+                "text": "Recipes have instructions"
+            },
+            {
+                "type": "new",
+                "text": "Recipes show the number of persons"
+            },
+            {
+                "type": "new",
+                "text": "Reminder when a product is still on the list"
+            },
+            {
+                "type": "new",
+                "text": "Use your accent color on the header"
+            },
+            {
+                "type": "improved",
+                "text": "All images can be opened"
+            },
+            {
+                "type": "improved",
+                "text": "Better design on multiple screens"
+            },
+            {
+                "type": "removed",
+                "text": "The recipe description field"
+            }
         ]
     },
     {
         "version": "2.2.0",
         "date": "05/04/2026",
-        "text": [
-            "Improved buttons to add text/image from products search page",
-            "Improved buttons to favorite/unfavorite recipes and edit recipes"
+        "headline": "Better buttons",
+        "notes": [
+            {
+                "type": "improved",
+                "text": "Buttons to add text or an image from product search"
+            },
+            {
+                "type": "improved",
+                "text": "Buttons to favorite, unfavorite and edit recipes"
+            }
         ]
     },
     {
         "version": "2.1.5",
         "date": "21/03/2026",
-        "text": ["Improved products search", "Add to list from the products search page"]
+        "headline": "Add from product search",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Add products to your list from the product search page"
+            },
+            {
+                "type": "improved",
+                "text": "Better product search"
+            }
+        ]
     },
     {
         "version": "2.1.0",
         "date": "24/01/2026",
-        "text": [
-            "Option to use the new UI (liquid glass design)",
-            "Improved recipes page layout",
-            "Updated search page",
-            "Hold down on an product in the list to get suggestions"
+        "headline": "Liquid Glass arrives",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Option to use the new Liquid Glass design"
+            },
+            {
+                "type": "new",
+                "text": "Hold down on a product in the list to get suggestions"
+            },
+            {
+                "type": "improved",
+                "text": "Clearer layout for the recipes page"
+            },
+            {
+                "type": "improved",
+                "text": "Updated search page"
+            }
         ]
     },
     {
         "date": "07/12/2025",
-        "text": [
-            "You can now favorite/unfavorite recipes",
-            "Weekly List - adds products automatically every week",
-            "Notifications for added, removed and weekly added products"
+        "headline": "Weekly list and notifications",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Weekly list: adds products automatically every week"
+            },
+            {
+                "type": "new",
+                "text": "Notifications for added, removed and weekly added products"
+            },
+            {
+                "type": "new",
+                "text": "Favorite and unfavorite recipes"
+            }
         ]
     },
     {
         "date": "18/10/2025",
-        "text": [
-            "Images are stored on own storage service",
-            "Images load quicker and are cached",
-            "Filter for recipes and added more fields"
+        "headline": "Faster images",
+        "notes": [
+            {
+                "type": "new",
+                "text": "Filter for recipes, and more recipe fields"
+            },
+            {
+                "type": "improved",
+                "text": "Images load quicker and are cached"
+            },
+            {
+                "type": "improved",
+                "text": "Images are stored on our own storage service"
+            }
         ]
     }
 ]

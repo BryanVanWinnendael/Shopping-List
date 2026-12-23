@@ -1,20 +1,21 @@
 import { StyleSheet, Text, View } from "react-native"
-import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_M } from "@/lib/theme"
+import { DisplayText, SectionTitle } from "@/components/ui"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import { BORDER_RADIUS_M, SPACING } from "@/lib/theme"
 import { Nutrition } from "@/types/generated/models/nutrition"
 
 type Props = {
     nutrition: Nutrition
 }
 
-const ITEMS: { label: string; key: keyof Nutrition }[] = [
-    { label: "Calories", key: "calories" },
-    { label: "Carbs", key: "carbohydrates" },
-    { label: "Sugars", key: "sugars" },
-    { label: "Fat", key: "fat" },
-    { label: "Sat. Fat", key: "saturatedFat" },
-    { label: "Protein", key: "protein" },
-    { label: "Fiber", key: "fiber" },
+const ITEMS: { label: string; key: keyof Nutrition; tint: TintKey }[] = [
+    { label: "Calories", key: "calories", tint: "peach" },
+    { label: "Carbs", key: "carbohydrates", tint: "butter" },
+    { label: "Sugars", key: "sugars", tint: "butter" },
+    { label: "Fat", key: "fat", tint: "sky" },
+    { label: "Sat. fat", key: "saturatedFat", tint: "sky" },
+    { label: "Protein", key: "protein", tint: "mint" },
+    { label: "Fiber", key: "fiber", tint: "mint" },
 ]
 
 export default function NutritionList({ nutrition }: Props) {
@@ -22,22 +23,17 @@ export default function NutritionList({ nutrition }: Props) {
 
     return (
         <View style={styles.container}>
-            <Text style={[styles.title, { color: vars.textColor }]}>Nutritions</Text>
+            <SectionTitle>Nutrition</SectionTitle>
 
-            <View style={[styles.card, { backgroundColor: vars.secondaryBackgroundColor }]}>
-                {ITEMS.map(({ label, key }, index) => (
-                    <View
-                        key={key}
-                        style={[
-                            styles.row,
-                            index < ITEMS.length - 1 && {
-                                borderBottomWidth: 1,
-                                borderBottomColor: vars.secondaryBorderColor,
-                            },
-                        ]}
-                    >
-                        <Text style={[styles.label, { color: vars.textColor }]}>{label}</Text>
-                        <Text style={[styles.value, { color: vars.accentColor }]}>{nutrition[key]}</Text>
+            <View style={styles.grid}>
+                {ITEMS.map(({ label, key, tint }) => (
+                    <View key={key} style={[styles.tile, { backgroundColor: vars.tints[tint] }]}>
+                        <DisplayText numberOfLines={1} style={styles.value}>
+                            {nutrition[key] ?? "-"}
+                        </DisplayText>
+                        <Text numberOfLines={1} style={[styles.label, { color: vars.secondaryTextColor }]}>
+                            {label}
+                        </Text>
                     </View>
                 ))}
             </View>
@@ -47,28 +43,27 @@ export default function NutritionList({ nutrition }: Props) {
 
 const styles = StyleSheet.create({
     container: {
-        marginTop: 24,
+        marginTop: SPACING.xl,
     },
-    title: {
-        fontSize: 22,
-        fontWeight: "700",
-        marginBottom: 16,
-    },
-    card: {
-        borderRadius: BORDER_RADIUS_M,
-        overflow: "hidden",
-    },
-    row: {
+    grid: {
         flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingHorizontal: 16,
-        paddingVertical: 14,
+        flexWrap: "wrap",
+        gap: SPACING.s,
     },
-    label: {
-        fontWeight: "500",
+    tile: {
+        // Three per row; the last row keeps the same tile width.
+        width: "31.5%",
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
+        paddingHorizontal: SPACING.m,
+        paddingVertical: SPACING.m,
     },
     value: {
-        fontWeight: "600",
+        fontSize: 17,
+    },
+    label: {
+        marginTop: 2,
+        fontSize: 13,
+        fontWeight: "500",
     },
 })

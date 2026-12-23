@@ -1,37 +1,46 @@
-import { StyleSheet, Text } from "react-native"
-import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_L } from "@/lib/theme"
+import { StyleSheet, View } from "react-native"
+import { ChefHat, Globe, LucideIcon, Star } from "lucide-react-native"
+import { SectionTitle, TintBadge } from "@/components/ui"
+import { TintKey } from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 
 type Props = {
     title: string
 }
 
+// Each section gets the tint of its job (see DESIGN.md): peach for my recipes,
+// sky for recipes from others, butter for favorites.
+const SECTION_STYLE: Record<string, { Icon: LucideIcon; tint: TintKey }> = {
+    "Favorite Recipes": { Icon: Star, tint: "butter" },
+    "My Recipes": { Icon: ChefHat, tint: "peach" },
+    "Public Recipes": { Icon: Globe, tint: "sky" },
+}
+
+// Section titles come in title case from the list hook; the garden look is sentence case.
+const sentenceCase = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : text)
+
 export default function RecipeSectionHeader({ title }: Props) {
-    const { vars } = useThemes()
+    const section = SECTION_STYLE[title]
 
     return (
-        <Text
-            style={[
-                styles.title,
-                {
-                    color: vars.accentColor,
-                    backgroundColor: `${vars.accentColor}33`,
-                },
-            ]}
-        >
-            {title}
-        </Text>
+        <View style={styles.row}>
+            {section ? <TintBadge Icon={section.Icon} tint={section.tint} size={30} /> : null}
+            <SectionTitle style={styles.title}>{sentenceCase(title)}</SectionTitle>
+        </View>
     )
 }
 
 const styles = StyleSheet.create({
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        marginTop: SPACING.s,
+        marginBottom: SPACING.m,
+        paddingHorizontal: 4,
+    },
     title: {
-        fontSize: 15,
-        fontWeight: "700",
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: BORDER_RADIUS_L,
-        marginBottom: 16,
-        alignSelf: "flex-start",
+        flex: 1,
+        marginBottom: 0,
     },
 })

@@ -1,23 +1,56 @@
 import { PressableScale } from "pressto"
-import { Modal, StyleSheet, Text, View } from "react-native"
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
+import { ChevronRight } from "lucide-react-native"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { USERS_ARRAY } from "@/lib/constants"
-import { BORDER_RADIUS_L, BORDER_RADIUS_M } from "@/lib/theme"
+import Mascot from "@/components/mascot"
+import UserAvatar from "@/components/users/avatar"
+import useThemes from "@/hooks/themes/useThemes"
+import { BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
+// First run: a warm hello from the mascot, then one big card per person.
 export default function SelectUser() {
     const { user, setUser } = useSettingsStore()
+    const { vars } = useThemes()
 
     return (
         <Modal visible={user === "None"} transparent animationType="fade">
-            <View style={styles.overlay}>
-                <View style={styles.card}>
-                    <Text style={styles.title}>Select a User</Text>
-                    {USERS_ARRAY.map((u) => (
-                        <PressableScale key={u} onPress={() => setUser(u)} style={styles.option}>
-                            <Text style={styles.optionText}>{u}</Text>
-                        </PressableScale>
-                    ))}
-                </View>
+            <View style={[styles.overlay, { backgroundColor: vars.backgroundColor }]}>
+                <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
+                    <ScrollView
+                        contentContainerStyle={styles.content}
+                        showsVerticalScrollIndicator={false}
+                        bounces={false}
+                    >
+                        <Mascot mood="wave" size={136} style={styles.mascot} />
+
+                        <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
+                            Who's shopping?
+                        </Text>
+                        <Text style={[styles.body, { color: vars.secondaryTextColor }]}>
+                            Pick your name so everyone can see who added what.
+                        </Text>
+
+                        <View style={styles.options}>
+                            {USERS_ARRAY.map((u) => (
+                                <PressableScale
+                                    key={u}
+                                    onPress={() => setUser(u)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`I'm ${u}`}
+                                    style={[styles.option, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}
+                                >
+                                    <UserAvatar user={u} size={44} />
+                                    <Text numberOfLines={1} style={[styles.optionText, { color: vars.textColor }]}>
+                                        {u}
+                                    </Text>
+                                    <ChevronRight size={20} color={vars.secondaryTextColor} strokeWidth={2.4} />
+                                </PressableScale>
+                            ))}
+                        </View>
+                    </ScrollView>
+                </SafeAreaView>
             </View>
         </Modal>
     )
@@ -26,34 +59,54 @@ export default function SelectUser() {
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
+    },
+    safe: {
+        flex: 1,
+    },
+    content: {
+        flexGrow: 1,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "rgba(0,0,0,0.5)",
-        paddingHorizontal: 16,
+        paddingHorizontal: SPACING.xl,
+        paddingVertical: SPACING.xxl,
     },
-    card: {
-        backgroundColor: "white",
-        padding: 24,
-        width: "100%",
-        maxWidth: 400,
-        borderRadius: BORDER_RADIUS_M,
+    mascot: {
+        marginBottom: SPACING.l,
     },
     title: {
-        fontSize: 18,
-        fontWeight: "bold",
-        marginBottom: 16,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 32,
+        fontWeight: "800",
+        letterSpacing: -0.6,
         textAlign: "center",
-        color: "#111827",
+    },
+    body: {
+        fontSize: 16,
+        lineHeight: 22,
+        textAlign: "center",
+        marginTop: SPACING.s,
+        maxWidth: 300,
+    },
+    options: {
+        alignSelf: "stretch",
+        maxWidth: 420,
+        width: "100%",
+        marginTop: SPACING.xl,
+        gap: SPACING.m,
     },
     option: {
-        backgroundColor: "#f3f4f6",
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderRadius: BORDER_RADIUS_L,
-        marginBottom: 8,
+        flexDirection: "row",
         alignItems: "center",
+        gap: SPACING.m,
+        minHeight: 72,
+        paddingHorizontal: SPACING.l,
+        borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
     },
     optionText: {
-        color: "#1f2937",
+        flex: 1,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 20,
+        fontWeight: "700",
     },
 })

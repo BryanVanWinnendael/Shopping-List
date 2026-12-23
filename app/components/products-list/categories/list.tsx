@@ -1,8 +1,12 @@
-import { FlatList, StyleSheet, Text, View } from "react-native"
+import { ScrollView, StyleSheet, Text } from "react-native"
 import { useMemo } from "react"
 import { Product, Products } from "@/types/list"
 import { BottomSheetButton } from "@/components/products-list/categories/bottomSheetButton"
-import { HEADER_HEIGHT } from "@/lib/constants"
+import { CategoryRowGroup } from "@/components/products-list/categories/categoryRow"
+import { EmptyState } from "@/components/ui"
+import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
+import { BAR_HEIGHT, DOCK_BOTTOM, SPACING } from "@/lib/theme"
 
 type Props = {
     products: Products | null
@@ -10,33 +14,50 @@ type Props = {
 }
 
 export default function List({ products, open }: Props) {
+    const { vars } = useThemes()
+    const headerInset = useHeaderInset()
+
     const textProducts = useMemo(() => {
         if (!products) return []
         return Object.values(products).filter((product) => product.type === "text")
     }, [products])
 
     return (
-        <FlatList
+        <ScrollView
             showsVerticalScrollIndicator={false}
-            data={textProducts}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContent}
-            ListHeaderComponent={<View style={styles.headerSpacer} />}
-            renderItem={({ item }) => <BottomSheetButton open={open} product={item} />}
-            ListEmptyComponent={<Text style={styles.emptyText}>No products found.</Text>}
-        />
+            contentContainerStyle={[styles.listContent, { paddingTop: headerInset }]}
+        >
+            {textProducts.length === 0 ? (
+                <EmptyState
+                    mood="sleepy"
+                    tint="mint"
+                    title="Nothing to sort"
+                    body="Products on the shopping list show up here so you can fix their category."
+                />
+            ) : (
+                <>
+                    <Text style={[styles.hint, { color: vars.secondaryTextColor }]}>
+                        Tap a product to correct its category. Corrections teach the model.
+                    </Text>
+                    <CategoryRowGroup>
+                        {textProducts.map((item) => (
+                            <BottomSheetButton key={item.id} open={open} product={item} />
+                        ))}
+                    </CategoryRowGroup>
+                </>
+            )}
+        </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
     listContent: {
-        paddingBottom: 50,
+        paddingBottom: BAR_HEIGHT + DOCK_BOTTOM + SPACING.xl,
     },
-    headerSpacer: {
-        height: HEADER_HEIGHT,
-    },
-    emptyText: {
-        marginTop: 20,
-        color: "#999",
+    hint: {
+        fontSize: 14,
+        lineHeight: 19,
+        marginHorizontal: 4,
+        marginBottom: SPACING.m,
     },
 })

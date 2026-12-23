@@ -1,11 +1,17 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { BottomSheet, Button, Group, Host, RNHostView } from "@expo/ui/swift-ui"
-import { presentationBackground, presentationDetents, presentationDragIndicator } from "@expo/ui/swift-ui/modifiers"
+import {
+    presentationBackground,
+    presentationCornerRadius,
+    presentationDetents,
+    presentationDragIndicator,
+} from "@expo/ui/swift-ui/modifiers"
+import { BORDER_RADIUS_XL } from "@/lib/theme"
 import type { BottomSheetProps, BottomSheetRef } from "./appBottomSheet"
 
 const ProductionBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
-    ({ children, index = -1, snapPoints = [], onClose, backgroundMode = "default", backgroundColor }, ref) => {
+    ({ children, index = -1, snapPoints = [], onClose, backgroundColor }, ref) => {
         const [isPresented, setIsPresented] = useState(index >= 0)
         const [currentIndex, setCurrentIndex] = useState(Math.max(index, 0))
 
@@ -37,24 +43,9 @@ const ProductionBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
 
         const selectedDetent = detents[safeCurrentIndex]
 
-        /*
-         * Only use the custom application background when the
-         * sheet is actually at the "large" detent.
-         *
-         * Example:
-         *
-         * ["25%"]
-         * -> Liquid Glass
-         *
-         * ["25%", "large"]
-         * -> 25% = Liquid Glass
-         * -> large = custom background
-         */
-        const currentSnapPoint = snapPoints[safeCurrentIndex]
-
-        const shouldUseCustomBackground =
-            backgroundMode === "adaptive" && !!backgroundColor && currentSnapPoint === "large"
-
+        // The sheet wears the app at every detent: the cream ground (painted
+        // over the whole sheet chrome, grabber strip and home-indicator inset
+        // included) and the 32pt sheet corners, instead of system glass.
         const modifiers = useMemo(() => {
             const nextModifiers = [
                 presentationDetents(detents as any, {
@@ -79,14 +70,15 @@ const ProductionBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
                 }),
 
                 presentationDragIndicator("visible"),
+                presentationCornerRadius(BORDER_RADIUS_XL),
             ]
 
-            if (shouldUseCustomBackground && backgroundColor) {
+            if (backgroundColor) {
                 nextModifiers.push(presentationBackground(backgroundColor))
             }
 
             return nextModifiers
-        }, [detents, selectedDetent, shouldUseCustomBackground, backgroundColor])
+        }, [detents, selectedDetent, backgroundColor])
 
         useImperativeHandle(
             ref,
@@ -185,7 +177,6 @@ const styles = StyleSheet.create({
     },
     content: {
         flex: 1,
-        backgroundColor: "transparent",
     },
     children: {
         flex: 1,

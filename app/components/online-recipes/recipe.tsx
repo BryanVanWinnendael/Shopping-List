@@ -1,13 +1,13 @@
 import { memo } from "react"
-import { StyleSheet, Text, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { Link } from "expo-router"
 import * as Haptics from "expo-haptics"
 import { Image } from "expo-image"
 import { Pin } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
+import { DisplayText } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import { useViewLaterStore } from "@/stores/useViewLaterStore"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, FAB_ICON_SIZE } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, SPACING } from "@/lib/theme"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 
 type Props = {
@@ -15,11 +15,14 @@ type Props = {
     variant?: "list" | "grid"
 }
 
+const PIN_SIZE = 34
+
 function Recipe({ recipe, variant = "list" }: Props) {
     const { vars } = useThemes()
     const { recipes: viewLater, toggleViewLater } = useViewLaterStore()
 
     const isPinned = viewLater.some((item) => item.url === recipe.url)
+    const isGrid = variant === "grid"
 
     return (
         <Link
@@ -30,33 +33,40 @@ function Recipe({ recipe, variant = "list" }: Props) {
             style={styles.link}
         >
             <Link.Trigger>
-                <View style={styles.card}>
-                    <Image
-                        source={recipe.image}
-                        style={[styles.image, variant === "grid" ? styles.gridImage : styles.listImage]}
-                        contentFit="cover"
-                        transition={250}
-                    />
+                {/* Link.Trigger renders its child through a Slot, which rejects style arrays. */}
+                <View
+                    style={StyleSheet.flatten([
+                        styles.card,
+                        isGrid && styles.gridCard,
+                        { backgroundColor: vars.surfaceColor },
+                        vars.cardShadow,
+                    ])}
+                >
+                    <View style={[styles.imageTile, { backgroundColor: vars.tints.sky }]}>
+                        <Image
+                            source={recipe.image}
+                            style={[styles.image, isGrid ? styles.gridImage : styles.listImage]}
+                            contentFit="cover"
+                            transition={250}
+                        />
 
-                    {isPinned && (
-                        <View pointerEvents="none" style={styles.pin}>
-                            <LiquidGlassView style={styles.pinGlass} isInteractive>
-                                <Pin size={FAB_ICON_SIZE} strokeWidth={2.2} color={vars.textColor} />
-                            </LiquidGlassView>
-                        </View>
-                    )}
-
-                    <View style={styles.overlay}>
-                        <LiquidGlassView style={styles.titleGlass} isInteractive>
-                            <Text
-                                style={[styles.title, { color: vars.textColor }]}
-                                numberOfLines={2}
-                                ellipsizeMode="tail"
+                        {isPinned && (
+                            <View
+                                pointerEvents="none"
+                                accessibilityLabel="Saved for later"
+                                style={[styles.pin, { backgroundColor: vars.surfaceColor }, vars.floatShadow]}
                             >
-                                {recipe.title}
-                            </Text>
-                        </LiquidGlassView>
+                                <Pin size={16} strokeWidth={2.4} color={vars.dots.sky} />
+                            </View>
+                        )}
                     </View>
+
+                    <DisplayText
+                        numberOfLines={2}
+                        style={[styles.title, isGrid && styles.gridTitle, { color: vars.textColor }]}
+                    >
+                        {recipe.title}
+                    </DisplayText>
                 </View>
             </Link.Trigger>
 
@@ -83,13 +93,21 @@ export default memo(Recipe)
 
 const styles = StyleSheet.create({
     link: {
-        marginBottom: 16,
+        marginBottom: SPACING.l,
     },
     card: {
         width: "100%",
         borderRadius: BORDER_RADIUS_L,
+        borderCurve: "continuous",
+        padding: SPACING.s,
+    },
+    gridCard: {
+        flex: 1,
+    },
+    imageTile: {
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
         overflow: "hidden",
-        elevation: 4,
     },
     image: {
         width: "100%",
@@ -98,51 +116,29 @@ const styles = StyleSheet.create({
         height: 170,
     },
     gridImage: {
-        height: 140,
+        height: 130,
     },
     pin: {
         position: "absolute",
-        top: 12,
-        right: 12,
-    },
-    pinGlass: {
-        width: FAB_ICON_SIZE + 20,
-        height: FAB_ICON_SIZE + 20,
+        top: SPACING.s,
+        right: SPACING.s,
+        width: PIN_SIZE,
+        height: PIN_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 2,
-    },
-    overlay: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        padding: 14,
-    },
-    titleGlass: {
-        alignSelf: "flex-start",
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: BORDER_RADIUS_FULL,
-        marginBottom: 6,
-        borderWidth: 1,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 2,
     },
     title: {
-        fontSize: 16,
-        fontWeight: "800",
-        letterSpacing: 0.2,
+        fontSize: 17,
+        lineHeight: 22,
+        letterSpacing: -0.2,
+        paddingHorizontal: SPACING.s,
+        paddingTop: SPACING.m,
+        paddingBottom: SPACING.s,
+    },
+    gridTitle: {
+        fontSize: 15,
+        lineHeight: 20,
     },
     preview: {
         width: 300,

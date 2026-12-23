@@ -78,7 +78,9 @@ const getOnlineRecipeDetails = async (url: string): Promise<GetOnlineRecipeDetai
 const searchOnlineRecipes = async (
     query: string,
     filter: OnlineRecipeFilter,
-    page: number
+    page: number,
+    /** No error toast, e.g. for the assistant's extra pages, which may not exist. */
+    quiet = false
 ): Promise<SearchOnlineRecipesResponse | null> => {
     try {
         const params: Record<string, any> = { query, page, ...onlineRecipeFilterParams(filter) }
@@ -90,10 +92,12 @@ const searchOnlineRecipes = async (
 
         return response.data
     } catch (error) {
-        Toast.show({
-            type: "error",
-            text1: "Error: Failed to search online recipes",
-        })
+        if (!quiet) {
+            Toast.show({
+                type: "error",
+                text1: "Error: Failed to search online recipes",
+            })
+        }
         return null
     }
 }

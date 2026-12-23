@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet } from "react-native"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import FontSize from "@/components/settings/fontSize"
+import ThemeSetting from "@/components/settings/theme"
 import AColor from "@/components/settings/aColor"
 import UserColors from "@/components/settings/userColors"
 import ClearStorage from "@/components/settings/clearStorage"
@@ -10,18 +11,20 @@ import TestList from "@/components/settings/testList"
 import Section from "@/components/settings/section"
 import AiModel from "@/components/settings/aiModel"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { ADMIN_USERS_ARRAY, HEADER_HEIGHT } from "@/lib/constants"
 
 export default function Settings() {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
     const user = useSettingsStore((state) => state.user)
 
     const isAdmin = ADMIN_USERS_ARRAY.includes(user ?? "")
 
     return (
         <ScrollView
-            style={[styles.container, { backgroundColor: vars.backgroundColor }]}
-            contentContainerStyle={styles.content}
+            style={[styles.container, { backgroundColor: vars.groupedBackgroundColor }]}
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             showsVerticalScrollIndicator={false}
         >
             <Section title="System">
@@ -30,23 +33,24 @@ export default function Settings() {
             </Section>
 
             <Section title="Appearance">
+                <ThemeSetting />
                 <AColor />
                 <UserColors />
                 <FontSize />
             </Section>
 
-            <Section title="AI">
+            <Section title="Assistant">
                 <AiModel />
             </Section>
 
             {isAdmin && (
-                <Section title="Admin settings">
+                <Section title="Admin">
                     <ClearStorage />
                 </Section>
             )}
 
             {isAdmin && __DEV__ && (
-                <Section title="Dev settings">
+                <Section title="Developer">
                     <TestList />
                 </Section>
             )}
@@ -59,7 +63,6 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        paddingTop: HEADER_HEIGHT + 10,
         paddingBottom: HEADER_HEIGHT,
     },
 })

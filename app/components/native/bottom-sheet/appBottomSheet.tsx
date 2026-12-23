@@ -21,6 +21,10 @@ export type BottomSheetProps = {
     enablePanDownToClose?: boolean
     enableDynamicSizing?: boolean
     onClose?: () => void
+    /**
+     * Kept for API compatibility with the liquid-glass sheets. Every sheet now
+     * wears the app: a solid cream background at every detent.
+     */
     backgroundMode?: "default" | "adaptive"
     backgroundColor?: string
 }
@@ -28,7 +32,8 @@ export type BottomSheetProps = {
 const AppBottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>((props, ref) => {
     const { vars } = useThemes()
 
-    const bottomSheetBackgroundColor = props.backgroundColor ?? vars.secondaryBackgroundColor
+    // Sheets sit on the same cream ground as the screens.
+    const bottomSheetBackgroundColor = props.backgroundColor ?? vars.backgroundColor
 
     const bottomSheetProps: BottomSheetProps = {
         ...props,

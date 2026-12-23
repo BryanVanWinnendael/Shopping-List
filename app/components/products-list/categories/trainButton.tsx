@@ -1,55 +1,41 @@
-import { ActivityIndicator, StyleSheet, Text } from "react-native"
-import { PressableScale } from "pressto"
-import LiquidGlassView from "@/components/native/liquidGlassView"
+import { StyleSheet, View } from "react-native"
+import { Sparkles } from "lucide-react-native"
+import { PillButton } from "@/components/ui"
 
 import useThemes from "@/hooks/themes/useThemes"
-import { BAR_HEIGHT, BORDER_RADIUS_FULL } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, DOCK_BOTTOM, DOCK_SIDE, FAB_SIZE } from "@/lib/theme"
 
 type Props = {
     training: boolean
     trainModel: () => void
 }
 
+// Floating primary pill; while training it dims and says so instead of spinning.
 export default function TrainButton({ training, trainModel }: Props) {
     const { vars } = useThemes()
 
     return (
-        <PressableScale enabled={!training} onPress={trainModel} style={styles.button}>
-            <LiquidGlassView isInteractive={!training} style={styles.glassContent}>
-                {training ? (
-                    <ActivityIndicator size="small" color={vars.textColor} />
-                ) : (
-                    <Text style={[styles.label, { color: vars.textColor }]}>Train Model</Text>
-                )}
-            </LiquidGlassView>
-        </PressableScale>
+        <View style={[styles.container, vars.floatShadow]}>
+            <PillButton
+                label={training ? "Training..." : "Train model"}
+                Icon={Sparkles}
+                onPress={trainModel}
+                disabled={training}
+                style={styles.button}
+            />
+        </View>
     )
 }
 
 const styles = StyleSheet.create({
-    button: {
+    container: {
         position: "absolute",
-        bottom: 30,
-        right: 15,
+        bottom: DOCK_BOTTOM,
+        right: DOCK_SIDE,
         zIndex: 10,
-        height: BAR_HEIGHT,
-    },
-    glassContent: {
-        height: BAR_HEIGHT,
         borderRadius: BORDER_RADIUS_FULL,
-        borderWidth: 1,
-        overflow: "hidden",
-        justifyContent: "center",
-        alignItems: "center",
-        paddingHorizontal: 14,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
-        elevation: 3,
     },
-    label: {
-        fontWeight: "600",
-        fontSize: 16,
+    button: {
+        minHeight: FAB_SIZE,
     },
 })

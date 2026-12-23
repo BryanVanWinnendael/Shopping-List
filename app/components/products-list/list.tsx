@@ -1,12 +1,24 @@
-import { useMemo, useRef } from "react"
-import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View } from "react-native"
+import { useCallback, useMemo, useRef } from "react"
+import {
+    FlatList,
+    ListRenderItemInfo,
+    NativeScrollEvent,
+    NativeSyntheticEvent,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native"
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle } from "react-native-reanimated"
 import { Product as ProductType } from "@/types/list"
 import { useProductsListStore } from "@/stores/useProductsListStore"
 import Product from "@/components/products-list/product"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
-import useThemes from "@/hooks/themes/useThemes"
-import { Category } from "@/types/generated/models/category"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
+import useKeyboardOffset from "@/hooks/useKeyboardOffset"
+import { EmptyState } from "@/components/ui"
 import { HEADER_HEIGHT } from "@/lib/constants"
+import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
 
@@ -14,49 +26,79 @@ const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
 // so deleting any other product in the group leaves the block where it is.
 const addedAt = (items: ProductType[]) => Math.min(...items.map((item) => item.date))
 
+const keyExtractor = (item: Row) => item.key
+
 type Props = {
-    openSearchProductsBottomSheet: () => void
     openEditModal: () => void
     setProduct: (product: ProductType) => void
-    searchProduct: (product: string, category: Category) => void
-    setQuery: (query: string | null) => void
-    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
+    // A Reanimated scroll handler (UI thread) or a plain JS one.
+    onScroll: ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | ReturnType<typeof useAnimatedScrollHandler>
 }
 
 type Row =
-    | { kind: "header"; key: string; title: string; count: number }
+    | { kind: "header"; key: string; title: string; count: number; tint: TintKey }
     | { kind: "product"; key: string; product: ProductType }
 
-function SectionHeader({ title, count }: { title: string; count: number }) {
+function SectionHeader({ title, count, tint }: { title: string; count: number; tint: TintKey }) {
     const { vars } = useThemes()
 
     return (
         <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: vars.textColor }]} numberOfLines={1}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, { color: vars.textColor }]} numberOfLines={1}>
                 {title}
             </Text>
-            <View style={[styles.countPill, { backgroundColor: vars.secondaryBackgroundColor }]}>
-                <Text style={[styles.countText, { color: vars.secondaryTextColor }]}>{count}</Text>
+            <View style={[styles.countPill, { backgroundColor: vars.tints[tint] }]}>
+                <Text style={[styles.countText, { color: vars.tertiaryTextColor }]}>{count}</Text>
             </View>
         </View>
     )
 }
 
-export default function List({
-    openSearchProductsBottomSheet,
-    openEditModal,
-    setProduct,
-    searchProduct,
-    setQuery,
-    onScroll,
-}: Props) {
-    const { products } = useProductsListStore()
-    const scrollRef = useRef<FlatList>(null)
+// Shown between the header and the composer once the list has loaded empty.
+function ListEmpty() {
+    const keyboardOffset = useKeyboardOffset()
 
-    const openEditProductModal = (product: ProductType) => {
-        setProduct(product)
-        openEditModal()
-    }
+    // Stays centred in the space the keyboard leaves.
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: -keyboardOffset.get() / 2 }],
+    }))
+
+    return (
+        <Animated.View style={[styles.empty, animatedStyle]}>
+            <EmptyState mood="happy" title="All done!" body="Nothing left to buy. Add something below." />
+        </Animated.View>
+    )
+}
+
+export default function List({ openEditModal, setProduct, onScroll }: Props) {
+    const products = useProductsListStore((state) => state.products)
+    const scrollRef = useRef<FlatList>(null)
+    const topSpacing = { paddingTop: useHeaderInset(SPACING.s) }
+
+    // Keep the latest callbacks in a ref so the row props stay stable and the
+    // memoized rows don't all re-render whenever the parent does.
+    const callbacks = useRef({ setProduct, openEditModal })
+    callbacks.current = { setProduct, openEditModal }
+
+    const rowActions = useMemo(
+        () => ({
+            openEditProductModal: (product: ProductType) => {
+                callbacks.current.setProduct(product)
+                callbacks.current.openEditModal()
+            },
+        }),
+        []
+    )
+
+    const renderItem = useCallback(
+        ({ item }: ListRenderItemInfo<Row>) =>
+            item.kind === "header" ? (
+                <SectionHeader title={item.title} count={item.count} tint={item.tint} />
+            ) : (
+                <Product product={item.product} scrollRef={scrollRef} {...rowActions} />
+            ),
+        [rowActions]
+    )
 
     const rows = useMemo<Row[] | null>(() => {
         if (!products) return null
@@ -93,7 +135,13 @@ export default function List({
         const result: Row[] = []
 
         if (ungrouped.length > 0) {
-            result.push({ kind: "header", key: "header-ungrouped", title: "Shopping list", count: ungrouped.length })
+            result.push({
+                kind: "header",
+                key: "header-ungrouped",
+                title: "Shopping list",
+                count: ungrouped.length,
+                tint: "mint",
+            })
             result.push(...ungrouped.map(toProductRow))
         }
 
@@ -103,6 +151,7 @@ export default function List({
                 key: `header-${recipeId}`,
                 title: items[0].recipe!.title,
                 count: items.length,
+                tint: "peach",
             })
             result.push(...items.map(toProductRow))
         }
@@ -116,66 +165,70 @@ export default function List({
                 data={SKELETON_ROWS}
                 keyExtractor={(item) => `skeleton-${item}`}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.contentContainer}
+                contentContainerStyle={[styles.contentContainer, topSpacing, styles.skeletonContainer]}
                 renderItem={({ index }) => <ProductRowSkeleton index={index} />}
             />
         )
     }
 
     return (
-        <FlatList
+        <Animated.FlatList
             onScroll={onScroll}
+            scrollEventThrottle={16}
             ref={scrollRef}
             data={rows}
-            keyExtractor={(item) => item.key}
+            keyExtractor={keyExtractor}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.contentContainer}
-            renderItem={({ item }) =>
-                item.kind === "header" ? (
-                    <SectionHeader title={item.title} count={item.count} />
-                ) : (
-                    <Product
-                        product={item.product}
-                        scrollRef={scrollRef}
-                        openEditProductModal={openEditProductModal}
-                        openSearchProductsBottomSheet={openSearchProductsBottomSheet}
-                        searchProduct={searchProduct}
-                        setQuery={setQuery}
-                    />
-                )
-            }
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={[styles.contentContainer, topSpacing, rows.length === 0 && styles.emptyContainer]}
+            renderItem={renderItem}
+            ListEmptyComponent={ListEmpty}
         />
     )
 }
 
 const styles = StyleSheet.create({
     contentContainer: {
-        paddingTop: HEADER_HEIGHT,
         paddingBottom: HEADER_HEIGHT + 85,
+    },
+    skeletonContainer: {
+        paddingHorizontal: SPACING.l,
+    },
+    emptyContainer: {
+        flexGrow: 1,
+    },
+    empty: {
+        flex: 1,
+        justifyContent: "center",
+        paddingHorizontal: SPACING.l,
     },
     sectionHeader: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
+        gap: SPACING.s,
+        paddingTop: SPACING.l,
+        paddingBottom: SPACING.s,
+        paddingHorizontal: SPACING.l + SPACING.xs,
     },
     sectionTitle: {
-        fontSize: 14,
+        fontFamily: DISPLAY_FONT,
+        fontSize: 20,
         fontWeight: "700",
-        flex: 1,
+        letterSpacing: -0.2,
+        flexShrink: 1,
         minWidth: 0,
     },
     countPill: {
-        minWidth: 24,
-        height: 20,
-        borderRadius: 10,
+        minWidth: 28,
+        height: 24,
+        borderRadius: BORDER_RADIUS_FULL,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 7,
+        paddingHorizontal: SPACING.s,
     },
     countText: {
-        fontSize: 11,
-        fontWeight: "600",
+        fontFamily: DISPLAY_FONT,
+        fontSize: 13,
+        fontWeight: "700",
     },
 })

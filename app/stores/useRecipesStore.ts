@@ -15,6 +15,9 @@ type RecipesState = {
     activeFilter: FilterStates
 
     recipes: RecipeSummary[]
+    /** How many recipes match the filter and search, over all pages. Null when unknown. */
+    total: number | null
+    setTotal: (total: number | null) => void
     userRecipes: RecipeSummary[]
     favoriteRecipes: RecipeSummary[]
 
@@ -29,6 +32,13 @@ type RecipesState = {
     setUserRecipes: (recipes: RecipeSummary[]) => void
 
     addRecipe: (recipe: RecipeSummary) => void
+    // The recipe the user just created; the list scrolls to it once, then clears it.
+    lastCreatedId: string | null
+    clearLastCreated: () => void
+    // Bumped when a recipe changes outside its own screen (e.g. by the assistant),
+    // so an open details screen reloads it.
+    changedRecipe: { id: string; at: number } | null
+    markRecipeChanged: (id: string) => void
     updateRecipe: (recipe: RecipeSummary) => void
     deleteRecipe: (id: string) => void
 
@@ -37,13 +47,13 @@ type RecipesState = {
 
 function sortByTitle(recipes: RecipeSummary[]) {
     return [...recipes].sort((a, b) =>
-        a.title.localeCompare(b.title, undefined, {
+        (a.title ?? "").localeCompare(b.title ?? "", undefined, {
             sensitivity: "base",
         })
     )
 }
 
-export const useRecipesStore = create<RecipesState>((set) => ({
+export const useRecipesStore = create<RecipesState>((set, get) => ({
     filter: false,
     activeFilter: {
         public: true,
@@ -53,6 +63,8 @@ export const useRecipesStore = create<RecipesState>((set) => ({
     },
 
     recipes: [],
+    total: null,
+    setTotal: (total) => set({ total }),
     userRecipes: [],
     favoriteRecipes: [],
 
@@ -85,10 +97,9 @@ export const useRecipesStore = create<RecipesState>((set) => ({
         await setActiveRecipeFilter(filter)
     },
 
-    updateFilter: (data) =>
-        set((state) => ({
-            activeFilter: { ...state.activeFilter, ...data },
-        })),
+    updateFilter: (data) => {
+        void get().setActiveFilter({ ...get().activeFilter, ...data })
+    },
 
     setRecipes: (recipes: RecipeSummary[] | ((prev: RecipeSummary[]) => RecipeSummary[])) =>
         set((state) => ({
@@ -104,20 +115,35 @@ export const useRecipesStore = create<RecipesState>((set) => ({
         set((state) => ({
             recipes: sortByTitle([...state.recipes, recipe]),
             userRecipes: recipe.user ? sortByTitle([...state.userRecipes, recipe]) : state.userRecipes,
+            lastCreatedId: recipe.id ?? null,
         })),
 
-    updateRecipe: (updated) =>
+    lastCreatedId: null,
+    clearLastCreated: () => set({ lastCreatedId: null }),
+
+    changedRecipe: null,
+    markRecipeChanged: (id) => set({ changedRecipe: { id, at: Date.now() } }),
+
+    updateRecipe: (updated) => {
+        const isFavorite = get().favoriteRecipes.some((r) => r.id === updated.id)
         set((state) => ({
             recipes: sortByTitle(state.recipes.map((r) => (r.id === updated.id ? updated : r))),
             userRecipes: sortByTitle(state.userRecipes.map((r) => (r.id === updated.id ? updated : r))),
             favoriteRecipes: state.favoriteRecipes.map((r) => (r.id === updated.id ? updated : r)),
-        })),
+        }))
+        // Keep the stored favorites in sync, or the old version comes back on restart.
+        if (isFavorite) persistFavoriteRecipes(get().favoriteRecipes)
+    },
 
-    deleteRecipe: (id) =>
+    deleteRecipe: (id) => {
+        const wasFavorite = get().favoriteRecipes.some((r) => r.id === id)
         set((state) => ({
             recipes: state.recipes.filter((r) => r.id !== id),
             userRecipes: state.userRecipes.filter((r) => r.id !== id),
-        })),
+            favoriteRecipes: state.favoriteRecipes.filter((r) => r.id !== id),
+        }))
+        if (wasFavorite) persistFavoriteRecipes(get().favoriteRecipes)
+    },
 
     setFavoriteRecipes: async (recipes: RecipeSummary[]) => {
         set({ favoriteRecipes: recipes })

@@ -1,12 +1,10 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import { ScrollView, StyleSheet, View } from "react-native"
 import { useState } from "react"
-import { PressableScale } from "pressto"
 
-import { useSettingsStore } from "@/stores/useSettingsStore"
+import { Chip, PillButton } from "@/components/ui"
 import { CATEGORY_ORDER } from "@/lib/constants"
-import useThemes from "@/hooks/themes/useThemes"
+import { SPACING } from "@/lib/theme"
 import { Category } from "@/types/generated/models/category"
-import { BORDER_RADIUS_L } from "@/lib/theme"
 
 type Props = {
     selected: Category[]
@@ -19,14 +17,13 @@ type FilterCategory = {
     value: Category
 }
 
+const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 const FILTER_CATEGORIES: FilterCategory[] = CATEGORY_ORDER.filter((c) => c !== "remaining" && c !== "fish").map((c) =>
-    c === "meat" ? { label: "Meat / Fish", value: "meat" } : { label: c, value: c }
+    c === "meat" ? { label: "Meat / fish", value: "meat" } : { label: sentenceCase(c), value: c }
 )
 
 export default function Filter({ selected, onApply, onClose }: Props) {
-    const { vars } = useThemes()
-    const { aColor } = useSettingsStore()
-
     const [localSelected, setLocalSelected] = useState<Category[]>(selected)
 
     const toggleCategory = (category: Category) => {
@@ -52,56 +49,21 @@ export default function Filter({ selected, onApply, onClose }: Props) {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.chipsWrap}>
-                    {FILTER_CATEGORIES.map(({ label, value }) => {
-                        const active = localSelected.includes(value)
-
-                        return (
-                            <PressableScale
-                                key={value}
-                                onPress={() => toggleCategory(value)}
-                                style={[
-                                    styles.chip,
-                                    {
-                                        borderColor: active ? aColor : vars.secondaryBorderColor,
-                                        backgroundColor: active ? aColor : vars.secondaryBackgroundColor,
-                                    },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.chipLabel,
-                                        {
-                                            color: active ? "#fff" : vars.textColor,
-                                            fontWeight: active ? "600" : "500",
-                                        },
-                                    ]}
-                                >
-                                    {label}
-                                </Text>
-                            </PressableScale>
-                        )
-                    })}
+                    {FILTER_CATEGORIES.map(({ label, value }) => (
+                        <Chip
+                            key={value}
+                            label={label}
+                            active={localSelected.includes(value)}
+                            onPress={() => toggleCategory(value)}
+                        />
+                    ))}
                 </View>
             </ScrollView>
 
             <View style={styles.footer}>
-                <PressableScale
-                    onPress={clearAll}
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear filters"
-                    style={[styles.clearButton, { backgroundColor: vars.secondaryBackgroundColor }]}
-                >
-                    <Text style={[styles.clearText, { color: vars.textColor }]}>Clear Filters</Text>
-                </PressableScale>
+                <PillButton label="Clear" variant="ghost" onPress={clearAll} style={styles.clearButton} />
 
-                <PressableScale
-                    onPress={onClose}
-                    accessibilityRole="button"
-                    accessibilityLabel="Show results"
-                    style={[styles.applyButton, { backgroundColor: aColor }]}
-                >
-                    <Text style={styles.applyText}>Show results</Text>
-                </PressableScale>
+                <PillButton label="Show results" onPress={onClose} style={styles.applyButton} />
             </View>
         </View>
     )
@@ -115,23 +77,14 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: 64,
+        paddingHorizontal: SPACING.l,
+        paddingTop: SPACING.xs,
         paddingBottom: 74,
     },
     chipsWrap: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 8,
-    },
-    chip: {
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: BORDER_RADIUS_L,
-        borderWidth: 1,
-    },
-    chipLabel: {
-        fontSize: 14,
+        gap: SPACING.s,
     },
     footer: {
         position: "absolute",
@@ -141,32 +94,14 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        paddingHorizontal: 20,
-        paddingTop: 8,
-        paddingBottom: 8,
+        paddingHorizontal: SPACING.l,
+        paddingVertical: SPACING.s,
         backgroundColor: "transparent",
     },
     clearButton: {
-        minHeight: 50,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 20,
-    },
-    clearText: {
-        fontWeight: "600",
-        fontSize: 15,
+        paddingHorizontal: 22,
     },
     applyButton: {
         flex: 1,
-        minHeight: 50,
-        borderRadius: BORDER_RADIUS_L,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    applyText: {
-        color: "#fff",
-        fontWeight: "700",
-        fontSize: 15,
     },
 })

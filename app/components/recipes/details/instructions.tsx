@@ -1,13 +1,17 @@
-import useThemes from "@/hooks/themes/useThemes"
+import { Fragment } from "react"
 import { StyleSheet, Text, View } from "react-native"
-import { PressableScale } from "pressto"
 import { Expand } from "lucide-react-native"
+import useThemes from "@/hooks/themes/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
+import { Card, RoundButton, RowDivider, SectionTitle } from "@/components/ui"
+import { DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
     recipe: Recipe
     open: () => void
 }
+
+const STEP_BADGE = 28
 
 export default function Instructions({ recipe, open }: Props) {
     const { vars } = useThemes()
@@ -15,51 +19,86 @@ export default function Instructions({ recipe, open }: Props) {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <Text style={[styles.title, { color: vars.textColor }]}>Instructions</Text>
+                <SectionTitle style={styles.title}>Instructions</SectionTitle>
 
-                <PressableScale onPress={open}>
-                    <Expand size={20} color={vars.textColor} />
-                </PressableScale>
+                <RoundButton Icon={Expand} label="Open instructions full screen" size={38} onPress={open} />
             </View>
 
-            {recipe.instructions?.map((instruction, index) => (
-                <View key={index} style={styles.row}>
-                    <Text style={[styles.index, { color: vars.accentColor }]}>{index + 1}.</Text>
+            {recipe.instructions && recipe.instructions.length > 0 && (
+                <Card style={styles.card}>
+                    {recipe.instructions.map((instruction, index) => (
+                        <Fragment key={index}>
+                            {index > 0 && <RowDivider inset={STEP_BADGE + SPACING.m} />}
 
-                    <Text style={[styles.text, { color: vars.textColor }]}>{instruction}</Text>
-                </View>
-            ))}
+                            <View style={styles.row}>
+                                <StepBadge number={index + 1} />
+
+                                <Text style={[styles.text, { color: vars.textColor }]}>{instruction}</Text>
+                            </View>
+                        </Fragment>
+                    ))}
+                </Card>
+            )}
+        </View>
+    )
+}
+
+/** Mint number badge for a recipe step. */
+export function StepBadge({ number, size = STEP_BADGE }: { number: number; size?: number }) {
+    const { vars } = useThemes()
+
+    return (
+        <View
+            style={[
+                styles.badge,
+                {
+                    width: size,
+                    height: size,
+                    borderRadius: size * 0.34,
+                    backgroundColor: vars.tints.mint,
+                },
+            ]}
+        >
+            <Text style={[styles.badgeText, { color: vars.accentColor, fontSize: size * 0.5 }]}>{number}</Text>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        marginTop: 24,
+        marginTop: SPACING.xl,
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 16,
+        marginBottom: SPACING.m,
     },
     title: {
-        fontSize: 22,
-        fontWeight: "700",
+        marginBottom: 0,
+    },
+    card: {
+        paddingVertical: 6,
     },
     row: {
         flexDirection: "row",
-        marginBottom: 16,
+        alignItems: "flex-start",
+        gap: SPACING.m,
+        paddingVertical: SPACING.m,
     },
-    index: {
-        fontWeight: "700",
-        marginRight: 12,
-        minWidth: 24,
-        fontSize: 16,
+    badge: {
+        borderCurve: "continuous",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    badgeText: {
+        fontFamily: DISPLAY_FONT,
+        fontWeight: "800",
     },
     text: {
         flex: 1,
-        lineHeight: 22,
         fontSize: 16,
+        lineHeight: 23,
+        paddingTop: 2,
     },
 })

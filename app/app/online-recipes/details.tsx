@@ -3,10 +3,12 @@ import useOnlineRecipeDetails from "@/hooks/recipes/useOnlineRecipeDetails"
 import DetailsScreen from "@/components/online-recipes/details/detailsScreen"
 import InstructionsBottomSheet from "@/components/recipes/details/instructionsBottomSheet"
 import { useAiContextStore } from "@/stores/useAiContextStore"
+import { useResetStackOnLeave } from "@/hooks/useResetStackOnLeave"
 
 export default function OnlineRecipeDetails() {
     const { actions, states, refs } = useOnlineRecipeDetails()
     const setOnlineRecipe = useAiContextStore((state) => state.setOnlineRecipe)
+    useResetStackOnLeave()
 
     useEffect(() => {
         setOnlineRecipe(states.recipe)
