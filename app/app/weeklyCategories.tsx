@@ -22,14 +22,14 @@ export default function WeeklyCategories() {
     const { actions: weeklyProductsActions } = useWeeklyProducts()
 
     useEffect(() => {
-        useAiContextStore.setState({ weeklyProducts: weeklyCategoriesStates.cronProducts })
-    }, [weeklyCategoriesStates.cronProducts])
+        useAiContextStore.setState({ weeklyProducts: weeklyCategoriesStates.weeklyProducts })
+    }, [weeklyCategoriesStates.weeklyProducts])
 
     const updateCategory = useCallback(
         async (category: Category) => {
-            const newCronProduct = await weeklyCategoriesActions.updateCategory(category)
+            const newWeeklyProduct = await weeklyCategoriesActions.updateCategory(category)
 
-            if (!newCronProduct) {
+            if (!newWeeklyProduct) {
                 Toast.show({
                     type: "error",
                     text1: "Error: Category failed to update",
@@ -37,7 +37,7 @@ export default function WeeklyCategories() {
                 return
             }
 
-            await weeklyProductsActions.updateCronProduct(newCronProduct)
+            await weeklyProductsActions.updateWeeklyProduct(newWeeklyProduct)
         },
         [weeklyCategoriesActions, weeklyProductsActions]
     )
@@ -46,9 +46,9 @@ export default function WeeklyCategories() {
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <List
                 open={weeklyCategoriesActions.open}
-                cronProducts={weeklyCategoriesStates.cronProducts}
+                weeklyProducts={weeklyCategoriesStates.weeklyProducts}
                 refreshing={weeklyCategoriesStates.loading}
-                refresh={weeklyCategoriesActions.getCronProducts}
+                refresh={weeklyCategoriesActions.getWeeklyProducts}
             />
 
             <BottomSheet

@@ -6,7 +6,7 @@ import { sortProductsByCategory } from "."
 import auth from "@react-native-firebase/auth"
 import { Product, Products } from "@/types/list"
 import { Category } from "@/types/generated/models/category"
-import { CreateCategoryRequest } from "@/types/generated/contracts/category-model"
+import { CreateCategoryRequest } from "@/types/generated/contracts/categories"
 import { DeleteImageRequest } from "@/types/generated/contracts/storage"
 
 const ensureAuth = async () => {

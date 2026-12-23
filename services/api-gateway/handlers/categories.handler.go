@@ -10,22 +10,22 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-type CategoryModelService interface {
+type CategoriesService interface {
 	TrainModel(ctx context.Context) (*contracts.TrainModelResponse, error)
 	GetCategory(ctx context.Context, product string) (*contracts.GetCategoryResponse, error)
 	CreateCategory(ctx context.Context, request *contracts.CreateCategoryRequest) (*contracts.CreateCategoryResponse, error)
 }
 
-func NewCategoryModelHandler(cms CategoryModelService) *CategoryModelHandler {
-	return &CategoryModelHandler{CategoryModelService: cms}
+func NewCategoriesHandler(cs CategoriesService) *CategoriesHandler {
+	return &CategoriesHandler{CategoriesService: cs}
 }
 
-type CategoryModelHandler struct {
-	CategoryModelService CategoryModelService
+type CategoriesHandler struct {
+	CategoriesService CategoriesService
 }
 
-func (cmh *CategoryModelHandler) TrainModel(c echo.Context) error {
-	result, err := cmh.CategoryModelService.TrainModel(c.Request().Context())
+func (ch *CategoriesHandler) TrainModel(c echo.Context) error {
+	result, err := ch.CategoriesService.TrainModel(c.Request().Context())
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}
@@ -33,7 +33,7 @@ func (cmh *CategoryModelHandler) TrainModel(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (cmh *CategoryModelHandler) GetCategory(c echo.Context) error {
+func (ch *CategoriesHandler) GetCategory(c echo.Context) error {
 	product := strings.TrimSpace(c.QueryParam("product"))
 
 	missingQueryParams := response.GetMissingQueryParams(c, "product")
@@ -41,7 +41,7 @@ func (cmh *CategoryModelHandler) GetCategory(c echo.Context) error {
 		return response.Missing(c, response.SourceQuery, missingQueryParams...)
 	}
 
-	result, err := cmh.CategoryModelService.GetCategory(
+	result, err := ch.CategoriesService.GetCategory(
 		c.Request().Context(),
 		product,
 	)
@@ -52,7 +52,7 @@ func (cmh *CategoryModelHandler) GetCategory(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (cmh *CategoryModelHandler) CreateCategory(c echo.Context) error {
+func (ch *CategoriesHandler) CreateCategory(c echo.Context) error {
 	var request contracts.CreateCategoryRequest
 	if err := c.Bind(&request); err != nil {
 		return response.Error(c, http.StatusBadRequest, response.InvalidBodyResponse)
@@ -63,7 +63,7 @@ func (cmh *CategoryModelHandler) CreateCategory(c echo.Context) error {
 		return response.Missing(c, response.SourceBody, missingRequestFields...)
 	}
 
-	result, err := cmh.CategoryModelService.CreateCategory(
+	result, err := ch.CategoriesService.CreateCategory(
 		c.Request().Context(),
 		&request,
 	)

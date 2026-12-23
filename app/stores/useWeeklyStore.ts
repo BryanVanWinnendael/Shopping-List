@@ -1,13 +1,13 @@
 import { create } from "zustand"
-import { CronProduct } from "@/types/generated/models/cron_product"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 
 type WeeklyState = {
-    cronProducts: CronProduct[]
-    setCronProducts: (products: CronProduct[]) => void
+    weeklyProducts: WeeklyProduct[]
+    setWeeklyProducts: (products: WeeklyProduct[]) => void
 }
 
 export const useWeeklyStore = create<WeeklyState>((set) => ({
-    cronProducts: [],
+    weeklyProducts: [],
 
-    setCronProducts: (cronProducts) => set({ cronProducts }),
+    setWeeklyProducts: (weeklyProducts) => set({ weeklyProducts }),
 }))

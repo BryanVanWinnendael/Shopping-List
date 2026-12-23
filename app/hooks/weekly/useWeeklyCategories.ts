@@ -1,32 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { cronClient } from "@/lib/cron"
+import { weeklyClient } from "@/lib/weekly"
 import { categoryClient } from "@/lib/category"
 import { Category } from "@/types/generated/models/category"
-import { CreateCategoryRequest } from "@/types/generated/contracts/category-model"
-import { CronProduct } from "@/types/generated/models/cron_product"
-import { UpdateCronProductCategoryRequest } from "@/types/generated/contracts/cron"
+import { CreateCategoryRequest } from "@/types/generated/contracts/categories"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
+import { UpdateWeeklyProductCategoryRequest } from "@/types/generated/contracts/weekly-products"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 
 export function useWeeklyCategories() {
     const bottomSheetRef = useRef<BottomSheetRef>(null)
 
-    const [selectedProduct, setSelectedProduct] = useState<CronProduct | null>(null)
-    const [cronProducts, setCronProducts] = useState<CronProduct[]>([])
+    const [selectedProduct, setSelectedProduct] = useState<WeeklyProduct | null>(null)
+    const [weeklyProducts, setWeeklyProducts] = useState<WeeklyProduct[]>([])
     const [loading, setLoading] = useState(false)
 
-    const getCronProducts = useCallback(async () => {
+    const getWeeklyProducts = useCallback(async () => {
         setLoading(true)
 
-        const response = await cronClient.getCronProducts()
+        const response = await weeklyClient.getWeeklyProducts()
         if (response) {
-            setCronProducts(response)
+            setWeeklyProducts(response)
         }
 
         setLoading(false)
     }, [])
 
-    const open = useCallback((cronProduct: CronProduct) => {
-        setSelectedProduct(cronProduct)
+    const open = useCallback((weeklyProduct: WeeklyProduct) => {
+        setSelectedProduct(weeklyProduct)
         bottomSheetRef.current?.expand()
     }, [])
 
@@ -38,8 +38,8 @@ export function useWeeklyCategories() {
     const updateCategory = async (category: Category) => {
         if (!selectedProduct?.id) return
 
-        const updateRequest: UpdateCronProductCategoryRequest = { category }
-        const cronResponse = await cronClient.updateCronProductCategory(selectedProduct.id, updateRequest)
+        const updateRequest: UpdateWeeklyProductCategoryRequest = { category }
+        const weeklyResponse = await weeklyClient.updateWeeklyProductCategory(selectedProduct.id, updateRequest)
 
         const createRequest: CreateCategoryRequest = {
             category,
@@ -48,23 +48,23 @@ export function useWeeklyCategories() {
         await categoryClient.createCategory(createRequest)
 
         close()
-        return cronResponse
+        return weeklyResponse
     }
 
     useEffect(() => {
-        if (cronProducts.length === 0) getCronProducts()
+        if (weeklyProducts.length === 0) getWeeklyProducts()
     }, [])
 
     return {
         states: {
             loading,
-            cronProducts,
+            weeklyProducts,
         },
         actions: {
             open,
             close,
             updateCategory,
-            getCronProducts,
+            getWeeklyProducts,
         },
         refs: {
             bottomSheetRef,

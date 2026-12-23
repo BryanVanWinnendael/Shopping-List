@@ -1,8 +1,8 @@
 import { categoryClient } from "@/lib/category"
-import { cronClient } from "@/lib/cron"
+import { weeklyClient } from "@/lib/weekly"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { useWeeklyStore } from "@/stores/useWeeklyStore"
-import { CronProduct } from "@/types/generated/models/cron_product"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { AiAction } from "./types"
 
 const norm = (text: string | null | undefined) => (text ?? "").trim().toLowerCase().replace(/\.$/, "")
@@ -12,10 +12,10 @@ let requested = false
 /** The weekly list, loaded once if no screen has loaded it yet. */
 export async function ensureWeeklyLoaded() {
     const user = useSettingsStore.getState().user
-    if (requested || !user || useWeeklyStore.getState().cronProducts.length) return
+    if (requested || !user || useWeeklyStore.getState().weeklyProducts.length) return
     requested = true
-    const response = await cronClient.getCronProductsByUser(user)
-    if (response) useWeeklyStore.getState().setCronProducts(response)
+    const response = await weeklyClient.getWeeklyProductsByUser(user)
+    if (response) useWeeklyStore.getState().setWeeklyProducts(response)
     else requested = false
 }
 
@@ -24,33 +24,33 @@ const plural = (count: number) => `${count} item${count === 1 ? "" : "s"}`
 async function createWeekly(names: string[]) {
     const user = useSettingsStore.getState().user
     if (!user) return []
-    const created: CronProduct[] = []
+    const created: WeeklyProduct[] = []
 
     for (const name of names) {
         const product = name.trim().replace(/\.$/, "")
         if (!product) continue
         const category = (await categoryClient.getCategory(product))?.category ?? "remaining"
-        const response = await cronClient.createCronProduct({ product, user, category })
+        const response = await weeklyClient.createWeeklyProduct({ product, user, category })
         if (response) created.push(response)
     }
 
-    const { cronProducts, setCronProducts } = useWeeklyStore.getState()
-    setCronProducts([...cronProducts, ...created])
+    const { weeklyProducts, setWeeklyProducts } = useWeeklyStore.getState()
+    setWeeklyProducts([...weeklyProducts, ...created])
     return created
 }
 
-async function deleteWeekly(items: CronProduct[]) {
+async function deleteWeekly(items: WeeklyProduct[]) {
     const gone = new Set<string>()
     for (const item of items) {
-        const response = await cronClient.deleteCronProduct(item.id)
+        const response = await weeklyClient.deleteWeeklyProduct(item.id)
         if (response) gone.add(item.id)
     }
-    const { cronProducts, setCronProducts } = useWeeklyStore.getState()
-    setCronProducts(cronProducts.filter((item) => !gone.has(item.id)))
+    const { weeklyProducts, setWeeklyProducts } = useWeeklyStore.getState()
+    setWeeklyProducts(weeklyProducts.filter((item) => !gone.has(item.id)))
     return items.filter((item) => gone.has(item.id))
 }
 
-type AddResult = { added: string[]; created: CronProduct[] }
+type AddResult = { added: string[]; created: WeeklyProduct[] }
 
 export const addWeeklyProducts: AiAction<{ products?: string[] }, AddResult> = {
     name: "add_weekly_products",
@@ -80,7 +80,7 @@ export const addWeeklyProducts: AiAction<{ products?: string[] }, AddResult> = {
             : { ok: false, text: "Couldn't add to the weekly list" },
 }
 
-type RemoveResult = { removed: string[]; notFound: string[]; items: CronProduct[] }
+type RemoveResult = { removed: string[]; notFound: string[]; items: WeeklyProduct[] }
 
 export const removeWeeklyProducts: AiAction<{ products?: string[] }, RemoveResult> = {
     name: "remove_weekly_products",
@@ -94,8 +94,8 @@ export const removeWeeklyProducts: AiAction<{ products?: string[] }, RemoveResul
     },
     async run({ products }) {
         await ensureWeeklyLoaded()
-        const all = useWeeklyStore.getState().cronProducts
-        const found: CronProduct[] = []
+        const all = useWeeklyStore.getState().weeklyProducts
+        const found: WeeklyProduct[] = []
         const notFound: string[] = []
 
         for (const name of products ?? []) {

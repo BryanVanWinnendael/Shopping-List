@@ -1,31 +1,31 @@
 import { useCallback, useEffect, useState } from "react"
 import { categoryClient } from "@/lib/category"
-import { cronClient } from "@/lib/cron"
+import { weeklyClient } from "@/lib/weekly"
 import { useWeeklyStore } from "@/stores/useWeeklyStore"
 import { useSettingsStore } from "@/stores/useSettingsStore"
-import { CronProduct } from "@/types/generated/models/cron_product"
-import { CreateCronProductRequest } from "@/types/generated/contracts/cron"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
+import { CreateWeeklyProductRequest } from "@/types/generated/contracts/weekly-products"
 
 export function useWeeklyProducts() {
     const { user } = useSettingsStore()
-    const { setCronProducts, cronProducts } = useWeeklyStore()
+    const { setWeeklyProducts, weeklyProducts } = useWeeklyStore()
 
     const [product, setProduct] = useState("")
     const [loading, setLoading] = useState(false)
 
-    const getCronProducts = useCallback(async () => {
+    const getWeeklyProducts = useCallback(async () => {
         if (!user) return
         setLoading(true)
 
-        const response = await cronClient.getCronProductsByUser(user)
+        const response = await weeklyClient.getWeeklyProductsByUser(user)
         if (response) {
-            setCronProducts(response)
+            setWeeklyProducts(response)
         }
 
         setLoading(false)
     }, [])
 
-    const createCronProduct = async () => {
+    const createWeeklyProduct = async () => {
         if (!product.trim() || !user) return
         setLoading(true)
 
@@ -40,61 +40,61 @@ export function useWeeklyProducts() {
             return
         }
 
-        const newCronProduct: CreateCronProductRequest = {
+        const newWeeklyProduct: CreateWeeklyProductRequest = {
             product: trimmed,
             user,
             category: responseCategory.category,
         }
 
-        const responseCron = await cronClient.createCronProduct(newCronProduct)
-        if (responseCron) {
-            setCronProducts([...cronProducts, responseCron])
+        const weeklyResponse = await weeklyClient.createWeeklyProduct(newWeeklyProduct)
+        if (weeklyResponse) {
+            setWeeklyProducts([...weeklyProducts, weeklyResponse])
         }
 
         setProduct("")
         setLoading(false)
     }
 
-    const deleteCronProduct = async (id?: string | null) => {
+    const deleteWeeklyProduct = async (id?: string | null) => {
         if (!id) return
         setLoading(true)
 
-        const response = await cronClient.deleteCronProduct(id)
+        const response = await weeklyClient.deleteWeeklyProduct(id)
         if (response) {
-            setCronProducts(cronProducts.filter((cronProduct) => cronProduct.id !== response.id))
+            setWeeklyProducts(weeklyProducts.filter((weeklyProduct) => weeklyProduct.id !== response.id))
         }
 
         setLoading(false)
     }
 
-    const updateCronProduct = async (cronProduct: CronProduct) => {
-        const id = cronProduct?.id
+    const updateWeeklyProduct = async (weeklyProduct: WeeklyProduct) => {
+        const id = weeklyProduct?.id
         if (!id) return
         setLoading(true)
 
-        const updated = cronProducts.map((item) => (item.id === id ? { ...item, ...cronProduct } : item))
+        const updated = weeklyProducts.map((item) => (item.id === id ? { ...item, ...weeklyProduct } : item))
 
-        setCronProducts(updated)
+        setWeeklyProducts(updated)
 
         setLoading(false)
     }
 
     useEffect(() => {
-        if (cronProducts.length === 0) getCronProducts()
+        if (weeklyProducts.length === 0) getWeeklyProducts()
     }, [])
 
     return {
         states: {
             product,
-            cronProducts,
+            weeklyProducts,
             loading,
         },
         actions: {
             setProduct,
-            getCronProducts,
-            createCronProduct,
-            deleteCronProduct,
-            updateCronProduct,
+            getWeeklyProducts,
+            createWeeklyProduct,
+            deleteWeeklyProduct,
+            updateWeeklyProduct,
         },
     }
 }

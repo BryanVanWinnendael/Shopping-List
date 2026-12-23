@@ -35,21 +35,21 @@ func main() {
 
 	ns := services.NewNotificationService(httpClient, config.Vars.NotificationsAPIUrl)
 	firebaseClient := services.NewFirebaseClient(firebase)
-	cs := services.NewCronService(firebaseClient, bbolt, ns)
-	ch := handlers.NewCronHandler(cs)
+	ws := services.NewWeeklyProductsService(firebaseClient, bbolt, ns)
+	wh := handlers.NewWeeklyProductsHandler(ws)
 
 	ms := services.NewModelService(services.NewNaiveBayes())
 	mh := handlers.NewModelHandler(ms)
 
-	cas, err := services.NewCategoryService(ms)
+	cs, err := services.NewCategoryService(ms)
 	if err != nil {
 		log.Fatal("Failed to initialize CategoryService: " + err.Error())
 	}
-	cah := handlers.NewCategoryHandler(cas)
+	ch := handlers.NewCategoryHandler(cs)
 
-	handlers.SetupRoutes(e, ph, ch, cah, mh)
+	handlers.SetupRoutes(e, ph, wh, ch, mh)
 
-	c := jobs.StartCronJobs(cs)
+	c := jobs.StartJobs(ws)
 	defer c.Stop()
 
 	e.Logger.Fatal(e.Start(":" + config.Vars.Port))

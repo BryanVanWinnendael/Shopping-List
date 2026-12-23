@@ -1,8 +1,8 @@
 import { httpRequest } from "./httpHelper"
 import Toast from "react-native-toast-message"
-import { TrainModelResponse } from "@/types/generated/contracts/category-model"
+import { TrainModelResponse } from "@/types/generated/contracts/categories"
 
-const MODEL_PATH = "category-model/train"
+const MODEL_PATH = "products/categories/train"
 
 const trainModel = async (): Promise<TrainModelResponse | null> => {
     try {

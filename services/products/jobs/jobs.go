@@ -9,35 +9,35 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-func StartCronJobs(cronService *services.CronService) *cron.Cron {
+func StartJobs(weeklyProductsService *services.WeeklyProductsService) *cron.Cron {
 	c := cron.New()
 	cronTime := config.Vars.CronTime
 	cronTimeReminder := config.Vars.CronTimeReminder
 
 	_, err := c.AddFunc(cronTime, func() {
-		if err := cronService.RunCronJob(); err != nil {
-			log.Printf("cron job failed: %v", err)
+		if err := weeklyProductsService.AddWeeklyProductsToList(); err != nil {
+			log.Printf("adding weekly products failed: %v", err)
 		}
 
 		now := time.Now().Unix()
-		log.Println("Cron job ran at:", now)
+		log.Println("Weekly products added at:", now)
 	})
 
 	if err != nil {
-		log.Fatalf("failed to schedule cron job: %v", err)
+		log.Fatalf("failed to schedule weekly products: %v", err)
 	}
 
 	_, err = c.AddFunc(cronTimeReminder, func() {
-		if err := cronService.RunReminderCronJob(); err != nil {
-			log.Printf("reminder cron job failed: %v", err)
+		if err := weeklyProductsService.SendReminder(); err != nil {
+			log.Printf("reminder failed: %v", err)
 		}
 
 		now := time.Now().Unix()
-		log.Println("Reminder cron job ran at:", now)
+		log.Println("Reminder checked at:", now)
 	})
 
 	if err != nil {
-		log.Fatalf("failed to schedule reminder cron job: %v", err)
+		log.Fatalf("failed to schedule reminder: %v", err)
 	}
 
 	c.Start()

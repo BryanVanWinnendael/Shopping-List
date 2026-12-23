@@ -8,14 +8,14 @@ import { ProductRowSkeleton } from "@/components/native/skeleton"
 import { Card, EmptyState, TintBadge } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
-import { CronProduct } from "@/types/generated/models/cron_product"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
 
 type Props = {
-    deleteCronProduct: (id: string | null | undefined) => void
-    cronProducts: CronProduct[]
-    getCronProducts: () => Promise<void>
+    deleteWeeklyProduct: (id: string | null | undefined) => void
+    weeklyProducts: WeeklyProduct[]
+    getWeeklyProducts: () => Promise<void>
     loading: boolean
 }
 
@@ -32,7 +32,7 @@ function SkeletonRows() {
     )
 }
 
-export default function List({ deleteCronProduct, cronProducts, getCronProducts, loading }: Props) {
+export default function List({ deleteWeeklyProduct, weeklyProducts, getWeeklyProducts, loading }: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
 
@@ -40,21 +40,21 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
 
     const onRefresh = async () => {
         setRefreshing(true)
-        await getCronProducts()
+        await getWeeklyProducts()
         setRefreshing(false)
     }
 
-    const renderItem = (cronProduct: CronProduct) => (
+    const renderItem = (weeklyProduct: WeeklyProduct) => (
         <View style={[styles.row, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
-            <CategoryIcon category={cronProduct.category} />
+            <CategoryIcon category={weeklyProduct.category} />
             <Text style={[styles.title, { color: vars.textColor, fontSize: vars.textSize }]}>
-                {cronProduct.product}
+                {weeklyProduct.product}
             </Text>
             <PressableScale
-                onPress={() => deleteCronProduct(cronProduct.id)}
+                onPress={() => deleteWeeklyProduct(weeklyProduct.id)}
                 hitSlop={6}
                 accessibilityRole="button"
-                accessibilityLabel={`Remove ${cronProduct.product} from the weekly list`}
+                accessibilityLabel={`Remove ${weeklyProduct.product} from the weekly list`}
                 style={[styles.delete, { backgroundColor: vars.dangerSoftColor }]}
             >
                 <Trash2 size={18} color={vars.dangerColor} strokeWidth={2.3} />
@@ -77,11 +77,11 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
                 showsVerticalScrollIndicator={false}
                 automaticallyAdjustKeyboardInsets
                 contentContainerStyle={styles.content}
-                data={cronProducts}
+                data={weeklyProducts}
                 renderItem={({ item }) => renderItem(item)}
                 keyExtractor={(_, index) => String(index)}
                 ListEmptyComponent={
-                    loading && cronProducts.length === 0 ? (
+                    loading && weeklyProducts.length === 0 ? (
                         <SkeletonRows />
                     ) : (
                         <EmptyState

@@ -9,24 +9,24 @@ import (
 	httphelper "shopping-list/shared/http"
 )
 
-type CategoryModelService struct {
+type CategoriesService struct {
 	client  *httphelper.Client
 	baseURL string
 }
 
-func NewCategoryModelService(client *httphelper.Client, baseURL string) *CategoryModelService {
-	return &CategoryModelService{
+func NewCategoriesService(client *httphelper.Client, baseURL string) *CategoriesService {
+	return &CategoriesService{
 		client:  client,
 		baseURL: baseURL,
 	}
 }
 
-func (cms *CategoryModelService) TrainModel(ctx context.Context) (*contracts.TrainModelResponse, error) {
-	requestUrl := fmt.Sprintf("%s/model", cms.baseURL)
+func (cs *CategoriesService) TrainModel(ctx context.Context) (*contracts.TrainModelResponse, error) {
+	requestUrl := fmt.Sprintf("%s/train", cs.baseURL)
 
 	var response contracts.TrainModelResponse
 
-	_, err := cms.client.DoRequest(
+	_, err := cs.client.DoRequest(
 		ctx,
 		http.MethodPost,
 		requestUrl,
@@ -42,15 +42,15 @@ func (cms *CategoryModelService) TrainModel(ctx context.Context) (*contracts.Tra
 	return &response, nil
 }
 
-func (cms *CategoryModelService) GetCategory(ctx context.Context, product string) (*contracts.GetCategoryResponse, error) {
-	requestUrl := fmt.Sprintf("%s/category?product=%s",
-		cms.baseURL,
+func (cs *CategoriesService) GetCategory(ctx context.Context, product string) (*contracts.GetCategoryResponse, error) {
+	requestUrl := fmt.Sprintf("%s/predict?product=%s",
+		cs.baseURL,
 		url.QueryEscape(product),
 	)
 
 	var response contracts.GetCategoryResponse
 
-	_, err := cms.client.DoRequest(
+	_, err := cs.client.DoRequest(
 		ctx,
 		http.MethodGet,
 		requestUrl,
@@ -65,15 +65,15 @@ func (cms *CategoryModelService) GetCategory(ctx context.Context, product string
 	return &response, nil
 }
 
-func (cms *CategoryModelService) CreateCategory(
+func (cs *CategoriesService) CreateCategory(
 	ctx context.Context,
 	request *contracts.CreateCategoryRequest,
 ) (*contracts.CreateCategoryResponse, error) {
-	requestUrl := fmt.Sprintf("%s/category", cms.baseURL)
+	requestUrl := cs.baseURL
 
 	var response contracts.CreateCategoryResponse
 
-	_, err := cms.client.DoRequest(
+	_, err := cs.client.DoRequest(
 		ctx,
 		http.MethodPost,
 		requestUrl,

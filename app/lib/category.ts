@@ -4,14 +4,14 @@ import {
     CreateCategoryRequest,
     CreateCategoryResponse,
     GetCategoryResponse,
-} from "@/types/generated/contracts/category-model"
+} from "@/types/generated/contracts/categories"
 
-const CATEGORY_PATH = "category-model/category"
+const CATEGORIES_PATH = "products/categories"
 
 const getCategory = async (product: string): Promise<GetCategoryResponse | null> => {
     try {
         const response = await httpRequest<GetCategoryResponse>({
-            url: CATEGORY_PATH,
+            url: `${CATEGORIES_PATH}/predict`,
             method: "GET",
             params: { product },
         })
@@ -29,7 +29,7 @@ const getCategory = async (product: string): Promise<GetCategoryResponse | null>
 const createCategory = async (request: CreateCategoryRequest): Promise<CreateCategoryResponse | null> => {
     try {
         const response = await httpRequest<CreateCategoryResponse>({
-            url: CATEGORY_PATH,
+            url: CATEGORIES_PATH,
             method: "POST",
             body: request,
         })

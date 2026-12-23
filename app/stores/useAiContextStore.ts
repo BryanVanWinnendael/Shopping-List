@@ -2,7 +2,7 @@ import { create } from "zustand"
 import { Products } from "@/types/list"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { Recipe } from "@/types/generated/models/recipe"
-import { CronProduct } from "@/types/generated/models/cron_product"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 import { Product as SearchProduct } from "@/types/generated/models/product"
@@ -26,7 +26,7 @@ export type AiContextState = {
     recipe: Recipe | null
     setRecipe: (recipe: Recipe | null) => void
 
-    weeklyProducts: CronProduct[]
+    weeklyProducts: WeeklyProduct[]
 
     onlineRecipes: OnlineRecipe[]
     setOnlineRecipes: (recipes: OnlineRecipe[]) => void
@@ -47,7 +47,7 @@ export const useAiContextStore = create<AiContextState>((set) => ({
     products: useProductsListStore.getState().products,
     recipes: null,
     recipe: null,
-    weeklyProducts: useWeeklyStore.getState().cronProducts,
+    weeklyProducts: useWeeklyStore.getState().weeklyProducts,
     onlineRecipes: [],
     onlineRecipe: null,
     searchSnapshot: null,
@@ -111,6 +111,6 @@ useRecipesStore.subscribe((state) => {
 
 useWeeklyStore.subscribe((state) => {
     useAiContextStore.setState({
-        weeklyProducts: state.cronProducts,
+        weeklyProducts: state.weeklyProducts,
     })
 })

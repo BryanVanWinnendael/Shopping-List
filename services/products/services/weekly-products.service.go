@@ -34,13 +34,13 @@ func NewFirebaseClient(client *db.Client) *FirebaseClientImpl {
 	return &FirebaseClientImpl{client: client}
 }
 
-type CronService struct {
+type WeeklyProductsService struct {
 	firebase FirebaseClient
 	db       *bbolt.DB
 	ns       NotificationService
 }
 
-func NewCronService(firebaseDBClient FirebaseClient, bboltDB *bbolt.DB, notificationService NotificationService) *CronService {
+func NewWeeklyProductsService(firebaseDBClient FirebaseClient, bboltDB *bbolt.DB, notificationService NotificationService) *WeeklyProductsService {
 	err := bboltDB.Update(func(tx *bbolt.Tx) error {
 		_, err := tx.CreateBucketIfNotExists([]byte(config.Vars.Bucket))
 		return err
@@ -49,7 +49,7 @@ func NewCronService(firebaseDBClient FirebaseClient, bboltDB *bbolt.DB, notifica
 		log.Fatalf("failed to create bucket: %v", err)
 	}
 
-	return &CronService{
+	return &WeeklyProductsService{
 		firebase: firebaseDBClient,
 		db:       bboltDB,
 		ns:       notificationService,
@@ -68,46 +68,46 @@ func (f *FirebaseClientImpl) Get(path string, dest interface{}) error {
 	return ref.Get(ctx, dest)
 }
 
-func (c *CronService) CreateCronProduct(cronProductRequest *contracts.CreateCronProductRequest) (*contracts.CreateCronProductResponse, error) {
-	cronProduct := models.CronProduct{
+func (ws *WeeklyProductsService) CreateWeeklyProduct(weeklyProductRequest *contracts.CreateWeeklyProductRequest) (*contracts.CreateWeeklyProductResponse, error) {
+	weeklyProduct := models.WeeklyProduct{
 		Id:       uuid.New().String(),
-		Category: cronProductRequest.Category,
-		Product:  cronProductRequest.Product,
-		User:     cronProductRequest.User,
+		Category: weeklyProductRequest.Category,
+		Product:  weeklyProductRequest.Product,
+		User:     weeklyProductRequest.User,
 	}
 
-	data, err := json.Marshal(cronProduct)
+	data, err := json.Marshal(weeklyProduct)
 	if err != nil {
 		return nil, err
 	}
 
-	err = c.db.Update(func(tx *bbolt.Tx) error {
+	err = ws.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(config.Vars.Bucket))
-		return b.Put([]byte(cronProduct.Id), data)
+		return b.Put([]byte(weeklyProduct.Id), data)
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &contracts.CreateCronProductResponse{
-		Id:       cronProduct.Id,
-		Product:  cronProduct.Product,
-		User:     cronProduct.User,
-		Category: cronProduct.Category,
+	return &contracts.CreateWeeklyProductResponse{
+		Id:       weeklyProduct.Id,
+		Product:  weeklyProduct.Product,
+		User:     weeklyProduct.User,
+		Category: weeklyProduct.Category,
 	}, nil
 }
 
-func (c *CronService) GetAllCronProducts() (*contracts.GetAllCronProductsResponse, error) {
-	var cronProducts []models.CronProduct
+func (ws *WeeklyProductsService) GetAllWeeklyProducts() (*contracts.GetAllWeeklyProductsResponse, error) {
+	var weeklyProducts []models.WeeklyProduct
 
-	err := c.db.View(func(tx *bbolt.Tx) error {
+	err := ws.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(config.Vars.Bucket))
 		return b.ForEach(func(k, v []byte) error {
-			var product models.CronProduct
+			var product models.WeeklyProduct
 			if err := json.Unmarshal(v, &product); err != nil {
 				return err
 			}
-			cronProducts = append(cronProducts, product)
+			weeklyProducts = append(weeklyProducts, product)
 			return nil
 		})
 	})
@@ -115,26 +115,26 @@ func (c *CronService) GetAllCronProducts() (*contracts.GetAllCronProductsRespons
 		return nil, err
 	}
 
-	result := contracts.GetAllCronProductsResponse(cronProducts)
+	result := contracts.GetAllWeeklyProductsResponse(weeklyProducts)
 	return &result, nil
 }
 
-func (c *CronService) UpdateCronProductCategory(id string, request *contracts.UpdateCronProductCategoryRequest) (*contracts.UpdateCronProductCategoryResponse, error) {
-	var cronProduct models.CronProduct
+func (ws *WeeklyProductsService) UpdateWeeklyProductCategory(id string, request *contracts.UpdateWeeklyProductCategoryRequest) (*contracts.UpdateWeeklyProductCategoryResponse, error) {
+	var weeklyProduct models.WeeklyProduct
 
-	err := c.db.Update(func(tx *bbolt.Tx) error {
+	err := ws.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(config.Vars.Bucket))
 		v := b.Get([]byte(id))
 		if v == nil {
-			return errors.New("cron product not found")
+			return errors.New("weekly product not found")
 		}
 
-		if err := json.Unmarshal(v, &cronProduct); err != nil {
+		if err := json.Unmarshal(v, &weeklyProduct); err != nil {
 			return err
 		}
 
-		cronProduct.Category = request.Category
-		data, err := json.Marshal(cronProduct)
+		weeklyProduct.Category = request.Category
+		data, err := json.Marshal(weeklyProduct)
 		if err != nil {
 			return err
 		}
@@ -145,20 +145,20 @@ func (c *CronService) UpdateCronProductCategory(id string, request *contracts.Up
 		return nil, err
 	}
 
-	return &contracts.UpdateCronProductCategoryResponse{
+	return &contracts.UpdateWeeklyProductCategoryResponse{
 		Category: request.Category,
 		Id:       id,
-		Product:  cronProduct.Product,
-		User:     cronProduct.User,
+		Product:  weeklyProduct.Product,
+		User:     weeklyProduct.User,
 	}, nil
 }
 
-func (c *CronService) DeleteCronProduct(id string) (*contracts.DeleteCronProductResponse, error) {
-	err := c.db.Update(func(tx *bbolt.Tx) error {
+func (ws *WeeklyProductsService) DeleteWeeklyProduct(id string) (*contracts.DeleteWeeklyProductResponse, error) {
+	err := ws.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(config.Vars.Bucket))
 		v := b.Get([]byte(id))
 		if v == nil {
-			return errors.New("cron product not found")
+			return errors.New("weekly product not found")
 		}
 		return b.Delete([]byte(id))
 	})
@@ -166,60 +166,60 @@ func (c *CronService) DeleteCronProduct(id string) (*contracts.DeleteCronProduct
 		return nil, err
 	}
 
-	return &contracts.DeleteCronProductResponse{
+	return &contracts.DeleteWeeklyProductResponse{
 		Id:      id,
-		Message: "cron product deleted",
+		Message: "weekly product deleted",
 	}, nil
 }
 
-func (c *CronService) GetCronProductsByUser(user string) (*contracts.GetCronProductsByUserResponse, error) {
-	cronProducts, err := c.GetAllCronProducts()
+func (ws *WeeklyProductsService) GetWeeklyProductsByUser(user string) (*contracts.GetWeeklyProductsByUserResponse, error) {
+	weeklyProducts, err := ws.GetAllWeeklyProducts()
 	if err != nil {
 		return nil, err
 	}
 
-	var userProducts []models.CronProduct
-	for _, cronProduct := range *cronProducts {
-		if cronProduct.User == user {
-			userProducts = append(userProducts, cronProduct)
+	var userProducts []models.WeeklyProduct
+	for _, weeklyProduct := range *weeklyProducts {
+		if weeklyProduct.User == user {
+			userProducts = append(userProducts, weeklyProduct)
 		}
 	}
 
-	res := contracts.GetCronProductsByUserResponse(userProducts)
+	res := contracts.GetWeeklyProductsByUserResponse(userProducts)
 	return &res, nil
 }
 
-func (c *CronService) RunCronJob() error {
-	cronProducts, err := c.GetAllCronProducts()
+func (ws *WeeklyProductsService) AddWeeklyProductsToList() error {
+	weeklyProducts, err := ws.GetAllWeeklyProducts()
 	if err != nil {
-		return fmt.Errorf("failed to get cron products: %w", err)
+		return fmt.Errorf("failed to get weekly product: %w", err)
 	}
 
 	userSet := make(map[string]struct{})
 
-	for _, cronProduct := range *cronProducts {
+	for _, weeklyProduct := range *weeklyProducts {
 		id := uuid.New().String()
 		now := time.Now().Unix()
 
-		product := firebaseModel.CronProduct{
-			Name:     cronProduct.Product,
+		product := firebaseModel.ListProduct{
+			Name:     weeklyProduct.Product,
 			Type:     "text",
-			User:     cronProduct.User,
+			User:     weeklyProduct.User,
 			Date:     now,
 			Id:       id,
-			Category: cronProduct.Category,
+			Category: weeklyProduct.Category,
 		}
 
-		err := c.addCronProductToList(product)
+		err := ws.addProductToList(product)
 		if err != nil {
 			fmt.Printf("failed to add product '%s' to Firebase: %v\n", product.Name, err)
 		}
 
-		userSet[cronProduct.User] = struct{}{}
+		userSet[weeklyProduct.User] = struct{}{}
 	}
 
 	for user := range userSet {
-		err := c.ns.SendNotification(user, "timed", nil)
+		err := ws.ns.SendNotification(user, "timed", nil)
 		if err != nil {
 			fmt.Printf("failed to send notification to user '%s': %v\n", user, err)
 		}
@@ -228,11 +228,11 @@ func (c *CronService) RunCronJob() error {
 	return nil
 }
 
-func (c *CronService) RunReminderCronJob() error {
-	count, err := c.getCountProductsInFirebase()
+func (ws *WeeklyProductsService) SendReminder() error {
+	count, err := ws.getCountProductsInFirebase()
 	fmt.Printf("count of products in Firebase: %d\n", count)
 	if err != nil {
-		return fmt.Errorf("failed to get cron products: %w", err)
+		return fmt.Errorf("failed to get weekly product: %w", err)
 	}
 
 	if count > 0 {
@@ -243,7 +243,7 @@ func (c *CronService) RunReminderCronJob() error {
 			text = fmt.Sprintf("You have %d products in your shopping list. Don't forget to check them out!", count)
 		}
 
-		err := c.ns.SendNotification("All", "timed", &text)
+		err := ws.ns.SendNotification("All", "timed", &text)
 		if err != nil {
 			fmt.Printf("failed to send reminder notification: %v\n", err)
 		}
@@ -252,18 +252,18 @@ func (c *CronService) RunReminderCronJob() error {
 	return nil
 }
 
-func (c *CronService) addCronProductToList(cronProduct firebaseModel.CronProduct) error {
-	path := fmt.Sprintf("products/%s", cronProduct.Id)
-	if err := c.firebase.Set(path, cronProduct); err != nil {
+func (ws *WeeklyProductsService) addProductToList(weeklyProduct firebaseModel.ListProduct) error {
+	path := fmt.Sprintf("products/%s", weeklyProduct.Id)
+	if err := ws.firebase.Set(path, weeklyProduct); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (c *CronService) getCountProductsInFirebase() (int, error) {
-	var products map[string]firebaseModel.CronProduct
-	if err := c.firebase.Get("products", &products); err != nil {
+func (ws *WeeklyProductsService) getCountProductsInFirebase() (int, error) {
+	var products map[string]firebaseModel.ListProduct
+	if err := ws.firebase.Get("products", &products); err != nil {
 		return 0, err
 	}
 

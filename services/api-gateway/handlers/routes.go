@@ -2,15 +2,9 @@ package handlers
 
 import "github.com/labstack/echo/v4"
 
-func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
+func SetupRoutes(e *echo.Group, ch *CategoriesHandler, lh *LogsHandler,
 	nh *NotificationsHandler, ph *ProductsHandler, sh *StorageHandler,
-	rh *RecipesHandler, ch *CronHandler) {
-	// Category Model routes, handled by the products service
-	categoryModel := e.Group("/api/category-model")
-	categoryModel.POST("/train", cmh.TrainModel)
-	categoryModel.GET("/category", cmh.GetCategory)
-	categoryModel.POST("/category", cmh.CreateCategory)
-
+	rh *RecipesHandler, wh *WeeklyProductsHandler) {
 	// Logs routes
 	logs := e.Group("/api/logs")
 	logs.GET("", lh.GetLogs)
@@ -27,9 +21,23 @@ func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
 	notifications.POST("/push/:notificationType/:user", nh.PushUserNotificationByType)
 
 	// Products routes
-	products := e.Group("/api/products-search")
+	products := e.Group("/api/products")
 	products.GET("/search", ph.SearchProducts)
 	products.GET("/search/fuzzy", ph.FuzzySearchProducts)
+
+	// Products that are added to the list every week
+	weekly := products.Group("/weekly")
+	weekly.GET("", wh.GetAllWeeklyProducts)
+	weekly.POST("", wh.CreateWeeklyProduct)
+	weekly.GET("/users/:user", wh.GetWeeklyProductsByUser)
+	weekly.PUT("/:id/category", wh.UpdateWeeklyProductCategory)
+	weekly.DELETE("/:id", wh.DeleteWeeklyProduct)
+
+	// Known products with their category, and the model that predicts the category of others
+	categories := products.Group("/categories")
+	categories.POST("", ch.CreateCategory)
+	categories.GET("/predict", ch.GetCategory)
+	categories.POST("/train", ch.TrainModel)
 
 	// Storage routes
 	storage := e.Group("/api/storage")
@@ -52,12 +60,4 @@ func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
 	recipes.GET("/online", rh.GetOnlineRecipes)
 	recipes.GET("/online/details", rh.GetOnlineRecipeDetails)
 	recipes.GET("/online/search", rh.SearchOnlineRecipes)
-
-	// Cron routes, handled by the products service
-	cron := e.Group("/api/cron")
-	cron.GET("", ch.GetAllCronProducts)
-	cron.POST("", ch.CreateCronProduct)
-	cron.DELETE("/:id", ch.DeleteCronProduct)
-	cron.GET("/users/:user", ch.GetCronProductsByUser)
-	cron.PUT("/:id", ch.UpdateCronProductCategory)
 }

@@ -9,24 +9,24 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-type CronService interface {
-	CreateCronProduct(ctx context.Context, request *contracts.CreateCronProductRequest) (*contracts.CreateCronProductResponse, error)
-	GetAllCronProducts(ctx context.Context) (*contracts.GetAllCronProductsResponse, error)
-	DeleteCronProduct(ctx context.Context, id string) (*contracts.DeleteCronProductResponse, error)
-	GetCronProductsByUser(ctx context.Context, user string) (*contracts.GetCronProductsByUserResponse, error)
-	UpdateCronProductCategory(ctx context.Context, id string, request *contracts.UpdateCronProductCategoryRequest) (*contracts.UpdateCronProductCategoryResponse, error)
+type WeeklyProductsService interface {
+	CreateWeeklyProduct(ctx context.Context, request *contracts.CreateWeeklyProductRequest) (*contracts.CreateWeeklyProductResponse, error)
+	GetAllWeeklyProducts(ctx context.Context) (*contracts.GetAllWeeklyProductsResponse, error)
+	DeleteWeeklyProduct(ctx context.Context, id string) (*contracts.DeleteWeeklyProductResponse, error)
+	GetWeeklyProductsByUser(ctx context.Context, user string) (*contracts.GetWeeklyProductsByUserResponse, error)
+	UpdateWeeklyProductCategory(ctx context.Context, id string, request *contracts.UpdateWeeklyProductCategoryRequest) (*contracts.UpdateWeeklyProductCategoryResponse, error)
 }
 
-type CronHandler struct {
-	CronService CronService
+type WeeklyProductsHandler struct {
+	WeeklyProductsService WeeklyProductsService
 }
 
-func NewCronHandler(cs CronService) *CronHandler {
-	return &CronHandler{CronService: cs}
+func NewWeeklyProductsHandler(ws WeeklyProductsService) *WeeklyProductsHandler {
+	return &WeeklyProductsHandler{WeeklyProductsService: ws}
 }
 
-func (ch *CronHandler) CreateCronProduct(c echo.Context) error {
-	var request contracts.CreateCronProductRequest
+func (wh *WeeklyProductsHandler) CreateWeeklyProduct(c echo.Context) error {
+	var request contracts.CreateWeeklyProductRequest
 	if err := c.Bind(&request); err != nil {
 		return response.Error(c, http.StatusBadRequest, response.InvalidBodyResponse)
 	}
@@ -36,7 +36,7 @@ func (ch *CronHandler) CreateCronProduct(c echo.Context) error {
 		return response.Missing(c, response.SourceBody, missingFields...)
 	}
 
-	result, err := ch.CronService.CreateCronProduct(c.Request().Context(), &request)
+	result, err := wh.WeeklyProductsService.CreateWeeklyProduct(c.Request().Context(), &request)
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}
@@ -44,8 +44,8 @@ func (ch *CronHandler) CreateCronProduct(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (ch *CronHandler) GetAllCronProducts(c echo.Context) error {
-	result, err := ch.CronService.GetAllCronProducts(c.Request().Context())
+func (wh *WeeklyProductsHandler) GetAllWeeklyProducts(c echo.Context) error {
+	result, err := wh.WeeklyProductsService.GetAllWeeklyProducts(c.Request().Context())
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}
@@ -53,7 +53,7 @@ func (ch *CronHandler) GetAllCronProducts(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (ch *CronHandler) DeleteCronProduct(c echo.Context) error {
+func (wh *WeeklyProductsHandler) DeleteWeeklyProduct(c echo.Context) error {
 	id := c.Param("id")
 
 	missingPathParams := response.GetMissingPathParams(c, "id")
@@ -61,7 +61,7 @@ func (ch *CronHandler) DeleteCronProduct(c echo.Context) error {
 		return response.Missing(c, response.SourceParam, missingPathParams...)
 	}
 
-	result, err := ch.CronService.DeleteCronProduct(c.Request().Context(), id)
+	result, err := wh.WeeklyProductsService.DeleteWeeklyProduct(c.Request().Context(), id)
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}
@@ -69,7 +69,7 @@ func (ch *CronHandler) DeleteCronProduct(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (ch *CronHandler) GetCronProductsByUser(c echo.Context) error {
+func (wh *WeeklyProductsHandler) GetWeeklyProductsByUser(c echo.Context) error {
 	user := c.Param("user")
 
 	missingPathParams := response.GetMissingPathParams(c, "user")
@@ -77,7 +77,7 @@ func (ch *CronHandler) GetCronProductsByUser(c echo.Context) error {
 		return response.Missing(c, response.SourceParam, missingPathParams...)
 	}
 
-	result, err := ch.CronService.GetCronProductsByUser(c.Request().Context(), user)
+	result, err := wh.WeeklyProductsService.GetWeeklyProductsByUser(c.Request().Context(), user)
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}
@@ -85,7 +85,7 @@ func (ch *CronHandler) GetCronProductsByUser(c echo.Context) error {
 	return response.Success(c, http.StatusOK, result)
 }
 
-func (ch *CronHandler) UpdateCronProductCategory(c echo.Context) error {
+func (wh *WeeklyProductsHandler) UpdateWeeklyProductCategory(c echo.Context) error {
 	id := c.Param("id")
 
 	missingPathParams := response.GetMissingPathParams(c, "id")
@@ -93,7 +93,7 @@ func (ch *CronHandler) UpdateCronProductCategory(c echo.Context) error {
 		return response.Missing(c, response.SourceParam, missingPathParams...)
 	}
 
-	var request contracts.UpdateCronProductCategoryRequest
+	var request contracts.UpdateWeeklyProductCategoryRequest
 	if err := c.Bind(&request); err != nil {
 		return response.Error(c, http.StatusBadRequest, response.InvalidBodyResponse)
 	}
@@ -103,7 +103,7 @@ func (ch *CronHandler) UpdateCronProductCategory(c echo.Context) error {
 		return response.Missing(c, response.SourceBody, missingRequestFields...)
 	}
 
-	result, err := ch.CronService.UpdateCronProductCategory(c.Request().Context(), id, &request)
+	result, err := wh.WeeklyProductsService.UpdateWeeklyProductCategory(c.Request().Context(), id, &request)
 	if err != nil {
 		return response.Error(c, http.StatusInternalServerError, err.Error())
 	}

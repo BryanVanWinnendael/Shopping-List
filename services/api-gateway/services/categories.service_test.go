@@ -17,7 +17,7 @@ func TestTrainModel(t *testing.T) {
 
 		client := tests.MockJSONResponse(200, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.TrainModel(context.Background())
@@ -36,7 +36,7 @@ func TestTrainModel(t *testing.T) {
 		// given
 		client := tests.MockError(errors.New("network error"))
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.TrainModel(context.Background())
@@ -57,7 +57,7 @@ func TestTrainModel(t *testing.T) {
 
 		client := tests.MockJSONResponse(500, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.TrainModel(context.Background())
@@ -80,7 +80,7 @@ func TestGetCategory(t *testing.T) {
 
 		client := tests.MockJSONResponse(200, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.GetCategory(context.Background(), "milk")
@@ -99,7 +99,7 @@ func TestGetCategory(t *testing.T) {
 		// given
 		client := tests.MockError(errors.New("network error"))
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.GetCategory(context.Background(), "milk")
@@ -120,7 +120,7 @@ func TestGetCategory(t *testing.T) {
 
 		client := tests.MockJSONResponse(500, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		// when
 		res, err := service.GetCategory(context.Background(), "milk")
@@ -143,7 +143,7 @@ func TestCreateCategory(t *testing.T) {
 
 		client := tests.MockJSONResponse(200, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		req := &contracts.CreateCategoryRequest{}
 
@@ -164,7 +164,7 @@ func TestCreateCategory(t *testing.T) {
 		// given
 		client := tests.MockError(errors.New("network error"))
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		req := &contracts.CreateCategoryRequest{}
 
@@ -187,7 +187,7 @@ func TestCreateCategory(t *testing.T) {
 
 		client := tests.MockJSONResponse(500, body)
 
-		service := NewCategoryModelService(client, "http://test")
+		service := NewCategoriesService(client, "http://test")
 
 		req := &contracts.CreateCategoryRequest{}
 

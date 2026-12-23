@@ -29,8 +29,8 @@ func main() {
 		return middlewares.AuthMiddleware(next, config.Vars.APIAuthToken)
 	})
 
-	cms := services.NewCategoryModelService(httpClient, config.Vars.ProductsAPIURL)
-	cmh := handlers.NewCategoryModelHandler(cms)
+	cs := services.NewCategoriesService(httpClient, config.Vars.ProductsAPIURL+"/categories")
+	ch := handlers.NewCategoriesHandler(cs)
 
 	ls := services.NewLogsService(httpClient, config.Vars.LogsAPIURL)
 	lh := handlers.NewLogsHandler(ls)
@@ -47,12 +47,13 @@ func main() {
 	rs := services.NewRecipesService(httpClient, config.Vars.RecipesAPIURL)
 	rh := handlers.NewRecipesHandler(rs)
 
-	cs := services.NewCronService(httpClient, config.Vars.ProductsAPIURL+"/cron")
-	ch := handlers.NewCronHandler(cs)
+	ws := services.NewWeeklyProductsService(httpClient, config.Vars.ProductsAPIURL+"/weekly")
+	wh := handlers.NewWeeklyProductsHandler(ws)
 
 	ah := handlers.NewAdminHandler(ls, ns, ps, rs, ss)
 
-	handlers.SetupRoutes(api, cmh, lh, nh, ph, sh, rh, ch)
+	handlers.SetupRoutes(api, ch, lh, nh, ph, sh, rh, wh)
+	handlers.SetupDeprecatedRoutes(api, ch, ph, wh)
 
 	admin := e.Group("/admin")
 	admin.Use(middlewares.BasicAuthMiddleware(config.Vars.AdminUser, config.Vars.AdminPass))

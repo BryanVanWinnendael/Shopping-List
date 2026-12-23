@@ -1,18 +1,18 @@
 import { CategoryRow } from "@/components/products-list/categories/categoryRow"
-import { CronProduct } from "@/types/generated/models/cron_product"
+import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 
 type Props = {
-    cronProduct: CronProduct
-    open: (cronProduct: CronProduct) => void
+    weeklyProduct: WeeklyProduct
+    open: (weeklyProduct: WeeklyProduct) => void
 }
 
-export function BottomSheetButton({ cronProduct, open }: Props) {
+export function BottomSheetButton({ weeklyProduct, open }: Props) {
     return (
         <CategoryRow
-            name={cronProduct.product}
-            category={cronProduct.category}
-            detail={cronProduct.user ? `added by ${cronProduct.user}` : undefined}
-            onPress={() => open(cronProduct)}
+            name={weeklyProduct.product}
+            category={weeklyProduct.category}
+            detail={weeklyProduct.user ? `added by ${weeklyProduct.user}` : undefined}
+            onPress={() => open(weeklyProduct)}
         />
     )
 }

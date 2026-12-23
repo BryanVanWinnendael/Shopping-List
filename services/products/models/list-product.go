@@ -2,8 +2,8 @@ package models
 
 import "shopping-list/shared/models"
 
-// CronProduct represents an entry that goes into Firebase
-type CronProduct struct {
+// ListProduct is a product on the shopping list, as saved in Firebase
+type ListProduct struct {
 	Name     string          `json:"name"`
 	Type     string          `json:"type"`
 	User     string          `json:"user"`

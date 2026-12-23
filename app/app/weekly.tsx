@@ -12,15 +12,15 @@ export default function Weekly() {
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <List
-                getCronProducts={actions.getCronProducts}
-                deleteCronProduct={actions.deleteCronProduct}
-                cronProducts={states.cronProducts}
+                getWeeklyProducts={actions.getWeeklyProducts}
+                deleteWeeklyProduct={actions.deleteWeeklyProduct}
+                weeklyProducts={states.weeklyProducts}
                 loading={states.loading}
             />
 
             <KeyboardDock style={styles.inputOverlay}>
                 <Input
-                    createCronProduct={actions.createCronProduct}
+                    createWeeklyProduct={actions.createWeeklyProduct}
                     setProduct={actions.setProduct}
                     product={states.product}
                     loading={states.loading}

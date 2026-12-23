@@ -11,7 +11,7 @@ import (
 	"shopping-list/shared/tests"
 )
 
-type MockCategoryModelService struct {
+type MockCategoriesService struct {
 	TrainModelFunc     func(ctx context.Context) (*contracts.TrainModelResponse, error)
 	GetCategoryFunc    func(ctx context.Context, product string) (*contracts.GetCategoryResponse, error)
 	CreateCategoryFunc func(ctx context.Context, request *contracts.CreateCategoryRequest) (*contracts.CreateCategoryResponse, error)
@@ -22,7 +22,7 @@ func TestTrainModel(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/train", nil)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.TrainModel(c)
@@ -41,7 +41,7 @@ func TestTrainModel(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/train", nil)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{
+		handler := NewCategoriesHandler(&MockCategoriesService{
 			TrainModelFunc: func(context.Context) (*contracts.TrainModelResponse, error) {
 				return nil, errors.New("training failed")
 			},
@@ -66,7 +66,7 @@ func TestGetCategory(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodGet, "/model/category", nil)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.GetCategory(c)
@@ -85,7 +85,7 @@ func TestGetCategory(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodGet, "/model/category?product=milk", nil)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.GetCategory(c)
@@ -104,7 +104,7 @@ func TestGetCategory(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodGet, "/model/category?product=milk", nil)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{
+		handler := NewCategoriesHandler(&MockCategoriesService{
 			GetCategoryFunc: func(context.Context, string) (*contracts.GetCategoryResponse, error) {
 				return nil, errors.New("prediction failed")
 			},
@@ -129,7 +129,7 @@ func TestCreateCategory(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/category", []byte("invalid-json"))
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.CreateCategory(c)
@@ -150,7 +150,7 @@ func TestCreateCategory(t *testing.T) {
 
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/category", body)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.CreateCategory(c)
@@ -174,7 +174,7 @@ func TestCreateCategory(t *testing.T) {
 
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/category", body)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{})
+		handler := NewCategoriesHandler(&MockCategoriesService{})
 
 		// when
 		err := handler.CreateCategory(c)
@@ -198,7 +198,7 @@ func TestCreateCategory(t *testing.T) {
 
 		c, rec := tests.SetupEcho(http.MethodPost, "/model/category", body)
 
-		handler := NewCategoryModelHandler(&MockCategoryModelService{
+		handler := NewCategoriesHandler(&MockCategoriesService{
 			CreateCategoryFunc: func(context.Context, *contracts.CreateCategoryRequest) (*contracts.CreateCategoryResponse, error) {
 				return nil, errors.New("insert failed")
 			},
@@ -218,7 +218,7 @@ func TestCreateCategory(t *testing.T) {
 	})
 }
 
-func (m *MockCategoryModelService) TrainModel(ctx context.Context) (*contracts.TrainModelResponse, error) {
+func (m *MockCategoriesService) TrainModel(ctx context.Context) (*contracts.TrainModelResponse, error) {
 	if m.TrainModelFunc != nil {
 		return m.TrainModelFunc(ctx)
 	}
@@ -226,7 +226,7 @@ func (m *MockCategoryModelService) TrainModel(ctx context.Context) (*contracts.T
 	return &contracts.TrainModelResponse{}, nil
 }
 
-func (m *MockCategoryModelService) GetCategory(ctx context.Context, product string) (*contracts.GetCategoryResponse, error) {
+func (m *MockCategoriesService) GetCategory(ctx context.Context, product string) (*contracts.GetCategoryResponse, error) {
 	if m.GetCategoryFunc != nil {
 		return m.GetCategoryFunc(ctx, product)
 	}
@@ -234,7 +234,7 @@ func (m *MockCategoryModelService) GetCategory(ctx context.Context, product stri
 	return &contracts.GetCategoryResponse{}, nil
 }
 
-func (m *MockCategoryModelService) CreateCategory(ctx context.Context, request *contracts.CreateCategoryRequest) (*contracts.CreateCategoryResponse, error) {
+func (m *MockCategoriesService) CreateCategory(ctx context.Context, request *contracts.CreateCategoryRequest) (*contracts.CreateCategoryResponse, error) {
 	if m.CreateCategoryFunc != nil {
 		return m.CreateCategoryFunc(ctx, request)
 	}

@@ -51,5 +51,23 @@ air -c .air.windows.toml
 docker compose up -d
 ```
 
+## Deprecated endpoints
+
+App versions before 3.1.0 still use these. They answer the same as the new ones, with a `Deprecation` header and a `Link` to what replaces them.
+
+| Deprecated | Use |
+| --- | --- |
+| `GET /api/products-search/search` | `GET /api/products/search` |
+| `GET /api/products-search/search/fuzzy` | `GET /api/products/search/fuzzy` |
+| `GET, POST /api/cron` | `GET, POST /api/products/weekly` |
+| `GET /api/cron/users/:user` | `GET /api/products/weekly/users/:user` |
+| `PUT /api/cron/:id` | `PUT /api/products/weekly/:id/category` |
+| `DELETE /api/cron/:id` | `DELETE /api/products/weekly/:id` |
+| `GET /api/category-model/category` | `GET /api/products/categories/predict` |
+| `POST /api/category-model/category` | `POST /api/products/categories` |
+| `POST /api/category-model/train` | `POST /api/products/categories/train` |
+
+Once everyone has updated, remove `handlers/deprecated-routes.go`, its test and the call to `SetupDeprecatedRoutes` in `cmd/main.go`. Search for `cron`, `products-search` or `category-model` on the logs page of the app to see if they are still used.
+
 ## Creating backups
 For creating backups for all data (db's, storage, csv's, ...), you can navigate to https://base_url/admin/backups. 

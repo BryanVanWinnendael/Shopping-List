@@ -3,7 +3,7 @@ import Toast from "react-native-toast-message"
 import { Category } from "@/types/generated/models/category"
 import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
 
-const PRODUCT_SEARCH_PATH = "products-search/search"
+const PRODUCT_SEARCH_PATH = "products/search"
 
 const searchProducts = async (
     query: string,

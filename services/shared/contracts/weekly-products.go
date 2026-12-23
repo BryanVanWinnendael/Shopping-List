@@ -2,24 +2,24 @@ package contracts
 
 import "shopping-list/shared/models"
 
-type CreateCronProductRequest struct {
+type CreateWeeklyProductRequest struct {
 	Category models.Category `json:"category" validate:"required"`
 	User     string          `json:"user" validate:"required"`
 	Product  string          `json:"product" validate:"required"`
 }
-type CreateCronProductResponse models.CronProduct
+type CreateWeeklyProductResponse models.WeeklyProduct
 
-type UpdateCronProductCategoryRequest struct {
+type UpdateWeeklyProductCategoryRequest struct {
 	Category models.Category `json:"category" validate:"required"`
 }
 
-type UpdateCronProductCategoryResponse models.CronProduct
+type UpdateWeeklyProductCategoryResponse models.WeeklyProduct
 
-type GetAllCronProductsResponse []models.CronProduct
+type GetAllWeeklyProductsResponse []models.WeeklyProduct
 
-type GetCronProductsByUserResponse []models.CronProduct
+type GetWeeklyProductsByUserResponse []models.WeeklyProduct
 
-type DeleteCronProductResponse struct {
+type DeleteWeeklyProductResponse struct {
 	Id      string `json:"id"`
 	Message string `json:"message,omitempty"`
 }

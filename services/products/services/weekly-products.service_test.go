@@ -22,68 +22,68 @@ type MockFirebase struct {
 	GetFunc func(path string, data interface{}) error
 }
 
-func TestCreateCronProduct(t *testing.T) {
-	t.Run("Given valid cron product, When CreateCronProduct, Then return id", func(t *testing.T) {
+func TestCreateWeeklyProduct(t *testing.T) {
+	t.Run("Given valid weekly product, When CreateWeeklyProduct, Then return id", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		product := contracts.CreateCronProductRequest{
+		product := contracts.CreateWeeklyProductRequest{
 			Product:  "test",
 			Category: "work",
 			User:     "user1",
 		}
 
 		// when
-		cronProduct, err := service.CreateCronProduct(&product)
+		weeklyProduct, err := service.CreateWeeklyProduct(&product)
 
 		// then
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if cronProduct.Id == "" {
+		if weeklyProduct.Id == "" {
 			t.Fatalf("expected id to be generated")
 		}
 	})
 }
 
-func TestGetAllCronProducts(t *testing.T) {
-	t.Run("Given products in db, When GetAllCronProducts, Then return products", func(t *testing.T) {
+func TestGetAllWeeklyProducts(t *testing.T) {
+	t.Run("Given products in db, When GetAllWeeklyProducts, Then return products", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		product := models.CronProduct{Id: "1", Product: "a"}
+		product := models.WeeklyProduct{Id: "1", Product: "a"}
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
 		// when
-		cronProducts, err := service.GetAllCronProducts()
+		weeklyProducts, err := service.GetAllWeeklyProducts()
 
 		// then
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if len(*cronProducts) != 1 {
-			t.Fatalf("expected 1 product, got %d", len(*cronProducts))
+		if len(*weeklyProducts) != 1 {
+			t.Fatalf("expected 1 product, got %d", len(*weeklyProducts))
 		}
 	})
 
-	t.Run("Given invalid JSON in DB, When GetAllCronProducts, Then return error", func(t *testing.T) {
+	t.Run("Given invalid JSON in DB, When GetAllWeeklyProducts, Then return error", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
 		invalidJSON := []byte("not-json")
 
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), invalidJSON)
 
 		// when
-		_, err := service.GetAllCronProducts()
+		_, err := service.GetAllWeeklyProducts()
 
 		// then
 		if err == nil {
@@ -92,22 +92,22 @@ func TestGetAllCronProducts(t *testing.T) {
 	})
 }
 
-func TestUpdateCronProductCategory(t *testing.T) {
-	t.Run("Given existing product, When UpdateCronProductCategory, Then update success", func(t *testing.T) {
+func TestUpdateWeeklyProductCategory(t *testing.T) {
+	t.Run("Given existing product, When UpdateWeeklyProductCategory, Then update success", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		product := models.CronProduct{Id: "1", Category: "old"}
+		product := models.WeeklyProduct{Id: "1", Category: "old"}
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
-		request := &contracts.UpdateCronProductCategoryRequest{
+		request := &contracts.UpdateWeeklyProductCategoryRequest{
 			Category: "mock-category",
 		}
 
 		// when
-		res, err := service.UpdateCronProductCategory("1", request)
+		res, err := service.UpdateWeeklyProductCategory("1", request)
 
 		// then
 		if err != nil {
@@ -119,18 +119,18 @@ func TestUpdateCronProductCategory(t *testing.T) {
 		}
 	})
 
-	t.Run("Given missing product, When UpdateCronProductCategory, Then return error", func(t *testing.T) {
+	t.Run("Given missing product, When UpdateWeeklyProductCategory, Then return error", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		request := &contracts.UpdateCronProductCategoryRequest{
+		request := &contracts.UpdateWeeklyProductCategoryRequest{
 			Category: "mock-category",
 		}
 
 		// when
-		_, err := service.UpdateCronProductCategory("missing", request)
+		_, err := service.UpdateWeeklyProductCategory("missing", request)
 
 		// then
 		if err == nil {
@@ -139,18 +139,18 @@ func TestUpdateCronProductCategory(t *testing.T) {
 	})
 }
 
-func TestDeleteCronProduct(t *testing.T) {
-	t.Run("Given existing product, When DeleteCronProduct, Then success", func(t *testing.T) {
+func TestDeleteWeeklyProduct(t *testing.T) {
+	t.Run("Given existing product, When DeleteWeeklyProduct, Then success", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		product := models.CronProduct{Id: "1"}
+		product := models.WeeklyProduct{Id: "1"}
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
 		// when
-		res, err := service.DeleteCronProduct("1")
+		res, err := service.DeleteWeeklyProduct("1")
 
 		// then
 		if err != nil {
@@ -161,19 +161,19 @@ func TestDeleteCronProduct(t *testing.T) {
 			t.Fatalf("expected id to be 1, got %s", res.Id)
 		}
 
-		if res.Message != "cron product deleted" {
-			t.Fatalf("expected message to be \"cron product deleted\", got %s", res.Message)
+		if res.Message != "weekly product deleted" {
+			t.Fatalf("expected message to be \"weekly product deleted\", got %s", res.Message)
 		}
 	})
 
-	t.Run("Given missing product, When DeleteCronProduct, Then return error", func(t *testing.T) {
+	t.Run("Given missing product, When DeleteWeeklyProduct, Then return error", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
 		// when
-		_, err := service.DeleteCronProduct("missing")
+		_, err := service.DeleteWeeklyProduct("missing")
 
 		// then
 		if err == nil {
@@ -182,20 +182,20 @@ func TestDeleteCronProduct(t *testing.T) {
 	})
 }
 
-func TestGetCronProductsByUser(t *testing.T) {
-	t.Run("Given multiple products, When GetCronProductsByUser, Then return only user products", func(t *testing.T) {
+func TestGetWeeklyProductsByUser(t *testing.T) {
+	t.Run("Given multiple products, When GetWeeklyProductsByUser, Then return only user products", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
-		service := &CronService{db: db}
+		service := &WeeklyProductsService{db: db}
 
-		product1 := models.CronProduct{Id: "1", User: "user1"}
-		product2 := models.CronProduct{Id: "2", User: "user2"}
+		product1 := models.WeeklyProduct{Id: "1", User: "user1"}
+		product2 := models.WeeklyProduct{Id: "2", User: "user2"}
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product1)
 		tests.Put(t, db, config.Vars.Bucket, []byte("2"), product2)
 
 		// when
-		products, err := service.GetCronProductsByUser("user1")
+		products, err := service.GetWeeklyProductsByUser("user1")
 
 		// then
 		if err != nil {
@@ -208,10 +208,10 @@ func TestGetCronProductsByUser(t *testing.T) {
 	})
 }
 
-func TestRunCronJob(t *testing.T) {
-	t.Run("Given cron products, When RunCronJob, Then process and notify users", func(t *testing.T) {
+func TestAddWeeklyProductsToList(t *testing.T) {
+	t.Run("Given weekly product, When AddWeeklyProductsToList, Then process and notify users", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
 		mockNotif := &MockNotificationService{
 			SendNotificationFunc: func(string, string, *string) error {
@@ -219,13 +219,13 @@ func TestRunCronJob(t *testing.T) {
 			},
 		}
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			db:       db,
 			ns:       mockNotif,
 			firebase: &MockFirebase{},
 		}
 
-		product := models.CronProduct{
+		product := models.WeeklyProduct{
 			Id:       "1",
 			Product:  "test",
 			Category: "work",
@@ -234,7 +234,7 @@ func TestRunCronJob(t *testing.T) {
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
 		// when
-		err := service.RunCronJob()
+		err := service.AddWeeklyProductsToList()
 
 		// then
 		if err != nil {
@@ -242,9 +242,9 @@ func TestRunCronJob(t *testing.T) {
 		}
 	})
 
-	t.Run("Given notification fails, When RunCronJob, Then still completes", func(t *testing.T) {
+	t.Run("Given notification fails, When AddWeeklyProductsToList, Then still completes", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
 		mockNotif := &MockNotificationService{
 			SendNotificationFunc: func(string, string, *string) error {
@@ -252,13 +252,13 @@ func TestRunCronJob(t *testing.T) {
 			},
 		}
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			db:       db,
 			ns:       mockNotif,
 			firebase: &MockFirebase{},
 		}
 
-		product := models.CronProduct{
+		product := models.WeeklyProduct{
 			Id:       "1",
 			Product:  "test",
 			Category: "work",
@@ -267,7 +267,7 @@ func TestRunCronJob(t *testing.T) {
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
 		// when
-		err := service.RunCronJob()
+		err := service.AddWeeklyProductsToList()
 
 		// then
 		if err != nil {
@@ -276,16 +276,16 @@ func TestRunCronJob(t *testing.T) {
 	})
 }
 
-func TestRunReminderCronJob(t *testing.T) {
-	t.Run("Given one expired product, When RunReminderCronJob, Then sends singular notification", func(t *testing.T) {
+func TestSendReminder(t *testing.T) {
+	t.Run("Given one expired product, When SendReminder, Then sends singular notification", func(t *testing.T) {
 		// given
 		called := false
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			firebase: &MockFirebase{
 				GetFunc: func(path string, data interface{}) error {
-					products := data.(*map[string]firebaseModel.CronProduct)
-					*products = map[string]firebaseModel.CronProduct{
+					products := data.(*map[string]firebaseModel.ListProduct)
+					*products = map[string]firebaseModel.ListProduct{
 						"1": {
 							Id:   "1",
 							Date: time.Now().Add(-48 * time.Hour).UnixMilli(),
@@ -313,7 +313,7 @@ func TestRunReminderCronJob(t *testing.T) {
 		}
 
 		// when
-		if err := service.RunReminderCronJob(); err != nil {
+		if err := service.SendReminder(); err != nil {
 			t.Fatal(err)
 		}
 
@@ -328,11 +328,11 @@ func TestRunReminderCronJob(t *testing.T) {
 
 		called := false
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			firebase: &MockFirebase{
 				GetFunc: func(path string, data interface{}) error {
-					products := data.(*map[string]firebaseModel.CronProduct)
-					*products = map[string]firebaseModel.CronProduct{
+					products := data.(*map[string]firebaseModel.ListProduct)
+					*products = map[string]firebaseModel.ListProduct{
 						"1": {Date: time.Now().Add(-48 * time.Hour).UnixMilli()},
 						"2": {Date: time.Now().Add(-72 * time.Hour).UnixMilli()},
 					}
@@ -354,7 +354,7 @@ func TestRunReminderCronJob(t *testing.T) {
 		}
 
 		// when
-		_ = service.RunReminderCronJob()
+		_ = service.SendReminder()
 
 		// then
 		if !called {
@@ -362,9 +362,9 @@ func TestRunReminderCronJob(t *testing.T) {
 		}
 	})
 
-	t.Run("Given notification fails, When RunReminderCronJob, Then still completes", func(t *testing.T) {
+	t.Run("Given notification fails, When SendReminder, Then still completes", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
 		mockNotif := &MockNotificationService{
 			SendNotificationFunc: func(string, string, *string) error {
@@ -372,13 +372,13 @@ func TestRunReminderCronJob(t *testing.T) {
 			},
 		}
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			db:       db,
 			ns:       mockNotif,
 			firebase: &MockFirebase{},
 		}
 
-		product := models.CronProduct{
+		product := models.WeeklyProduct{
 			Id:       "1",
 			Product:  "test",
 			Category: "work",
@@ -387,7 +387,7 @@ func TestRunReminderCronJob(t *testing.T) {
 		tests.Put(t, db, config.Vars.Bucket, []byte("1"), product)
 
 		// when
-		err := service.RunReminderCronJob()
+		err := service.SendReminder()
 
 		// then
 		if err != nil {
@@ -395,12 +395,12 @@ func TestRunReminderCronJob(t *testing.T) {
 		}
 	})
 
-	t.Run("Given firebase get fails, When RunReminderCronJob, Then return error", func(t *testing.T) {
-		db := setupCron(t)
+	t.Run("Given firebase get fails, When SendReminder, Then return error", func(t *testing.T) {
+		db := setupWeeklyProducts(t)
 
 		mockNotif := &MockNotificationService{}
 
-		service := &CronService{
+		service := &WeeklyProductsService{
 			db: db,
 			ns: mockNotif,
 			firebase: &MockFirebase{
@@ -410,7 +410,7 @@ func TestRunReminderCronJob(t *testing.T) {
 			},
 		}
 
-		err := service.RunReminderCronJob()
+		err := service.SendReminder()
 
 		if err == nil {
 			t.Fatalf("expected error, got nil")
@@ -418,16 +418,16 @@ func TestRunReminderCronJob(t *testing.T) {
 	})
 }
 
-func TestNewCronService(t *testing.T) {
-	t.Run("Given empty DB, When NewCronService, Then bucket is created", func(t *testing.T) {
+func TestNewWeeklyProductsService(t *testing.T) {
+	t.Run("Given empty DB, When NewWeeklyProductsService, Then bucket is created", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
 		mockNotif := &MockNotificationService{}
 		mockFirebase := &MockFirebase{}
 
 		// when
-		service := NewCronService(mockFirebase, db, mockNotif)
+		service := NewWeeklyProductsService(mockFirebase, db, mockNotif)
 
 		// then
 		if service == nil {
@@ -447,9 +447,9 @@ func TestNewCronService(t *testing.T) {
 		}
 	})
 
-	t.Run("Given existing bucket, When NewCronService, Then no error and service created", func(t *testing.T) {
+	t.Run("Given existing bucket, When NewWeeklyProductsService, Then no error and service created", func(t *testing.T) {
 		// given
-		db := setupCron(t)
+		db := setupWeeklyProducts(t)
 
 		err := db.Update(func(tx *bbolt.Tx) error {
 			_, err := tx.CreateBucketIfNotExists([]byte(config.Vars.Bucket))
@@ -463,7 +463,7 @@ func TestNewCronService(t *testing.T) {
 		mockFirebase := &MockFirebase{}
 
 		// when
-		service := NewCronService(mockFirebase, db, mockNotif)
+		service := NewWeeklyProductsService(mockFirebase, db, mockNotif)
 
 		// then
 		if service == nil {
@@ -479,7 +479,7 @@ func (m *MockNotificationService) SendNotification(user string, notificationType
 	return nil
 }
 
-func setupCron(t *testing.T) *bbolt.DB {
+func setupWeeklyProducts(t *testing.T) *bbolt.DB {
 	bucket := "test-bucket"
 	tmpDB := "test.db"
 

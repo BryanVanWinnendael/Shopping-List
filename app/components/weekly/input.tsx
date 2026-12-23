@@ -1,13 +1,13 @@
 import Composer from "@/components/inputs/composer"
 
 type Props = {
-    createCronProduct: () => void
+    createWeeklyProduct: () => void
     setProduct: (product: string) => void
     product: string
     loading: boolean
 }
 
-export default function Input({ createCronProduct, setProduct, product, loading }: Props) {
+export default function Input({ createWeeklyProduct, setProduct, product, loading }: Props) {
     return (
         <Composer
             placeholder="Add a weekly item"
@@ -15,9 +15,9 @@ export default function Input({ createCronProduct, setProduct, product, loading 
             onChangeText={setProduct}
             returnKeyType="done"
             onSubmitEditing={() => {
-                if (product) createCronProduct()
+                if (product) createWeeklyProduct()
             }}
-            onSend={createCronProduct}
+            onSend={createWeeklyProduct}
             sendLabel="Add to weekly list"
             canSend={Boolean(product)}
             loading={loading}

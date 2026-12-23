@@ -2,7 +2,7 @@
 
 import { Category } from "./category"
 
-export interface CronProduct {
+export interface WeeklyProduct {
   id: string
   category: Category
   user: string
