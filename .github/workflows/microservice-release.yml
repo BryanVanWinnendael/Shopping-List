@@ -20,10 +20,9 @@ env:
     {
       "api-gateway":"API Gateway",
       "category-model":"Category Model µS",
-      "cron":"Cron µS",
       "logs":"Logs µS",
       "notifications":"Notifications µS",
-      "products-search":"Products Search µS",
+      "products":"Products µS",
       "recipes":"Recipes µS",
       "storage":"Storage µS"
     }

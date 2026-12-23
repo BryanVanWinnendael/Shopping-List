@@ -1,11 +1,9 @@
 package handlers
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"testing"
 
@@ -19,7 +17,6 @@ type MockCronService struct {
 	DeleteCronProductFunc         func(ctx context.Context, id string) (*contracts.DeleteCronProductResponse, error)
 	GetCronProductsByUserFunc     func(ctx context.Context, user string) (*contracts.GetCronProductsByUserResponse, error)
 	UpdateCronProductCategoryFunc func(ctx context.Context, id string, request *contracts.UpdateCronProductCategoryRequest) (*contracts.UpdateCronProductCategoryResponse, error)
-	GetBackupFunc                 func(ctx context.Context) (*http.Response, error)
 }
 
 func TestCreateCronProduct(t *testing.T) {
@@ -467,16 +464,4 @@ func (m *MockCronService) UpdateCronProductCategory(ctx context.Context, id stri
 		return m.UpdateCronProductCategoryFunc(ctx, id, request)
 	}
 	return &contracts.UpdateCronProductCategoryResponse{}, nil
-}
-
-func (m *MockCronService) GetBackup(ctx context.Context) (*http.Response, error) {
-	if m.GetBackupFunc != nil {
-		return m.GetBackupFunc(ctx)
-	}
-
-	return &http.Response{
-		StatusCode: 200,
-		Header:     make(http.Header),
-		Body:       io.NopCloser(bytes.NewBuffer([]byte("cron-zip"))),
-	}, nil
 }

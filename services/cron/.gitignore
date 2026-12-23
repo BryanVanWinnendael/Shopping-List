@@ -1,5 +1,0 @@
-.env
-tmp/
-serviceAccountKey.json
-data/
-coverage

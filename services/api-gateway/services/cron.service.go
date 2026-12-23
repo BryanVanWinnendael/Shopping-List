@@ -42,7 +42,7 @@ func (cs *CronService) CreateCronProduct(ctx context.Context, request *contracts
 }
 
 func (cs *CronService) GetAllCronProducts(ctx context.Context) (*contracts.GetAllCronProductsResponse, error) {
-	requestUrl := fmt.Sprintf("%s/products", cs.baseURL)
+	requestUrl := cs.baseURL
 
 	var response contracts.GetAllCronProductsResponse
 
@@ -84,7 +84,7 @@ func (cs *CronService) DeleteCronProduct(ctx context.Context, id string) (*contr
 }
 
 func (cs *CronService) GetCronProductsByUser(ctx context.Context, user string) (*contracts.GetCronProductsByUserResponse, error) {
-	requestUrl := fmt.Sprintf("%s/products/%s", cs.baseURL, user)
+	requestUrl := fmt.Sprintf("%s/users/%s", cs.baseURL, user)
 
 	var response contracts.GetCronProductsByUserResponse
 
@@ -123,16 +123,4 @@ func (cs *CronService) UpdateCronProductCategory(ctx context.Context, id string,
 	}
 
 	return &response, nil
-}
-
-func (cs *CronService) GetBackup(ctx context.Context) (*http.Response, error) {
-	requestUrl := fmt.Sprintf("%s/backup", cs.baseURL)
-
-	response, err := cs.client.DoGetBackup(ctx, requestUrl)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return response, nil
 }

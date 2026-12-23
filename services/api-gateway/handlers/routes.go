@@ -3,7 +3,7 @@ package handlers
 import "github.com/labstack/echo/v4"
 
 func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
-	nh *NotificationsHandler, psh *ProductsSearchHandler, sh *StorageHandler,
+	nh *NotificationsHandler, ph *ProductsHandler, sh *StorageHandler,
 	rh *RecipesHandler, ch *CronHandler) {
 	// Category Model routes
 	categoryModel := e.Group("/api/category-model")
@@ -26,10 +26,10 @@ func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
 	notifications.DELETE("/:user/:notificationType", nh.DeleteUserNotification)
 	notifications.POST("/push/:notificationType/:user", nh.PushUserNotificationByType)
 
-	// Products Search routes
-	productsSearch := e.Group("/api/products-search")
-	productsSearch.GET("/search", psh.SearchProducts)
-	productsSearch.GET("/search/fuzzy", psh.FuzzySearchProducts)
+	// Products routes
+	products := e.Group("/api/products-search")
+	products.GET("/search", ph.SearchProducts)
+	products.GET("/search/fuzzy", ph.FuzzySearchProducts)
 
 	// Storage routes
 	storage := e.Group("/api/storage")
@@ -53,7 +53,7 @@ func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
 	recipes.GET("/online/details", rh.GetOnlineRecipeDetails)
 	recipes.GET("/online/search", rh.SearchOnlineRecipes)
 
-	// Cron routes
+	// Cron routes, handled by the products service
 	cron := e.Group("/api/cron")
 	cron.GET("", ch.GetAllCronProducts)
 	cron.POST("", ch.CreateCronProduct)

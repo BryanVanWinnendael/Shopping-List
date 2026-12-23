@@ -13,27 +13,25 @@ import (
 type AdminService interface {
 }
 
-func NewAdminHandler(cms CategoryModelService, cs CronService, ls LogsService, ns NotificationsService,
-	pss ProductsSearchService, rs RecipesService, ss StorageService) *AdminHandler {
+func NewAdminHandler(cms CategoryModelService, ls LogsService, ns NotificationsService,
+	ps ProductsService, rs RecipesService, ss StorageService) *AdminHandler {
 	return &AdminHandler{
-		CategoryModelService:  cms,
-		CronService:           cs,
-		LogsService:           ls,
-		NotificationsService:  ns,
-		ProductsSearchService: pss,
-		RecipesService:        rs,
-		StorageService:        ss,
+		CategoryModelService: cms,
+		LogsService:          ls,
+		NotificationsService: ns,
+		ProductsService:      ps,
+		RecipesService:       rs,
+		StorageService:       ss,
 	}
 }
 
 type AdminHandler struct {
-	CategoryModelService  CategoryModelService
-	CronService           CronService
-	LogsService           LogsService
-	NotificationsService  NotificationsService
-	ProductsSearchService ProductsSearchService
-	RecipesService        RecipesService
-	StorageService        StorageService
+	CategoryModelService CategoryModelService
+	LogsService          LogsService
+	NotificationsService NotificationsService
+	ProductsService      ProductsService
+	RecipesService       RecipesService
+	StorageService       StorageService
 }
 
 func (ah *AdminHandler) GetBackups(c echo.Context) error {
@@ -44,31 +42,22 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
-	cronResp, err := ah.CronService.GetBackup(ctx)
-	if err != nil {
-		_ = categoryModelResp.Body.Close()
-		return response.Error(c, http.StatusBadRequest, err.Error())
-	}
-
 	logsResp, err := ah.LogsService.GetBackup(ctx)
 	if err != nil {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
 	notifResp, err := ah.NotificationsService.GetBackup(ctx)
 	if err != nil {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		_ = logsResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
-	productSearchResp, err := ah.ProductsSearchService.GetBackup(ctx)
+	productsResp, err := ah.ProductsService.GetBackup(ctx)
 	if err != nil {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
@@ -77,30 +66,27 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 	recipeResp, err := ah.RecipesService.GetBackup(ctx)
 	if err != nil {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
-		_ = productSearchResp.Body.Close()
+		_ = productsResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
 	storageResp, err := ah.StorageService.GetBackup(ctx)
 	if err != nil {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
-		_ = productSearchResp.Body.Close()
+		_ = productsResp.Body.Close()
 		_ = recipeResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
 	defer func() {
 		_ = categoryModelResp.Body.Close()
-		_ = cronResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
-		_ = productSearchResp.Body.Close()
+		_ = productsResp.Body.Close()
 		_ = recipeResp.Body.Close()
 		_ = storageResp.Body.Close()
 	}()
@@ -125,10 +111,9 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 		body io.ReadCloser
 	}{
 		{"category-model.zip", categoryModelResp.Body},
-		{"cron.zip", cronResp.Body},
 		{"logs.zip", logsResp.Body},
 		{"notifications.zip", notifResp.Body},
-		{"products-search.zip", productSearchResp.Body},
+		{"products.zip", productsResp.Body},
 		{"recipes.zip", recipeResp.Body},
 		{"storage.zip", storageResp.Body},
 	}

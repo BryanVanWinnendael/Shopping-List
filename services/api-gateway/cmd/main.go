@@ -38,8 +38,8 @@ func main() {
 	ns := services.NewNotificationsService(httpClient, config.Vars.NotificationsAPIURL)
 	nh := handlers.NewNotificationsHandler(ns)
 
-	ps := services.NewProductsSearchService(httpClient, config.Vars.ProductsSearchAPIURL)
-	psh := handlers.NewProductsSearchHandler(ps)
+	ps := services.NewProductsService(httpClient, config.Vars.ProductsAPIURL)
+	ph := handlers.NewProductsHandler(ps)
 
 	ss := services.NewStorageService(httpClient, config.Vars.StorageAPIURL)
 	sh := handlers.NewStorageHandler(ss)
@@ -47,12 +47,12 @@ func main() {
 	rs := services.NewRecipesService(httpClient, config.Vars.RecipesAPIURL)
 	rh := handlers.NewRecipesHandler(rs)
 
-	cs := services.NewCronService(httpClient, config.Vars.CronAPIURL)
+	cs := services.NewCronService(httpClient, config.Vars.ProductsAPIURL+"/cron")
 	ch := handlers.NewCronHandler(cs)
 
-	ah := handlers.NewAdminHandler(cms, cs, ls, ns, ps, rs, ss)
+	ah := handlers.NewAdminHandler(cms, ls, ns, ps, rs, ss)
 
-	handlers.SetupRoutes(api, cmh, lh, nh, psh, sh, rh, ch)
+	handlers.SetupRoutes(api, cmh, lh, nh, ph, sh, rh, ch)
 
 	admin := e.Group("/admin")
 	admin.Use(middlewares.BasicAuthMiddleware(config.Vars.AdminUser, config.Vars.AdminPass))

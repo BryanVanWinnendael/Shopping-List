@@ -3,10 +3,9 @@
 folders=(
   api-gateway
   category-model
-  cron
   logs
   notifications
-  products-search
+  products
   recipes
   storage
 )

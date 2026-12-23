@@ -1,6 +1,6 @@
 @echo off
 
-set folders=api-gateway category-model cron logs notifications products-search recipes storage
+set folders=api-gateway category-model logs notifications products recipes storage
 
 for %%f in (%folders%) do (
     echo Starting %%f...

@@ -15,10 +15,9 @@ func TestGetBackups(t *testing.T) {
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{},
 			&MockStorageService{},
 		)
@@ -46,41 +45,9 @@ func TestGetBackups(t *testing.T) {
 					return nil, errors.New("category model failed")
 				},
 			},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{},
-			&MockProductsSearchService{},
-			&MockRecipesService{},
-			&MockStorageService{},
-		)
-
-		// when
-		err := handler.GetBackups(c)
-
-		// then
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-
-		if rec.Code != http.StatusBadRequest {
-			t.Fatalf("expected 400, got %d", rec.Code)
-		}
-	})
-
-	t.Run("Given cron service fails, When GetBackups, Then returns error", func(t *testing.T) {
-		// given
-		c, rec := tests.SetupEcho(http.MethodGet, "/admin/backups", nil)
-
-		handler := NewAdminHandler(
-			&MockCategoryModelService{},
-			&MockCronService{
-				GetBackupFunc: func(context.Context) (*http.Response, error) {
-					return nil, errors.New("cron failed")
-				},
-			},
-			&MockLogsService{},
-			&MockNotificationsService{},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{},
 			&MockStorageService{},
 		)
@@ -104,14 +71,13 @@ func TestGetBackups(t *testing.T) {
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{
 				GetBackupFunc: func(context.Context) (*http.Response, error) {
 					return nil, errors.New("logs failed")
 				},
 			},
 			&MockNotificationsService{},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{},
 			&MockStorageService{},
 		)
@@ -135,14 +101,13 @@ func TestGetBackups(t *testing.T) {
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{
 				GetBackupFunc: func(context.Context) (*http.Response, error) {
 					return nil, errors.New("notifications failed")
 				},
 			},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{},
 			&MockStorageService{},
 		)
@@ -160,18 +125,17 @@ func TestGetBackups(t *testing.T) {
 		}
 	})
 
-	t.Run("Given products search service fails, When GetBackups, Then returns error", func(t *testing.T) {
+	t.Run("Given products service fails, When GetBackups, Then returns error", func(t *testing.T) {
 		// given
 		c, rec := tests.SetupEcho(http.MethodGet, "/admin/backups", nil)
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{},
-			&MockProductsSearchService{
+			&MockProductsService{
 				GetBackupFunc: func(context.Context) (*http.Response, error) {
-					return nil, errors.New("products search failed")
+					return nil, errors.New("products failed")
 				},
 			},
 			&MockRecipesService{},
@@ -197,10 +161,9 @@ func TestGetBackups(t *testing.T) {
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{
 				GetBackupFunc: func(context.Context) (*http.Response, error) {
 					return nil, errors.New("recipes failed")
@@ -228,10 +191,9 @@ func TestGetBackups(t *testing.T) {
 
 		handler := NewAdminHandler(
 			&MockCategoryModelService{},
-			&MockCronService{},
 			&MockLogsService{},
 			&MockNotificationsService{},
-			&MockProductsSearchService{},
+			&MockProductsService{},
 			&MockRecipesService{},
 			&MockStorageService{
 				GetBackupFunc: func(context.Context) (*http.Response, error) {

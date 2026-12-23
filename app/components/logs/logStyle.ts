@@ -20,6 +20,8 @@ const SERVICES: Record<string, { Icon: LucideIcon; tint: TintKey }> = {
     "API Gateway": { Icon: Waypoints, tint: "sky" },
     Recipes: { Icon: ChefHat, tint: "peach" },
     Notifications: { Icon: Bell, tint: "butter" },
+    Products: { Icon: Search, tint: "lilac" },
+    // Services that are part of Products now; older logs still have them
     Cron: { Icon: CalendarClock, tint: "butter" },
     "Products Search": { Icon: Search, tint: "lilac" },
     "Category Model": { Icon: Shapes, tint: "lilac" },
