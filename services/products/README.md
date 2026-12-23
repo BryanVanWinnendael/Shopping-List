@@ -20,7 +20,7 @@ PRODUCTS_FILE=products.csv
 CATEGORIES_FILE=categories.csv
 MODEL_FILE=model.pkl
 BUCKET=cron
-DB=cron.db
+DB=products.db
 FIREBASE_URL=***
 NOTIFICATIONS_API_URL=http://shopping-list-notifications:3000/api/notifications
 CRON_TIME="0 0 * * 5"
@@ -46,7 +46,7 @@ BUCKET:
 Intended for local environments only. Bucket used for the db with the weekly products. Defaults to 'cron' if not specified.
 
 DB:
-Intended for local environments only. File name of the db with the weekly products. Defaults to 'cron.db' if not specified.
+Intended for local environments only. File name of the db with the weekly products. Defaults to 'products.db' if not specified.
 
 FIREBASE_URL:
 Firebase Console → Project Settings → General → Your Apps

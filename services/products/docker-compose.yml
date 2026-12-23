@@ -14,7 +14,7 @@ services:
       CATEGORIES_FILE: categories.csv
       MODEL_FILE: model.pkl
       BUCKET: cron
-      DB: cron.db
+      DB: products.db
       GOOGLE_APPLICATION_CREDENTIALS: /serviceAccountKey.json
       CRON_TIME: "0 0 * * 5"
       CRON_TIME_REMINDER: "0 0 * * 0"

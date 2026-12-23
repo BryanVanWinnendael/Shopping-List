@@ -38,7 +38,7 @@ func LoadEnv() {
 		CategoriesFile:        getEnv("CATEGORIES_FILE", "categories.csv"),
 		ModelFile:             getEnv("MODEL_FILE", "model.pkl"),
 		Bucket:                getEnv("BUCKET", "cron"),
-		DB:                    getEnv("DB", "cron.db"),
+		DB:                    getEnv("DB", "products.db"),
 		CronTime:              getEnv("CRON_TIME", ""),
 		CronTimeReminder:      getEnv("CRON_TIME_REMINDER", ""),
 		FireBaseUrl:           getEnv("FIREBASE_URL", ""),
