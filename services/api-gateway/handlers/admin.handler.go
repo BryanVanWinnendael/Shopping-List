@@ -13,10 +13,9 @@ import (
 type AdminService interface {
 }
 
-func NewAdminHandler(cms CategoryModelService, ls LogsService, ns NotificationsService,
+func NewAdminHandler(ls LogsService, ns NotificationsService,
 	ps ProductsService, rs RecipesService, ss StorageService) *AdminHandler {
 	return &AdminHandler{
-		CategoryModelService: cms,
 		LogsService:          ls,
 		NotificationsService: ns,
 		ProductsService:      ps,
@@ -26,7 +25,6 @@ func NewAdminHandler(cms CategoryModelService, ls LogsService, ns NotificationsS
 }
 
 type AdminHandler struct {
-	CategoryModelService CategoryModelService
 	LogsService          LogsService
 	NotificationsService NotificationsService
 	ProductsService      ProductsService
@@ -37,27 +35,19 @@ type AdminHandler struct {
 func (ah *AdminHandler) GetBackups(c echo.Context) error {
 	ctx := c.Request().Context()
 
-	categoryModelResp, err := ah.CategoryModelService.GetBackup(ctx)
-	if err != nil {
-		return response.Error(c, http.StatusBadRequest, err.Error())
-	}
-
 	logsResp, err := ah.LogsService.GetBackup(ctx)
 	if err != nil {
-		_ = categoryModelResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
 	notifResp, err := ah.NotificationsService.GetBackup(ctx)
 	if err != nil {
-		_ = categoryModelResp.Body.Close()
 		_ = logsResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
 	}
 
 	productsResp, err := ah.ProductsService.GetBackup(ctx)
 	if err != nil {
-		_ = categoryModelResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
 		return response.Error(c, http.StatusBadRequest, err.Error())
@@ -65,7 +55,6 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 
 	recipeResp, err := ah.RecipesService.GetBackup(ctx)
 	if err != nil {
-		_ = categoryModelResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
 		_ = productsResp.Body.Close()
@@ -74,7 +63,6 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 
 	storageResp, err := ah.StorageService.GetBackup(ctx)
 	if err != nil {
-		_ = categoryModelResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
 		_ = productsResp.Body.Close()
@@ -83,7 +71,6 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 	}
 
 	defer func() {
-		_ = categoryModelResp.Body.Close()
 		_ = logsResp.Body.Close()
 		_ = notifResp.Body.Close()
 		_ = productsResp.Body.Close()
@@ -110,7 +97,6 @@ func (ah *AdminHandler) GetBackups(c echo.Context) error {
 		name string
 		body io.ReadCloser
 	}{
-		{"category-model.zip", categoryModelResp.Body},
 		{"logs.zip", logsResp.Body},
 		{"notifications.zip", notifResp.Body},
 		{"products.zip", productsResp.Body},

@@ -11,6 +11,8 @@ services:
       ENV: production
       DATA_DIR: /app/data
       PRODUCTS_FILE: products.csv
+      CATEGORIES_FILE: categories.csv
+      MODEL_FILE: model.pkl
       BUCKET: cron
       DB: cron.db
       GOOGLE_APPLICATION_CREDENTIALS: /serviceAccountKey.json

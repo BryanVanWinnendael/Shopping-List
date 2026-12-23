@@ -2,7 +2,6 @@
 
 folders=(
   api-gateway
-  category-model
   logs
   notifications
   products

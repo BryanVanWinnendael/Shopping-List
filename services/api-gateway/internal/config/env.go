@@ -8,7 +8,6 @@ import (
 )
 
 type Env struct {
-	CategoryModelAPIURL string
 	LogsAPIURL          string
 	NotificationsAPIURL string
 	ProductsAPIURL      string
@@ -30,7 +29,6 @@ func LoadEnv() {
 	}
 
 	Vars = Env{
-		CategoryModelAPIURL: getEnv("CATEGORY_MODEL_API_URL", "http://shopping-list-category-model:3000/api"),
 		LogsAPIURL:          getEnv("LOGS_API_URL", "http://shopping-list-logs:3000/api/logs"),
 		NotificationsAPIURL: getEnv("NOTIFICATIONS_API_URL", "http://shopping-list-notifications:3000/api/notifications"),
 		ProductsAPIURL:      getEnv("PRODUCTS_API_URL", "http://shopping-list-products:3000/api/products"),

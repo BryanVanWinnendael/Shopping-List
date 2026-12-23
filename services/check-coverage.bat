@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-set folders=api-gateway category-model logs notifications products recipes storage
+set folders=api-gateway logs notifications products recipes storage
 
 set failed=0
 

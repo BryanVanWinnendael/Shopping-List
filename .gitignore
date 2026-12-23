@@ -2,5 +2,6 @@
 .vscode
 
 # Merged into services/products; may still hold a local .env, key and data
+services/category-model/
 services/cron/
 services/products-search/

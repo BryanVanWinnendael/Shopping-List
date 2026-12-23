@@ -2,8 +2,8 @@ package services
 
 import (
 	"os"
-	"shopping-list/category-model/internal/config"
-	"shopping-list/category-model/models"
+	"shopping-list/products/internal/config"
+	"shopping-list/products/models"
 	sharedModels "shopping-list/shared/models"
 	"shopping-list/shared/tests"
 	"testing"

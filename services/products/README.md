@@ -1,10 +1,15 @@
 # Shopping List - Products µS
 
-Searches the products of the store, and keeps the weekly products: it adds them to the shopping list on a schedule and sends a reminder.
+Everything about products:
+
+- **Search**: searches the products of the store.
+- **Weekly products**: adds them to the shopping list on a schedule and sends a reminder.
+- **Categories**: predicts the category of a product with a model trained on known products.
 
 ## Requirements
 
 - `data/products.csv`: the products that can be searched.
+- `data/categories.csv`: known products with their category, used to train the model. `data/model.pkl` is created from it when it does not exist.
 - `serviceAccountKey.json`: needed to add the weekly products to the list.
 
 #### .env
@@ -12,6 +17,8 @@ Searches the products of the store, and keeps the weekly products: it adds them 
 ```
 DATA_DIR=./data
 PRODUCTS_FILE=products.csv
+CATEGORIES_FILE=categories.csv
+MODEL_FILE=model.pkl
 BUCKET=cron
 DB=cron.db
 FIREBASE_URL=***
@@ -28,6 +35,12 @@ Intended for local environments only. Directory used to store the generated data
 
 PRODUCTS_FILE:
 Intended for local environments only. File name of the products csv. Defaults to 'products.csv' if not specified.
+
+CATEGORIES_FILE:
+Intended for local environments only. File name used to store the categories. Defaults to 'categories.csv' if not specified.
+
+MODEL_FILE:
+Intended for local environments only. File name used to store the trained model. Defaults to 'model.pkl' if not specified.
 
 BUCKET:
 Intended for local environments only. Bucket used for the db with the weekly products. Defaults to 'cron' if not specified.

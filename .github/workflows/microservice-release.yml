@@ -19,7 +19,6 @@ env:
   SERVICE_NAMES: >-
     {
       "api-gateway":"API Gateway",
-      "category-model":"Category Model µS",
       "logs":"Logs µS",
       "notifications":"Notifications µS",
       "products":"Products µS",

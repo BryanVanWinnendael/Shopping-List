@@ -5,7 +5,7 @@ import "github.com/labstack/echo/v4"
 func SetupRoutes(e *echo.Group, cmh *CategoryModelHandler, lh *LogsHandler,
 	nh *NotificationsHandler, ph *ProductsHandler, sh *StorageHandler,
 	rh *RecipesHandler, ch *CronHandler) {
-	// Category Model routes
+	// Category Model routes, handled by the products service
 	categoryModel := e.Group("/api/category-model")
 	categoryModel.POST("/train", cmh.TrainModel)
 	categoryModel.GET("/category", cmh.GetCategory)

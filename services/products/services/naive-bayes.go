@@ -1,7 +1,7 @@
 package services
 
 import (
-	"shopping-list/category-model/models"
+	"shopping-list/products/models"
 	sharedModels "shopping-list/shared/models"
 )
 

@@ -9,7 +9,6 @@ on:
         type: choice
         options:
           - api-gateway
-          - category-model
           - logs
           - notifications
           - products

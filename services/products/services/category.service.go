@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"shopping-list/category-model/internal/config"
+	"shopping-list/products/internal/config"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 )

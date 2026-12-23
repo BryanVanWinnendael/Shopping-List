@@ -29,7 +29,7 @@ func main() {
 		return middlewares.AuthMiddleware(next, config.Vars.APIAuthToken)
 	})
 
-	cms := services.NewCategoryModelService(httpClient, config.Vars.CategoryModelAPIURL)
+	cms := services.NewCategoryModelService(httpClient, config.Vars.ProductsAPIURL)
 	cmh := handlers.NewCategoryModelHandler(cms)
 
 	ls := services.NewLogsService(httpClient, config.Vars.LogsAPIURL)
@@ -50,7 +50,7 @@ func main() {
 	cs := services.NewCronService(httpClient, config.Vars.ProductsAPIURL+"/cron")
 	ch := handlers.NewCronHandler(cs)
 
-	ah := handlers.NewAdminHandler(cms, ls, ns, ps, rs, ss)
+	ah := handlers.NewAdminHandler(ls, ns, ps, rs, ss)
 
 	handlers.SetupRoutes(api, cmh, lh, nh, ph, sh, rh, ch)
 

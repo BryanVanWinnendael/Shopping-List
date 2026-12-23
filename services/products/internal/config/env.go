@@ -10,6 +10,8 @@ import (
 type Env struct {
 	DataDir               string
 	ProductsFile          string
+	CategoriesFile        string
+	ModelFile             string
 	Bucket                string
 	DB                    string
 	CronTime              string
@@ -33,6 +35,8 @@ func LoadEnv() {
 	Vars = Env{
 		DataDir:               getEnv("DATA_DIR", "./data"),
 		ProductsFile:          getEnv("PRODUCTS_FILE", "products.csv"),
+		CategoriesFile:        getEnv("CATEGORIES_FILE", "categories.csv"),
+		ModelFile:             getEnv("MODEL_FILE", "model.pkl"),
 		Bucket:                getEnv("BUCKET", "cron"),
 		DB:                    getEnv("DB", "cron.db"),
 		CronTime:              getEnv("CRON_TIME", ""),

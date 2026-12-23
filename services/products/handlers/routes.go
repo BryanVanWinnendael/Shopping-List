@@ -7,7 +7,7 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func SetupRoutes(e *echo.Echo, ph *ProductsHandler, ch *CronHandler) {
+func SetupRoutes(e *echo.Echo, ph *ProductsHandler, ch *CronHandler, cah *CategoryHandler, mh *ModelHandler) {
 	products := e.Group("/api/products")
 	products.GET("/search", ph.SearchProducts)
 	products.GET("/search/fuzzy", ph.FuzzySearchProducts)
@@ -20,4 +20,9 @@ func SetupRoutes(e *echo.Echo, ph *ProductsHandler, ch *CronHandler) {
 	cron.PUT("/:id", ch.UpdateCronProductCategory)
 	cron.DELETE("/:id", ch.DeleteCronProduct)
 	cron.GET("/users/:user", ch.GetCronProductsByUser)
+
+	// Categories of products, predicted by a model
+	products.GET("/category", cah.GetCategory)
+	products.POST("/category", cah.CreateCategory)
+	products.POST("/model", mh.TrainModel)
 }

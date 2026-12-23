@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"shopping-list/products/handlers"
 	"shopping-list/products/internal/config"
 	"shopping-list/products/jobs"
@@ -37,7 +38,16 @@ func main() {
 	cs := services.NewCronService(firebaseClient, bbolt, ns)
 	ch := handlers.NewCronHandler(cs)
 
-	handlers.SetupRoutes(e, ph, ch)
+	ms := services.NewModelService(services.NewNaiveBayes())
+	mh := handlers.NewModelHandler(ms)
+
+	cas, err := services.NewCategoryService(ms)
+	if err != nil {
+		log.Fatal("Failed to initialize CategoryService: " + err.Error())
+	}
+	cah := handlers.NewCategoryHandler(cas)
+
+	handlers.SetupRoutes(e, ph, ch, cah, mh)
 
 	c := jobs.StartCronJobs(cs)
 	defer c.Stop()
