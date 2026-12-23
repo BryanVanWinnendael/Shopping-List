@@ -1,12 +1,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { Appearance, Image, StyleSheet, View, type LayoutChangeEvent, type ViewInstance } from "react-native"
-import Animated, {
-    Easing,
-    useAnimatedStyle,
-    useReducedMotion,
-    useSharedValue,
-    withTiming,
-} from "react-native-reanimated"
+import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue } from "react-native-reanimated"
+import { scheduleOnRN } from "react-native-worklets"
 import { captureRef, releaseCapture } from "react-native-view-shot"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/stores/useSettingsStore"
@@ -23,14 +18,27 @@ import { ThemeId } from "@/types"
  * the re-render. The grow is a UI-thread scale transform, the content inside
  * is counter-scaled around the same corner so it stays pinned.
  *
+ * Repainting the whole app can hold up the screen for a good part of a second.
+ * An ordinary timing keeps counting meanwhile and is over before anything
+ * shows, so the reveal counts drawn frames instead: it waits for the screen to
+ * run smoothly again and never skips ahead after a hiccup.
+ *
+ * Another theme picked during the reveal finishes it and plays its own.
+ *
  * Reduce Motion gets a short crossfade instead. If capturing fails (e.g. a
  * build without the view-shot module) the theme just switches instantly.
  */
 
 const REVEAL_MS = 520
 const FADE_MS = 220
-// Ease-out: the circle visibly moves the moment it starts, then settles.
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+// The most one frame may move the reveal along (a frame at 30 fps).
+const MAX_FRAME_MS = 34
+// The new theme is on screen after two smooth frames in a row. Don't wait longer
+// than a few drawn frames for them, on a phone that is slow all the time.
+const SMOOTH_FRAMES = 2
+const MAX_WAIT_FRAMES = 6
+// In case frames stop coming, e.g. because the app went to the background.
+const REVEAL_TIMEOUT_MS = 3000
 // Never scale exactly 0: the counter-scale divides by it.
 const MIN_SCALE = 0.001
 
@@ -46,7 +54,6 @@ export function switchTheme(theme: ThemeId) {
 }
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export default function ThemeTransition({ children }: { children: ReactNode }) {
     const { vars, appearance } = useThemes()
@@ -56,10 +63,70 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
     const [size, setSize] = useState({ width: 0, height: 0 })
     const [shot, setShot] = useState<Shot | null>(null)
     const shotLoaded = useRef<(() => void) | null>(null)
-    const busy = useRef(false)
+    // The theme to end on, and the switch that is under way.
+    const wanted = useRef<ThemeId | null>(null)
+    const running = useRef<Promise<void> | null>(null)
+    const finishReveal = useRef<(() => void) | null>(null)
 
     const scale = useSharedValue(1)
     const fade = useSharedValue(1)
+
+    const isFade = useSharedValue(false)
+    const elapsed = useSharedValue(0)
+    const smoothFrames = useSharedValue(0)
+    const waitedFrames = useSharedValue(0)
+
+    const handleRevealed = useCallback(() => finishReveal.current?.(), [])
+
+    const drawFrame = useCallback(
+        ({ timeSincePreviousFrame }: { timeSincePreviousFrame: number | null }) => {
+            "worklet"
+            if (timeSincePreviousFrame === null) return
+
+            if (smoothFrames.get() < SMOOTH_FRAMES && waitedFrames.get() < MAX_WAIT_FRAMES) {
+                waitedFrames.set(waitedFrames.get() + 1)
+                smoothFrames.set(timeSincePreviousFrame < MAX_FRAME_MS ? smoothFrames.get() + 1 : 0)
+                return
+            }
+
+            const duration = isFade.get() ? FADE_MS : REVEAL_MS
+            if (elapsed.get() >= duration) return
+
+            const next = Math.min(elapsed.get() + Math.min(timeSincePreviousFrame, MAX_FRAME_MS), duration)
+            elapsed.set(next)
+
+            // Ease-out: the circle visibly moves the moment it starts, then settles.
+            const progress = 1 - Math.pow(1 - next / duration, 3)
+            if (isFade.get()) fade.set(1 - progress)
+            else scale.set(Math.max(progress, MIN_SCALE))
+
+            if (next >= duration) scheduleOnRN(handleRevealed)
+        },
+        [elapsed, fade, handleRevealed, isFade, scale, smoothFrames, waitedFrames]
+    )
+    const frames = useFrameCallback(drawFrame, false)
+
+    /** Plays the reveal; resolves when it is over, or cut short by the next switch. */
+    const reveal = useCallback(
+        (mode: Mode) =>
+            new Promise<void>((resolve) => {
+                const finish = () => {
+                    clearTimeout(timer)
+                    frames.setActive(false)
+                    finishReveal.current = null
+                    resolve()
+                }
+                const timer = setTimeout(finish, REVEAL_TIMEOUT_MS)
+                finishReveal.current = finish
+
+                isFade.set(mode === "fade")
+                elapsed.set(0)
+                smoothFrames.set(0)
+                waitedFrames.set(0)
+                frames.setActive(true)
+            }),
+        [elapsed, frames, isFade, smoothFrames, waitedFrames]
+    )
 
     const { width, height } = size
     // The circle is centred on the top-left corner, so its radius must reach the far corner.
@@ -71,16 +138,15 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
         setSize((s) => (s.width === w && s.height === h ? s : { width: w, height: h }))
     }, [])
 
-    const run = useCallback(
+    const switchOnce = useCallback(
         async (theme: ThemeId) => {
             const { theme: current, setTheme } = useSettingsStore.getState()
             if (theme === current) return
-            if (busy.current || !appRef.current || !width) {
+            if (!appRef.current || !width) {
                 setTheme(theme)
                 return
             }
 
-            busy.current = true
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)
 
             let uri: string | null = null
@@ -101,19 +167,14 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
                 if (mode === "circle") scale.set(MIN_SCALE)
                 await nextFrame()
 
-                // 3. Switch the theme; let it render and paint.
-                setTheme(theme)
+                // 3. Switch the theme, or straight to a newer pick; let it render and paint.
+                setTheme(wanted.current ?? theme)
+                wanted.current = null
                 await nextFrame()
                 await nextFrame()
 
-                // 4. Reveal.
-                if (mode === "fade") {
-                    fade.set(withTiming(0, { duration: FADE_MS }))
-                    await wait(FADE_MS + 20)
-                } else {
-                    scale.set(withTiming(1, { duration: REVEAL_MS, easing: EASE_OUT }))
-                    await wait(REVEAL_MS + 20)
-                }
+                // 4. Reveal. Skipped when another theme was picked just now.
+                if (wanted.current === null) await reveal(mode)
             } catch {
                 // No capture available: still switch, just without the reveal.
                 setTheme(theme)
@@ -122,11 +183,32 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
                 setShot(null)
                 fade.set(1)
                 shotLoaded.current = null
-                busy.current = false
                 if (uri) releaseCapture(uri)
             }
         },
-        [reduce, fade, scale, width]
+        [reduce, fade, reveal, scale, width]
+    )
+
+    const run = useCallback(
+        (theme: ThemeId) => {
+            wanted.current = theme
+            finishReveal.current?.()
+
+            running.current ??= (async () => {
+                while (wanted.current !== null) {
+                    const next = wanted.current
+                    wanted.current = null
+                    await switchOnce(next)
+                    // Let the app settle back into place before it is pictured again.
+                    await nextFrame()
+                    await nextFrame()
+                }
+            })().finally(() => {
+                running.current = null
+            })
+            return running.current
+        },
+        [switchOnce]
     )
 
     useEffect(() => {
