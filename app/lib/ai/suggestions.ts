@@ -75,9 +75,9 @@ export function getSuggestions(pathname: string): string[] {
     if (pathname === "/settings") {
         return [
             isLight ? "Switch to dark mode" : "Switch to light mode",
-            "Make the accent color purple",
+            "Make a theme in the style of the sea",
+            "Create a random theme",
             "Make the list text bigger",
-            "Reset the accent color",
         ]
     }
 

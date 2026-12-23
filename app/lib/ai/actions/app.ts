@@ -2,12 +2,12 @@ import { router } from "expo-router"
 import { switchTheme } from "@/components/themes/themeTransition"
 import { closeAssistantSheet } from "@/lib/ai/assistantUi"
 import { DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE } from "@/lib/constants"
-import { findCustomTheme } from "@/lib/customTheme"
 import { productsSearchClient } from "@/lib/product-search"
 import { DEFAULT_ACOLOR } from "@/lib/theme"
 import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
 import { ThemeId } from "@/types"
 import { findRecipe } from "./recipeLookup"
+import { findThemeId, getThemeName, getThemeNames, restoreTheme } from "./themes"
 import { AiAction } from "./types"
 
 // Admin screens (logs, categories) are left out on purpose: the assistant never goes there.
@@ -79,37 +79,27 @@ export const openScreen: AiAction<OpenArgs, { opened?: string; error?: string }>
 
 // ---------------------------------------------------------------------------
 
-const THEMES: ThemeId[] = ["light", "dark", "true dark"]
-
-const getThemeName = (id: ThemeId) =>
-    findCustomTheme(useSettingsStore.getState().customThemes, id)?.name ?? `${id} mode`
-
 export const changeTheme: AiAction<{ theme?: string }, { theme?: ThemeId; before?: ThemeId; error?: string }> = {
     name: "change_theme",
     label: "Changing the theme",
     changesData: true,
     description:
-        "Switch the app's look: 'light', 'dark', or 'true dark' (pure black, saves battery on OLED), or the name of one of the user's own themes (settings.ownThemes). You can't make new ones; the user does that in Settings, under Theme.",
+        "Switch the app's look: 'light', 'dark', or 'true dark' (pure black, saves battery on OLED), or the name of one of the user's own themes (settings.ownThemes). Use create_theme to make a new one.",
     parameters: {
         type: "object",
         properties: { theme: { type: "string" } },
         required: ["theme"],
     },
     async run({ theme }) {
-        const { theme: before, customThemes } = useSettingsStore.getState()
-        const wanted = theme?.trim().toLowerCase()
-        const next =
-            THEMES.find((id) => id === wanted) ?? customThemes.find(({ name }) => name.toLowerCase() === wanted)?.id
-        if (!next) {
-            const names = [...THEMES, ...customThemes.map(({ name }) => name)]
-            return { error: `Theme must be one of: ${names.join(", ")}.` }
-        }
+        const { theme: before } = useSettingsStore.getState()
+        const next = findThemeId(theme)
+        if (!next) return { error: `Theme must be one of: ${getThemeNames().join(", ")}.` }
         await switchTheme(next)
         return { theme: next, before }
     },
     receipt: ({ theme, before }) =>
         theme && before
-            ? { ok: true, text: `Switched to ${getThemeName(theme)}`, undo: () => switchTheme(before) }
+            ? { ok: true, text: `Switched to ${getThemeName(theme)}`, undo: () => restoreTheme(before) }
             : null,
 }
 

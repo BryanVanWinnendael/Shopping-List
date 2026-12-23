@@ -11,6 +11,7 @@ import {
 } from "./recipes"
 import { deleteRecipe, updateRecipe } from "./manageRecipes"
 import { changeAccentColor, changeTextSize, changeTheme, openScreen, searchProducts } from "./app"
+import { createTheme, editTheme } from "./themes"
 import { ActionContext, ActionReceipt, AiAction, ChatCard } from "./types"
 
 export type { ActionContext, ActionReceipt, AiAction, ChatCard, RecipeCardData } from "./types"
@@ -44,6 +45,8 @@ export const AI_ACTIONS: AiAction[] = [
     // App
     openScreen,
     changeTheme,
+    createTheme,
+    editTheme,
     changeAccentColor,
     changeTextSize,
 ]

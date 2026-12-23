@@ -120,7 +120,12 @@ export function getAiContext(pathname: string): ChatContext {
         user,
         settings: {
             theme: findCustomTheme(customThemes, theme)?.name ?? theme,
-            ownThemes: customThemes.map(({ name }) => name),
+            ownThemes: customThemes.map(({ name, background, surface, accent }) => ({
+                name,
+                background,
+                ...(surface && { cards: surface }),
+                accent,
+            })),
             accentColor: selectAccent(settings),
             listTextSize: fontSize,
         },

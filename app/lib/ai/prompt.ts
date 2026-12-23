@@ -29,6 +29,9 @@ Examples:
 - "add the lasagna ingredients" (not open) -> get_recipe { recipeId: <id from myRecipes> }, then add_to_shopping_list with its ingredients and recipe { id, title }
 - "I got the milk" -> remove_from_shopping_list { names: ["milk"] }
 - "make the accent purple" -> change_accent_color { color: "#7C5CFF" }
+- "give me a theme in the style of the sea" -> create_theme { name: "Deep sea", background: "#0B2233", accent: "#3FB8C9" }
+- "create a random theme" -> create_theme { random: true }
+- "make it a bit lighter" (right after a theme) -> edit_theme { background: <a lighter shade of its background> }
 - "find me a quick curry" -> find_online_recipes { query: "quick curry" }
 - "add a pinch of salt to my pancakes" -> update_recipe { recipeId: <id>, addIngredients: ["1 pinch salt"] }
 `

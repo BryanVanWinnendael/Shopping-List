@@ -22,7 +22,7 @@ export function getCapabilitiesReply(pageTitle: string, adminPage = false) {
 
 - **Manage your list**, weekly list and recipes
 - **Find recipes** online and save them
-- **Change the theme**, accent color and text size`
+- **Change the theme** or make a new one, accent color and text size`
     }
 
     return `Here's what I can do, from any screen:
@@ -34,6 +34,7 @@ export function getCapabilitiesReply(pageTitle: string, adminPage = false) {
 - **Your own recipes** — "add garlic to my pancakes", "rename it", "make it for 4 for good", "delete it"
 - **Plans** — "plan 3 dinners for this week"
 - **Products** — "find oat milk"
+- **Themes** — "make a theme in the style of the sea", "create a random theme", "make it darker"
 - **The app** — "dark mode", "make the accent purple", "bigger text", "open my weekly list"
 
 Every change gets an **Undo** button. I can also see what's on ${pageTitle} right now.`
