@@ -15,6 +15,22 @@ export const DEFAULT_ACOLORUSE = {
     header: false,
 }
 
+// Ready-made picks: strong enough for white text, soft enough for the garden look.
+export const COLOR_PRESETS = [
+    { name: "Garden green", hex: DEFAULT_ACOLOR },
+    { name: "Teal", hex: "#1F8583" },
+    { name: "Sky blue", hex: "#3478BD" },
+    { name: "Indigo", hex: "#4F5FC9" },
+    { name: "Violet", hex: "#7E5BC2" },
+    { name: "Plum", hex: "#A4478F" },
+    { name: "Rose", hex: "#D14D72" },
+    { name: "Tomato", hex: "#C2452F" },
+    { name: "Orange", hex: "#D2622A" },
+    { name: "Honey", hex: "#B87A0E" },
+    { name: "Olive", hex: "#6B7F2A" },
+    { name: "Slate", hex: "#56635B" },
+] as const
+
 export const getTheme = async () => {
     return await AsyncStorage.getItem(THEME_KEY)
 }

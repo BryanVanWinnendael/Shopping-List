@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { Theme, User } from "@/types"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
+import { onColor } from "@/lib/color"
 import { CARD_SHADOW, DEFAULT_ACOLOR, FLOAT_SHADOW, GARDEN_GREEN_DARK } from "@/lib/theme"
 
 export type TintKey = "mint" | "sky" | "lilac" | "butter" | "peach"
@@ -83,17 +84,6 @@ export const GARDEN_PALETTE: Record<Theme, Palette> = {
         dots: { mint: "#5CC48A", sky: "#6FA9DE", lilac: "#A993DC", butter: "#E9BC55", peach: "#F49A7E" },
         scrim: "#000000",
     },
-}
-
-// Readable text on a filled accent: dark ink on light accents, white on deep ones.
-function onColor(hex: string) {
-    const value = hex.replace("#", "")
-    if (value.length < 6) return "#FFFFFF"
-    const r = parseInt(value.slice(0, 2), 16)
-    const g = parseInt(value.slice(2, 4), 16)
-    const b = parseInt(value.slice(4, 6), 16)
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-    return luminance > 0.62 ? "#0E1F15" : "#FFFFFF"
 }
 
 function makeVars(theme: Theme, aColor: string, fontSize: number) {
