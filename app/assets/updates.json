@@ -1,50 +1,85 @@
 [
     {
+        "version": "3.1.0",
+        "date": "23/12/2026",
+        "headline": "A whole new look",
+        "notes": [
+            {
+                "type": "new",
+                "icon": "design",
+                "title": "New style",
+                "text": "New colors, a new menu, a new app icon and a mascot that keeps you company."
+            },
+            {
+                "type": "new",
+                "icon": "theme",
+                "title": "Your own themes",
+                "text": "Make a theme with your own background, cards and accent color."
+            },
+            {
+                "type": "new",
+                "icon": "assistant",
+                "title": "An assistant that does more",
+                "text": "It can change your list, weekly list, recipes and settings, and you can undo what it did."
+            },
+            {
+                "type": "new",
+                "icon": "recipe",
+                "title": "Recipes in the chat",
+                "text": "The assistant shows recipes as cards that you can open, save or add to your list."
+            },
+            {
+                "type": "new",
+                "icon": "edit",
+                "title": "New recipe editor",
+                "text": "Type ingredients and steps one after the other, paste a whole list or drag to reorder."
+            },
+            {
+                "type": "improved",
+                "icon": "color",
+                "title": "New color picker",
+                "text": "Choose a ready-made color or mix your own, and see right away how it looks."
+            },
+            {
+                "type": "improved",
+                "icon": "speed",
+                "title": "Smoother everywhere",
+                "text": "Faster animations, text bars that move with the keyboard and popups that slide up."
+            }
+        ]
+    },
+    {
         "version": "3.0.0",
         "date": "18/10/2026",
         "headline": "Meet your assistant",
         "notes": [
             {
                 "type": "new",
-                "icon": "assistant",
-                "title": "AI assistant",
-                "text": "Shake your phone and ask it to add products to your shopping list."
+                "text": "Shake your phone and ask it to add products to your shopping list"
             },
             {
                 "type": "new",
-                "icon": "recipe",
-                "title": "Grouped by recipe",
-                "text": "Products added from a recipe now sit together under the recipe's name in your shopping list."
+                "text": "Products added from a recipe now sit together under the recipe's name in your shopping list"
             },
             {
                 "type": "new",
-                "icon": "filter",
-                "title": "Online recipe filters",
-                "text": "Narrow down the online recipes page."
+                "text": "Narrow down the online recipes page"
             },
             {
                 "type": "new",
-                "icon": "saved",
-                "title": "Saved recipe filter",
-                "text": "Filter the recipes you saved from the online recipes."
+                "text": "Filter the recipes you saved from the online recipes"
             },
             {
                 "type": "new",
-                "icon": "pin",
-                "title": "Pinned recipes",
-                "text": "Pin online recipes to view them later."
+                "text": "Pin online recipes to view them later"
             },
             {
                 "type": "new",
-                "icon": "zoom",
-                "title": "Zoomable images",
-                "text": "Open an image and zoom in on it."
+                "text": "Open an image and zoom in on it"
             },
             {
                 "type": "improved",
-                "icon": "design",
-                "title": "A fresh look",
-                "text": "The design is refreshed across the app."
+                "text": "The design is refreshed across the app"
             }
         ]
     },

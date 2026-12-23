@@ -5,10 +5,14 @@ import {
     LucideIcon,
     Minus,
     Palette,
+    PencilLine,
     Pin,
+    Pipette,
     SlidersHorizontal,
     Sparkles,
+    SunMoon,
     TrendingUp,
+    Zap,
     ZoomIn,
 } from "lucide-react-native"
 import updates from "@/assets/updates.json"
@@ -23,6 +27,10 @@ const ICONS = {
     pin: Pin,
     zoom: ZoomIn,
     design: Palette,
+    theme: SunMoon,
+    edit: PencilLine,
+    color: Pipette,
+    speed: Zap,
 } satisfies Record<string, LucideIcon>
 
 export const NOTE_TYPES = {
