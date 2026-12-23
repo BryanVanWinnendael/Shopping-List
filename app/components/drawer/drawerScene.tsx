@@ -9,13 +9,13 @@ import NavButton from "@/components/navButton"
 import Header from "@/components/header"
 import GradientBackground from "@/components/gradientBackground"
 import useThemes from "@/hooks/themes/useThemes"
+import { HEADER_ROW_HEIGHT, HEADER_ROW_TOP } from "@/lib/constants"
 
 // Matches /recipes/[id] and /online-recipes/[id]: detail pages draw their own chrome.
 const RECIPE_DETAIL_REGEX = /^\/(online-)?recipes\/[^/]+$/
 
 // Close to the iPhone's own display corner, so the pushed screen looks like a card of the device.
 const OPEN_RADIUS = 44
-const HEADER_ROW_HEIGHT = 52
 
 type Props = {
     children: ReactNode
@@ -60,7 +60,7 @@ export default function DrawerScene({ children, openDrawer }: Props) {
                             style={[styles.fade, { height: insets.top + HEADER_ROW_HEIGHT + 16 }]}
                         />
                         <GradientBackground />
-                        <View pointerEvents="box-none" style={[styles.header, { top: insets.top + 4 }]}>
+                        <View pointerEvents="box-none" style={[styles.header, { top: insets.top + HEADER_ROW_TOP }]}>
                             <NavButton open={openDrawer} />
                             <Header />
                         </View>

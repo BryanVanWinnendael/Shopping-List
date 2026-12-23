@@ -5,6 +5,7 @@ import ListRefreshControl from "@/components/native/listRefreshControl"
 import { RecipeCardSkeleton } from "@/components/native/skeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { SPACING } from "@/lib/theme"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
@@ -25,6 +26,7 @@ const keyExtractor = (item: OnlineRecipe) => item.url
 
 export function List({ results, onEndReached, onRefresh, loading, refreshing, variant = "list", searching }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
     const isGrid = variant === "grid"
     const isInitialLoading = loading && results.length === 0
 
@@ -73,7 +75,7 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
             numColumns={isGrid ? 2 : 1}
             columnWrapperStyle={isGrid ? styles.gridRow : undefined}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             onEndReached={onEndReached}
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -99,7 +101,6 @@ function InitialSkeleton() {
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: HEADER_HEIGHT,
         paddingBottom: HEADER_HEIGHT + 85,
         paddingHorizontal: SPACING.l,
     },

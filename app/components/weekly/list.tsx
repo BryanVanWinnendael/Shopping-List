@@ -7,6 +7,7 @@ import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import { Card, EmptyState, TintBadge } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { CronProduct } from "@/types/generated/models/cron_product"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
@@ -33,6 +34,7 @@ function SkeletonRows() {
 
 export default function List({ deleteCronProduct, cronProducts, getCronProducts, loading }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
 
     const [refreshing, setRefreshing] = useState(false)
 
@@ -62,7 +64,7 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
 
     return (
         <View style={styles.container}>
-            <View style={styles.headerWrap}>
+            <View style={[styles.headerWrap, { paddingTop: headerInset }]}>
                 <Card tint="butter" style={styles.infoBox}>
                     <TintBadge Icon={CalendarPlus} tint="butter" />
                     <Text style={[styles.infoText, { color: vars.tertiaryTextColor }]}>
@@ -101,7 +103,6 @@ const styles = StyleSheet.create({
         width: "100%",
     },
     headerWrap: {
-        paddingTop: HEADER_HEIGHT + SPACING.s,
         marginHorizontal: SPACING.l,
         marginBottom: SPACING.s,
     },

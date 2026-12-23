@@ -5,7 +5,7 @@ import { BottomSheetButton } from "@/components/products-list/categories/bottomS
 import { CategoryRowGroup } from "@/components/products-list/categories/categoryRow"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
-import { HEADER_HEIGHT } from "@/lib/constants"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { BAR_HEIGHT, DOCK_BOTTOM, SPACING } from "@/lib/theme"
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
 
 export default function List({ products, open }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
 
     const textProducts = useMemo(() => {
         if (!products) return []
@@ -22,7 +23,10 @@ export default function List({ products, open }: Props) {
     }, [products])
 
     return (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.listContent}>
+        <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[styles.listContent, { paddingTop: headerInset }]}
+        >
             {textProducts.length === 0 ? (
                 <EmptyState
                     mood="sleepy"
@@ -48,7 +52,6 @@ export default function List({ products, open }: Props) {
 
 const styles = StyleSheet.create({
     listContent: {
-        paddingTop: HEADER_HEIGHT + SPACING.s,
         paddingBottom: BAR_HEIGHT + DOCK_BOTTOM + SPACING.xl,
     },
     hint: {

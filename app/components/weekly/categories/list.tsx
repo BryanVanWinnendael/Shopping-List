@@ -3,8 +3,8 @@ import { BottomSheetButton } from "@/components/weekly/categories/bottomSheetBut
 import { CategoryRowGroup } from "@/components/products-list/categories/categoryRow"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { CronProduct } from "@/types/generated/models/cron_product"
-import { HEADER_HEIGHT } from "@/lib/constants"
 import { SPACING } from "@/lib/theme"
 
 type Props = {
@@ -16,11 +16,12 @@ type Props = {
 
 export default function List({ cronProducts, refresh, refreshing, open }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
 
     return (
         <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             refreshControl={
                 <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={vars.secondaryTextColor} />
             }
@@ -50,7 +51,6 @@ export default function List({ cronProducts, refresh, refreshing, open }: Props)
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: HEADER_HEIGHT + SPACING.s,
         paddingBottom: 50,
     },
     hint: {

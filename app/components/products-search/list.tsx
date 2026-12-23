@@ -5,8 +5,8 @@ import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
-import { HEADER_HEIGHT } from "@/lib/constants"
 import { SPACING } from "@/lib/theme"
 
 type Props = {
@@ -33,6 +33,7 @@ function SkeletonRows() {
 
 export function List({ results, loading, refreshing, getNextPage, onRefresh, searching }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
     const isInitialLoading = loading && results.products.length === 0
 
     // The first fetch starts in an effect; don't flash an empty state before it runs.
@@ -75,7 +76,7 @@ export function List({ results, loading, refreshing, getNextPage, onRefresh, sea
                 ) : undefined
             }
             ListEmptyComponent={empty}
-            ListHeaderComponent={<View style={styles.header} />}
+            ListHeaderComponent={<View style={{ height: headerInset }} />}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
         />
@@ -86,9 +87,6 @@ const styles = StyleSheet.create({
     content: {
         paddingHorizontal: SPACING.l,
         paddingBottom: 90,
-    },
-    header: {
-        height: HEADER_HEIGHT,
     },
     empty: {
         marginTop: SPACING.xl,

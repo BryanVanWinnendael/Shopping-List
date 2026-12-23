@@ -14,6 +14,7 @@ import { useProductsListStore } from "@/stores/useProductsListStore"
 import Product from "@/components/products-list/product"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import useThemes, { TintKey } from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { EmptyState } from "@/components/ui"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
@@ -62,6 +63,7 @@ const ListEmpty = () => (
 export default function List({ openEditModal, setProduct, onScroll }: Props) {
     const products = useProductsListStore((state) => state.products)
     const scrollRef = useRef<FlatList>(null)
+    const topSpacing = { paddingTop: useHeaderInset(SPACING.s) }
 
     // Keep the latest callbacks in a ref so the row props stay stable and the
     // memoized rows don't all re-render whenever the parent does.
@@ -153,7 +155,7 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
                 data={SKELETON_ROWS}
                 keyExtractor={(item) => `skeleton-${item}`}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={[styles.contentContainer, styles.skeletonContainer]}
+                contentContainerStyle={[styles.contentContainer, topSpacing, styles.skeletonContainer]}
                 renderItem={({ index }) => <ProductRowSkeleton index={index} />}
             />
         )
@@ -167,7 +169,7 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
             data={rows}
             keyExtractor={keyExtractor}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={[styles.contentContainer, rows.length === 0 && styles.emptyContainer]}
+            contentContainerStyle={[styles.contentContainer, topSpacing, rows.length === 0 && styles.emptyContainer]}
             renderItem={renderItem}
             ListEmptyComponent={ListEmpty}
         />
@@ -176,7 +178,6 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
 
 const styles = StyleSheet.create({
     contentContainer: {
-        paddingTop: HEADER_HEIGHT,
         paddingBottom: HEADER_HEIGHT + 85,
     },
     skeletonContainer: {

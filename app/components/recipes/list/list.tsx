@@ -11,13 +11,13 @@ import Animated, {
 } from "react-native-reanimated"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import RecipeSectionHeader from "@/components/recipes/list/recipeSectionHeader"
 import RecipeCard from "@/components/recipes/list/recipeCard"
 import ListRefreshControl from "@/components/native/listRefreshControl"
 import { RecipeCardSkeleton } from "@/components/native/skeleton"
 import { EmptyState } from "@/components/ui"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
-import { HEADER_HEIGHT } from "@/lib/constants"
 import { BAR_HEIGHT, BORDER_RADIUS_L, DOCK_BOTTOM, SPACING } from "@/lib/theme"
 
 // Long enough for the create sheet to finish sliding down before the list moves.
@@ -47,6 +47,8 @@ export default function RecipesList({
     loading,
     query = "",
 }: Props) {
+    // The first section title brings its own top margin.
+    const headerInset = useHeaderInset(sections.length > 0 ? SPACING.xs : SPACING.m)
     const flatListRef = useRef<FlatList>(null)
     const lastCreatedId = useRecipesStore((state) => state.lastCreatedId)
     const clearLastCreated = useRecipesStore((state) => state.clearLastCreated)
@@ -131,7 +133,7 @@ export default function RecipesList({
             keyExtractor={(item, index) =>
                 item.type === "section" ? `section-${item.title}-${index}` : `recipe-${item.recipe.id}`
             }
-            ListHeaderComponent={<View style={styles.headerSpacer} />}
+            ListHeaderComponent={<View style={{ height: headerInset }} />}
             onScrollToIndexFailed={handleScrollToIndexFailed}
             extraData={highlightId}
             onEndReached={getNextPage}
@@ -189,9 +191,6 @@ function InitialSkeleton() {
 }
 
 const styles = StyleSheet.create({
-    headerSpacer: {
-        height: HEADER_HEIGHT,
-    },
     content: {
         // Clear the floating dock (search bar + FABs) at the bottom.
         paddingBottom: DOCK_BOTTOM + BAR_HEIGHT + SPACING.xl,

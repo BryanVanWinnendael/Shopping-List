@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react-native"
 import { PillButton } from "@/components/ui"
 
 import useThemes from "@/hooks/themes/useThemes"
-import { BORDER_RADIUS_FULL, DOCK_BOTTOM, DOCK_SIDE } from "@/lib/theme"
+import { BORDER_RADIUS_FULL, DOCK_BOTTOM, DOCK_SIDE, FAB_SIZE } from "@/lib/theme"
 
 type Props = {
     training: boolean
@@ -21,6 +21,7 @@ export default function TrainButton({ training, trainModel }: Props) {
                 Icon={Sparkles}
                 onPress={trainModel}
                 disabled={training}
+                style={styles.button}
             />
         </View>
     )
@@ -33,5 +34,8 @@ const styles = StyleSheet.create({
         right: DOCK_SIDE,
         zIndex: 10,
         borderRadius: BORDER_RADIUS_FULL,
+    },
+    button: {
+        minHeight: FAB_SIZE,
     },
 })

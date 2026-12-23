@@ -5,8 +5,8 @@ import ListRefreshControl from "@/components/native/listRefreshControl"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { Trace } from "@/types/generated/models/trace"
-import { HEADER_HEIGHT } from "@/lib/constants"
 import { SPACING } from "@/lib/theme"
 
 type Props = {
@@ -33,6 +33,7 @@ const keyExtractor = (item: Trace) => item.traceId
 
 export default function List({ traces, loading, onEndReached, refreshing, onRefresh }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset(SPACING.s)
     const renderItem = useCallback(({ item }: { item: Trace }) => <Log trace={item} />, [])
     const isInitialLoading = loading && traces.length === 0
 
@@ -45,7 +46,7 @@ export default function List({ traces, loading, onEndReached, refreshing, onRefr
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             ListEmptyComponent={
                 isInitialLoading ? (
                     <SkeletonRows />
@@ -69,7 +70,6 @@ export default function List({ traces, loading, onEndReached, refreshing, onRefr
 
 const styles = StyleSheet.create({
     content: {
-        paddingTop: HEADER_HEIGHT,
         paddingBottom: 90,
     },
     loader: {

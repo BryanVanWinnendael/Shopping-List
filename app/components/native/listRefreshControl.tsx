@@ -3,7 +3,7 @@ import { RefreshControl } from "react-native"
 import * as Haptics from "expo-haptics"
 
 import useThemes from "@/hooks/themes/useThemes"
-import { HEADER_HEIGHT } from "@/lib/constants"
+import useHeaderInset from "@/hooks/useHeaderInset"
 
 type Props = {
     refreshing: boolean
@@ -20,8 +20,9 @@ type Props = {
 // The default control renders its spinner at the very top of the scroll view,
 // which sits behind the transparent header on every screen, and it uses a fixed
 // platform tint that ignores the app theme. Both are themed here instead.
-export default function ListRefreshControl({ refreshing, onRefresh, offset = HEADER_HEIGHT }: Props) {
+export default function ListRefreshControl({ refreshing, onRefresh, offset }: Props) {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
 
     // Fires when the pull crosses the threshold and the refresh actually starts,
     // so it reads as confirmation of the gesture rather than of the list changing.
@@ -37,7 +38,7 @@ export default function ListRefreshControl({ refreshing, onRefresh, offset = HEA
             tintColor={vars.accentColor}
             colors={[vars.accentColor]}
             progressBackgroundColor={vars.surfaceColor}
-            progressViewOffset={offset}
+            progressViewOffset={offset ?? headerInset}
         />
     )
 }

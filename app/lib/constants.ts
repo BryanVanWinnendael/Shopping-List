@@ -201,3 +201,6 @@ export const DEBOUNCE_TIME = 1000
 export const VERSION = Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? "Unknown"
 
 export const HEADER_HEIGHT = 110
+// The floating header row (menu button + title pill), positioned from the safe area.
+export const HEADER_ROW_TOP = 4
+export const HEADER_ROW_HEIGHT = 52

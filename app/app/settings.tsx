@@ -10,11 +10,12 @@ import TestList from "@/components/settings/testList"
 import Section from "@/components/settings/section"
 import AiModel from "@/components/settings/aiModel"
 import useThemes from "@/hooks/themes/useThemes"
+import useHeaderInset from "@/hooks/useHeaderInset"
 import { ADMIN_USERS_ARRAY, HEADER_HEIGHT } from "@/lib/constants"
-import { SPACING } from "@/lib/theme"
 
 export default function Settings() {
     const { vars } = useThemes()
+    const headerInset = useHeaderInset()
     const user = useSettingsStore((state) => state.user)
 
     const isAdmin = ADMIN_USERS_ARRAY.includes(user ?? "")
@@ -22,7 +23,7 @@ export default function Settings() {
     return (
         <ScrollView
             style={[styles.container, { backgroundColor: vars.groupedBackgroundColor }]}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             showsVerticalScrollIndicator={false}
         >
             <Section title="System">
@@ -60,7 +61,6 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        paddingTop: HEADER_HEIGHT + SPACING.m,
         paddingBottom: HEADER_HEIGHT,
     },
 })
