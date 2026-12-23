@@ -1,12 +1,12 @@
 import { StyleSheet, View } from "react-native"
-import { Palette } from "lucide-react-native"
+import { Palette, PanelTop } from "lucide-react-native"
 import ColorPicker from "@/components/color-picker/colorPicker"
 import { AccentPreview } from "@/components/color-picker/previews"
 import { useModalState } from "@/hooks/useModalState"
 import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
+import CustomSwitch from "@/components/customSwitch"
 import { PillButton, RowDivider } from "@/components/ui"
 import { ROW_DIVIDER_INSET, SettingsRow, Swatch } from "@/components/settings/row"
-import SettingRow from "@/components/settings/notifications/settingsRow"
 import SettingsModal from "@/components/settings/settingsModal"
 import { DEFAULT_ACOLOR } from "@/lib/theme"
 
@@ -35,15 +35,16 @@ export default function AColor() {
 
             <RowDivider inset={ROW_DIVIDER_INSET} />
 
-            <SettingRow
-                label="Accent color on the header"
-                description="Applies the accent color to the app header."
-                value={aColorUse.header}
-                onToggle={() =>
-                    setAColorUse({
-                        ...aColorUse,
-                        header: !aColorUse.header,
-                    })
+            <SettingsRow
+                Icon={PanelTop}
+                tint="sky"
+                title="Accent color on the header"
+                subtitle="Applies the accent color to the app header"
+                right={
+                    <CustomSwitch
+                        value={aColorUse.header}
+                        onChange={(header) => setAColorUse({ ...aColorUse, header })}
+                    />
                 }
             />
 
