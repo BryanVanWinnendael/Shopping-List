@@ -1,28 +1,18 @@
 import { useCallback, useEffect, useState } from "react"
 import { recipesClient } from "@/lib/recipes"
 
+/** The countries that recipes have, for the filter. */
 export default function useRecipesCountries() {
     const [countries, setCountries] = useState<string[]>([])
 
     const fetchCountries = useCallback(async () => {
         const response = await recipesClient.getRecipesCountries()
-        if (response) {
-            const filteredCountries = response.filter((country) => country && country.trim() !== "")
-
-            setCountries(["Any", ...filteredCountries])
-        }
+        if (response) setCountries(response.filter((country) => country?.trim()))
     }, [])
 
     useEffect(() => {
-        fetchCountries()
-    }, [])
+        void fetchCountries()
+    }, [fetchCountries])
 
-    return {
-        states: {
-            countries,
-        },
-        actions: {
-            fetchCountries,
-        },
-    }
+    return { countries, fetchCountries }
 }

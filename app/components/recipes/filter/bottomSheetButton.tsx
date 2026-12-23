@@ -45,7 +45,7 @@ const SPRING = { duration: 300, dampingRatio: 0.8 }
 
 export default function BottomSheetButton({ onPress, onExpandedChange, expanded, setExpanded }: Props) {
     const { vars } = useThemes()
-    const { states } = useRecipesFilter()
+    const { label, count } = useRecipesFilter()
     const { setFilter } = useRecipesStore()
     const { width } = useWindowDimensions()
     const reduceMotion = useReducedMotion()
@@ -92,7 +92,7 @@ export default function BottomSheetButton({ onPress, onExpandedChange, expanded,
                             <PressableScale
                                 onPress={onPress}
                                 accessibilityRole="button"
-                                accessibilityLabel={`Filtered by ${states.label}. Edit filters`}
+                                accessibilityLabel={`Filtered by ${label}. Edit filters`}
                                 style={styles.labelButton}
                             >
                                 <Text
@@ -109,7 +109,7 @@ export default function BottomSheetButton({ onPress, onExpandedChange, expanded,
                                         numberOfLines={1}
                                         ellipsizeMode="tail"
                                     >
-                                        {states.label}
+                                        {label}
                                     </Text>
 
                                     <ChevronDown color={vars.secondaryTextColor} size={16} strokeWidth={2.5} />
@@ -139,13 +139,13 @@ export default function BottomSheetButton({ onPress, onExpandedChange, expanded,
                 </View>
             </LiquidGlassView>
 
-            {!expanded && states.count > 0 && (
+            {!expanded && count > 0 && (
                 <Animated.View
                     entering={FadeIn.duration(120)}
                     exiting={FadeOut.duration(120)}
                     style={[styles.badge, { backgroundColor: vars.accentColor, borderColor: vars.backgroundColor }]}
                 >
-                    <Text style={[styles.badgeText, { color: vars.onAccentColor }]}>{states.count}</Text>
+                    <Text style={[styles.badgeText, { color: vars.onAccentColor }]}>{count}</Text>
                 </Animated.View>
             )}
         </Animated.View>

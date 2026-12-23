@@ -19,12 +19,26 @@ type Props = {
     variant?: "list" | "grid"
     /** True while a search query is active: an empty list then means "no matches", not "failed to load". */
     searching?: boolean
+    /** The website answered that nothing fits, so an empty list isn't an error. */
+    noMatches?: boolean
+    /** Only given while filters are on. */
+    onClearFilters?: () => void
 }
 
 // Keyed by url so pinning a recipe (which reorders the list) reuses the same rows.
 const keyExtractor = (item: OnlineRecipe) => item.url
 
-export function List({ results, onEndReached, onRefresh, loading, refreshing, variant = "list", searching }: Props) {
+export function List({
+    results,
+    onEndReached,
+    onRefresh,
+    loading,
+    refreshing,
+    variant = "list",
+    searching,
+    noMatches,
+    onClearFilters,
+}: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
     const isGrid = variant === "grid"
@@ -47,11 +61,13 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
     const empty = isInitialLoading ? (
         <InitialSkeleton />
     ) : !loading && hasLoaded.current ? (
-        searching ? (
+        searching || noMatches ? (
             <EmptyState
                 mood="sleepy"
                 title="No recipes found"
-                body="Try another word or loosen the filters."
+                body={onClearFilters ? "Take off a filter to see more." : "Try another word."}
+                action="Clear filters"
+                onAction={onClearFilters}
                 tint="sky"
                 style={styles.empty}
             />

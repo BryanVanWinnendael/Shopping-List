@@ -1,13 +1,27 @@
-import { useRef, useState } from "react"
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import { ChevronDown, ChevronUp, ListFilter, Search } from "lucide-react-native"
+import { memo, useCallback, useRef } from "react"
+import { StyleSheet, Text, View } from "react-native"
+import {
+    CakeSlice,
+    Cookie,
+    CupSoda,
+    EggFried,
+    ListFilter,
+    LucideIcon,
+    Salad,
+    Sandwich,
+    Shapes,
+    Soup,
+    UtensilsCrossed,
+} from "lucide-react-native"
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 import { PressableScale } from "pressto"
-import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
+import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import LiquidGlassView from "@/components/native/liquidGlassView"
-import { Card, Chip, DisplayText, PillButton } from "@/components/ui"
-import KeyboardPadding from "@/components/native/keyboardPadding"
-import useThemes from "@/hooks/themes/useThemes"
+import FilterSheet, { FilterSection } from "@/components/recipes/filter/filterSheet"
+import OptionRows, { FilterOption } from "@/components/recipes/filter/optionRows"
+import { TintBadge } from "@/components/ui"
+import { NO_FILTER } from "@/hooks/recipes/useOnlineRecipes"
+import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import { COURSES, DISHES, KITCHENS, SPECIALS } from "@/lib/constants"
 import {
     BORDER_RADIUS_FULL,
@@ -17,130 +31,108 @@ import {
     DOCK_SIDE,
     FAB_ICON_SIZE,
     FAB_SIZE,
-    SPACING,
 } from "@/lib/theme"
 import { OnlineRecipeFilter } from "@/types/generated/models/online_recipe_filter"
 
-type FilterGroup = keyof OnlineRecipeFilter
+type GroupKey = keyof OnlineRecipeFilter
 
-type Option = { value: string; label: string }
-
-// Order here is the order the groups stack in the sheet.
-const GROUPS: { key: FilterGroup; label: string; options: Option[] }[] = [
-    { key: "kitchens", label: "Kitchen", options: KITCHENS },
-    { key: "courses", label: "Course", options: COURSES },
-    { key: "dishes", label: "Dish", options: DISHES },
-    { key: "specials", label: "Dietary", options: SPECIALS },
+// In the order of a day, so the ones people look for most come first.
+const COURSE_TILES: { value: string; Icon: LucideIcon; tint: TintKey }[] = [
+    { value: "ontbijt", Icon: EggFried, tint: "butter" },
+    { value: "lunch", Icon: Sandwich, tint: "mint" },
+    { value: "hoofdgerecht", Icon: UtensilsCrossed, tint: "peach" },
+    { value: "dessert", Icon: CakeSlice, tint: "lilac" },
+    { value: "voorgerecht", Icon: Salad, tint: "mint" },
+    { value: "hapje", Icon: Cookie, tint: "butter" },
+    { value: "bijgerecht", Icon: Soup, tint: "peach" },
+    { value: "drankje", Icon: CupSoda, tint: "sky" },
+    { value: "nvt", Icon: Shapes, tint: "lilac" },
 ]
 
-const EMPTY_FILTER: OnlineRecipeFilter = { kitchens: [], courses: [], dishes: [], specials: [] }
-
-const countAll = (filter: OnlineRecipeFilter) => GROUPS.reduce((total, group) => total + filter[group.key].length, 0)
-
-// Selection order carries no meaning, so compare as sets: re-picking the same
-// values in a different order should not trigger a reload.
-const isDifferent = (a: OnlineRecipeFilter, b: OnlineRecipeFilter) =>
-    GROUPS.some((group) => {
-        const left = a[group.key]
-        const right = b[group.key]
-
-        return left.length !== right.length || left.some((value) => !right.includes(value))
-    })
-
-const summarise = (group: (typeof GROUPS)[number], selected: string[]) => {
-    if (!selected.length) return "Any"
-    if (selected.length === 1) return group.options.find((option) => option.value === selected[0])?.label ?? "Any"
-
-    return `${selected.length} selected`
+// Only for kitchens of one country; a region has no flag.
+const KITCHEN_FLAGS: Record<string, string> = {
+    belgisch: "🇧🇪",
+    frans: "🇫🇷",
+    grieks: "🇬🇷",
+    indisch: "🇮🇳",
+    italiaans: "🇮🇹",
+    mexicaans: "🇲🇽",
+    spaans: "🇪🇸",
+    thais: "🇹🇭",
+    usa: "🇺🇸",
+    vietnamesees: "🇻🇳",
 }
+
+// The lists are ordered by their Dutch values; people read the English labels. "Other" goes last.
+const byLabel = (options: FilterOption[]) =>
+    [...options].sort((a, b) => Number(a.value === "nvt") - Number(b.value === "nvt") || a.label.localeCompare(b.label))
+
+type Group = { key: GroupKey; title: string; options: FilterOption[]; rows?: number; shape?: "tile" }
+
+const GROUPS: Group[] = [
+    {
+        key: "courses",
+        title: "Meal",
+        shape: "tile",
+        options: COURSE_TILES.map(({ value, Icon, tint }) => ({
+            value,
+            label: COURSES.find((course) => course.value === value)?.label ?? value,
+            leading: <TintBadge Icon={Icon} tint={tint} size={38} />,
+        })),
+    },
+    {
+        key: "kitchens",
+        title: "Kitchen",
+        rows: 2,
+        options: byLabel(KITCHENS.map((kitchen) => ({ ...kitchen, flag: KITCHEN_FLAGS[kitchen.value] }))),
+    },
+    { key: "specials", title: "Diet", options: byLabel(SPECIALS) },
+    { key: "dishes", title: "Dish", rows: 3, options: byLabel(DISHES) },
+]
+
+const countAll = (filter: OnlineRecipeFilter) => GROUPS.reduce((total, { key }) => total + filter[key].length, 0)
 
 type Props = {
     filter: OnlineRecipeFilter
-    onApply: (filter: OnlineRecipeFilter) => void
+    /** How many recipes are left. Null while the website is still being asked. */
+    total: number | null
+    onChange: (filter: OnlineRecipeFilter) => void
 }
 
-export default function OnlineRecipeFilters({ filter, onApply }: Props) {
-    const { vars, appearance } = useThemes()
+export default function OnlineRecipeFilters({ filter, total, onChange }: Props) {
+    const { vars } = useThemes()
     const sheetRef = useRef<BottomSheetRef>(null)
+    const count = countAll(filter)
 
-    // Selections are staged here and applied once on close, so tapping through
-    // the list costs one request instead of one per chip.
-    const [draft, setDraft] = useState(filter)
-    const draftRef = useRef(draft)
+    // Through a ref, so a tap only draws the group it's in again.
+    const filterRef = useRef(filter)
+    filterRef.current = filter
 
-    // One group at a time: the dish list alone is 40 rows.
-    const [openGroup, setOpenGroup] = useState<FilterGroup | null>(null)
-    const [search, setSearch] = useState("")
+    const toggle = useCallback(
+        (key: GroupKey, value: string) => {
+            const picked = filterRef.current[key]
+            const next = picked.includes(value) ? picked.filter((item) => item !== value) : [...picked, value]
 
-    const appliedCount = countAll(filter)
-    const draftCount = countAll(draft)
-
-    const open = () => {
-        // Re-sync so the sheet always opens on what is actually applied.
-        draftRef.current = filter
-        setDraft(filter)
-        setOpenGroup(null)
-        setSearch("")
-
-        sheetRef.current?.expand()
-    }
-
-    const update = (next: OnlineRecipeFilter) => {
-        draftRef.current = next
-        setDraft(next)
-    }
-
-    const toggle = (group: FilterGroup, value: string) => {
-        const current = draftRef.current[group]
-
-        update({
-            ...draftRef.current,
-            [group]: current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
-        })
-    }
-
-    const toggleGroup = (key: FilterGroup) => {
-        setSearch("")
-        setOpenGroup((prev) => (prev === key ? null : key))
-    }
-
-    // Runs for the pan-down gesture and the backdrop too, so every way out of
-    // the sheet applies whatever is staged.
-    // The native sheet only fires onClose for user dismissals, so "Show results"
-    // applies directly. Tracking what was last applied keeps a sheet that also
-    // fires onClose on programmatic close from sending the request twice.
-    const appliedRef = useRef(filter)
-    appliedRef.current = filter
-
-    const handleClose = () => {
-        setOpenGroup(null)
-        setSearch("")
-
-        if (isDifferent(draftRef.current, appliedRef.current)) {
-            appliedRef.current = draftRef.current
-            onApply(draftRef.current)
-        }
-    }
-
-    const showResults = () => {
-        handleClose()
-        sheetRef.current?.close()
-    }
+            filterRef.current = { ...filterRef.current, [key]: next }
+            onChange(filterRef.current)
+        },
+        [onChange]
+    )
 
     return (
         <>
             <View style={styles.buttonWrapper}>
                 <LiquidGlassView style={styles.button} isInteractive>
                     <PressableScale
-                        onPress={open}
+                        onPress={() => sheetRef.current?.expand()}
                         accessibilityRole="button"
-                        accessibilityLabel={appliedCount ? `Filter recipes, ${appliedCount} active` : "Filter recipes"}
+                        accessibilityLabel={count ? `Filter recipes, ${count} active` : "Filter recipes"}
                         style={styles.pressable}
                     >
                         <ListFilter size={FAB_ICON_SIZE - 2} strokeWidth={2.2} color={vars.textColor} />
                     </PressableScale>
 
-                    {appliedCount > 0 && (
+                    {count > 0 && (
                         <Animated.View
                             pointerEvents="none"
                             entering={FadeIn.duration(120)}
@@ -150,156 +142,47 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                                 { backgroundColor: vars.accentColor, borderColor: vars.surfaceColor },
                             ]}
                         >
-                            <Text style={[styles.badgeText, { color: vars.onAccentColor }]}>{appliedCount}</Text>
+                            <Text style={[styles.badgeText, { color: vars.onAccentColor }]}>{count}</Text>
                         </Animated.View>
                     )}
                 </LiquidGlassView>
             </View>
 
-            <AppBottomSheet
-                ref={sheetRef}
-                index={-1}
-                snapPoints={["50%", "80%"]}
-                enablePanDownToClose
-                onClose={handleClose}
-                backgroundMode="adaptive"
-            >
-                <KeyboardPadding style={styles.container}>
-                    <View style={styles.inner}>
-                        <View style={styles.header}>
-                            <DisplayText style={styles.headerTitle}>Filter recipes</DisplayText>
-
-                            <Text style={[styles.headerCount, { color: vars.secondaryTextColor }]}>
-                                {draftCount ? `${draftCount} selected` : "No filters selected"}
-                            </Text>
-                        </View>
-
-                        <ScrollView
-                            style={styles.scrollView}
-                            contentContainerStyle={styles.scrollContent}
-                            showsVerticalScrollIndicator={false}
-                            keyboardShouldPersistTaps="handled"
-                            keyboardDismissMode="interactive"
-                        >
-                            {GROUPS.map((group) => {
-                                const selected = draft[group.key]
-                                const expanded = openGroup === group.key
-
-                                const query = search.trim().toLowerCase()
-                                const visible = query
-                                    ? group.options.filter((option) => option.label.toLowerCase().includes(query))
-                                    : group.options
-
-                                return (
-                                    <Card key={group.key} style={styles.group}>
-                                        <PressableScale
-                                            onPress={() => toggleGroup(group.key)}
-                                            accessibilityRole="button"
-                                            accessibilityState={{ expanded }}
-                                            accessibilityLabel={`${group.label}, ${summarise(group, selected)}`}
-                                            style={styles.groupHeader}
-                                        >
-                                            <DisplayText style={styles.groupLabel}>{group.label}</DisplayText>
-
-                                            <View style={styles.groupRight}>
-                                                <Text
-                                                    style={[
-                                                        styles.groupSummary,
-                                                        {
-                                                            color: selected.length
-                                                                ? vars.accentColor
-                                                                : vars.secondaryTextColor,
-                                                        },
-                                                    ]}
-                                                    numberOfLines={1}
-                                                >
-                                                    {summarise(group, selected)}
-                                                </Text>
-
-                                                {expanded ? (
-                                                    <ChevronUp
-                                                        size={18}
-                                                        strokeWidth={2.2}
-                                                        color={vars.secondaryTextColor}
-                                                    />
-                                                ) : (
-                                                    <ChevronDown
-                                                        size={18}
-                                                        strokeWidth={2.2}
-                                                        color={vars.secondaryTextColor}
-                                                    />
-                                                )}
-                                            </View>
-                                        </PressableScale>
-
-                                        {expanded && (
-                                            <View style={styles.panel}>
-                                                <View
-                                                    style={[
-                                                        styles.searchRow,
-                                                        { backgroundColor: vars.secondaryBackgroundColor },
-                                                    ]}
-                                                >
-                                                    <Search
-                                                        size={16}
-                                                        strokeWidth={2.2}
-                                                        color={vars.secondaryTextColor}
-                                                    />
-
-                                                    <TextInput
-                                                        value={search}
-                                                        onChangeText={setSearch}
-                                                        placeholder={`Search ${group.label.toLowerCase()}`}
-                                                        placeholderTextColor={vars.secondaryTextColor}
-                                                        autoCorrect={false}
-                                                        autoCapitalize="none"
-                                                        returnKeyType="search"
-                                                        keyboardAppearance={appearance}
-                                                        selectionColor={vars.accentColor}
-                                                        style={[styles.searchInput, { color: vars.textColor }]}
-                                                    />
-                                                </View>
-
-                                                <View style={styles.chips}>
-                                                    {visible.map((option) => (
-                                                        <Chip
-                                                            key={option.value}
-                                                            label={option.label}
-                                                            active={selected.includes(option.value)}
-                                                            onPress={() => toggle(group.key, option.value)}
-                                                        />
-                                                    ))}
-                                                </View>
-
-                                                {!visible.length && (
-                                                    <Text style={[styles.empty, { color: vars.secondaryTextColor }]}>
-                                                        No matches
-                                                    </Text>
-                                                )}
-                                            </View>
-                                        )}
-                                    </Card>
-                                )
-                            })}
-                        </ScrollView>
-
-                        <View style={styles.footer}>
-                            <PillButton
-                                label="Clear"
-                                variant="ghost"
-                                onPress={() => update(EMPTY_FILTER)}
-                                disabled={draftCount === 0}
-                                style={styles.clearButton}
-                            />
-
-                            <PillButton label="Show results" onPress={showResults} style={styles.applyButton} />
-                        </View>
-                    </View>
-                </KeyboardPadding>
-            </AppBottomSheet>
+            <FilterSheet sheetRef={sheetRef} count={count} total={total} onClear={() => onChange(NO_FILTER)}>
+                {GROUPS.map((group) => (
+                    <FilterGroup key={group.key} group={group} selected={filter[group.key]} onToggle={toggle} />
+                ))}
+            </FilterSheet>
         </>
     )
 }
+
+const FilterGroup = memo(function FilterGroup({
+    group,
+    selected,
+    onToggle,
+}: {
+    group: Group
+    selected: string[]
+    onToggle: (key: GroupKey, value: string) => void
+}) {
+    const summary = group.options
+        .filter(({ value }) => selected.includes(value))
+        .map(({ label }) => label)
+        .join(", ")
+
+    return (
+        <FilterSection title={group.title} summary={summary}>
+            <OptionRows
+                options={group.options}
+                selected={selected}
+                onToggle={(value) => onToggle(group.key, value)}
+                rows={group.rows}
+                shape={group.shape}
+            />
+        </FilterSection>
+    )
+})
 
 const styles = StyleSheet.create({
     buttonWrapper: {
@@ -337,105 +220,5 @@ const styles = StyleSheet.create({
         fontFamily: DISPLAY_FONT,
         fontSize: 12,
         fontWeight: "700",
-    },
-    container: {
-        flex: 1,
-    },
-    inner: {
-        flex: 1,
-    },
-    header: {
-        paddingHorizontal: SPACING.l + 4,
-        paddingTop: SPACING.xl,
-        paddingBottom: SPACING.m,
-    },
-    headerTitle: {
-        fontSize: 22,
-        letterSpacing: -0.3,
-    },
-    headerCount: {
-        marginTop: 2,
-        fontSize: 14,
-    },
-    scrollView: {
-        flex: 1,
-    },
-    scrollContent: {
-        paddingHorizontal: SPACING.l,
-        paddingTop: SPACING.xs,
-        paddingBottom: 100,
-        gap: SPACING.m,
-    },
-    group: {
-        padding: 0,
-    },
-    groupHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        minHeight: 56,
-        paddingHorizontal: 18,
-    },
-    groupLabel: {
-        fontSize: 17,
-    },
-    groupRight: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        flexShrink: 1,
-        marginLeft: SPACING.m,
-    },
-    groupSummary: {
-        fontSize: 15,
-        fontWeight: "500",
-        flexShrink: 1,
-    },
-    panel: {
-        paddingHorizontal: SPACING.l,
-        paddingBottom: SPACING.l,
-        gap: SPACING.m,
-    },
-    searchRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: SPACING.s,
-        borderRadius: BORDER_RADIUS_FULL,
-        paddingHorizontal: 14,
-        height: 42,
-    },
-    searchInput: {
-        flex: 1,
-        height: "100%",
-        fontSize: 15,
-        padding: 0,
-    },
-    chips: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: SPACING.s,
-    },
-    empty: {
-        fontSize: 14,
-        paddingVertical: SPACING.s,
-        textAlign: "center",
-    },
-    footer: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        paddingHorizontal: SPACING.l,
-        paddingVertical: 10,
-        backgroundColor: "transparent",
-    },
-    clearButton: {
-        paddingHorizontal: 22,
-    },
-    applyButton: {
-        flex: 1,
     },
 })

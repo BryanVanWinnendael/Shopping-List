@@ -59,6 +59,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Color picking: `ColorPicker` (`components/color-picker`): a live preview, ready-made colors (`COLOR_PRESETS`), then a shade area and hue bar.
 - Custom themes: `lib/customTheme.ts` makes a whole palette from a background, an accent and optionally a card color, and keeps text and buttons readable. Use `isLight`/`appearance` from `useThemes()`, never compare `theme` with `"light"`.
 - Settings dialogs: `SettingsModal`, a floating card that slides up from the bottom edge and can be dragged down. No fades.
+- Recipe filters: `FilterSheet` (`components/recipes/filter`). One tap per choice, nothing to type; long lists swipe sideways (`OptionRows`), picked choices turn ink, and the button counts the recipes that are left.
 - Bottom sheets: cream background, 32 corners, a rounded title at the top.
 - Icons: lucide at strokeWidth ~2.2, or SF Symbols via `expo-symbols`. Never emoji or unicode glyphs as icons.
 

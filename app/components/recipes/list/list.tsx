@@ -9,6 +9,7 @@ import Animated, {
     withSequence,
     withTiming,
 } from "react-native-reanimated"
+import { useRecipesFilter } from "@/hooks/recipes/useRecipesFilter"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import useThemes from "@/hooks/themes/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
@@ -53,6 +54,8 @@ export default function RecipesList({
     const lastCreatedId = useRecipesStore((state) => state.lastCreatedId)
     const clearLastCreated = useRecipesStore((state) => state.clearLastCreated)
     const [highlightId, setHighlightId] = useState<string | null>(null)
+
+    const { count: filterCount, clear: clearFilter } = useRecipesFilter()
 
     const isInitialLoading = loading && sections.length === 0
 
@@ -122,6 +125,14 @@ export default function RecipesList({
         <InitialSkeleton />
     ) : loading ? undefined : query.trim() ? (
         <EmptyState mood="sleepy" title="No recipes found" body="Try another word, or loosen the filters." />
+    ) : filterCount > 0 ? (
+        <EmptyState
+            mood="sleepy"
+            title="No recipes match"
+            body="Take off a filter to see more."
+            action="Clear filters"
+            onAction={clearFilter}
+        />
     ) : (
         <EmptyState mood="wave" title="No recipes yet" body="Tap the plus button to add your first recipe." />
     )

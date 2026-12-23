@@ -15,6 +15,9 @@ type RecipesState = {
     activeFilter: FilterStates
 
     recipes: RecipeSummary[]
+    /** How many recipes match the filter and search, over all pages. Null when unknown. */
+    total: number | null
+    setTotal: (total: number | null) => void
     userRecipes: RecipeSummary[]
     favoriteRecipes: RecipeSummary[]
 
@@ -60,6 +63,8 @@ export const useRecipesStore = create<RecipesState>((set, get) => ({
     },
 
     recipes: [],
+    total: null,
+    setTotal: (total) => set({ total }),
     userRecipes: [],
     favoriteRecipes: [],
 
@@ -92,10 +97,9 @@ export const useRecipesStore = create<RecipesState>((set, get) => ({
         await setActiveRecipeFilter(filter)
     },
 
-    updateFilter: (data) =>
-        set((state) => ({
-            activeFilter: { ...state.activeFilter, ...data },
-        })),
+    updateFilter: (data) => {
+        void get().setActiveFilter({ ...get().activeFilter, ...data })
+    },
 
     setRecipes: (recipes: RecipeSummary[] | ((prev: RecipeSummary[]) => RecipeSummary[])) =>
         set((state) => ({

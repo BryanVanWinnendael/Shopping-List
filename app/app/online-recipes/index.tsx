@@ -32,6 +32,8 @@ export default function OnlineRecipes() {
                 results={states.recipes}
                 variant={states.style}
                 searching={states.isSearching}
+                noMatches={states.totalRecipes === 0}
+                onClearFilters={states.filtered ? actions.clearFilters : undefined}
             />
 
             <KeyboardDock>
@@ -45,7 +47,7 @@ export default function OnlineRecipes() {
 
                 <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
 
-                <OnlineRecipeFilters filter={states.filter} onApply={actions.setFilters} />
+                <OnlineRecipeFilters filter={states.filter} total={states.totalRecipes} onChange={actions.setFilters} />
             </KeyboardDock>
         </View>
     )

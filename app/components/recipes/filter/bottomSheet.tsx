@@ -1,232 +1,135 @@
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from "react-native"
-import { RefObject, useRef } from "react"
-import { useRecipesStore } from "@/stores/useRecipesStore"
-import MealTypeSegment from "@/components/recipes/mealTypeSegment"
-import Field from "@/components/recipes/filter/field"
-import CountriesFilter from "@/components/recipes/filter/countriesFilter"
-import SheetHeader from "@/components/recipes/sheetHeader"
-import KeyboardPadding from "@/components/native/keyboardPadding"
-import useThemes from "@/hooks/themes/useThemes"
+import { RefObject } from "react"
+import { StyleSheet, View } from "react-native"
+import { Globe, Lock } from "lucide-react-native"
+import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import CustomSwitch from "@/components/customSwitch"
-import { MealType } from "@/types/generated/models/meal_type"
-import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
-import { Card, PillButton, RowDivider } from "@/components/ui"
-import { formStyles } from "@/components/recipes/formParts"
+import FilterSheet, { FilterSection } from "@/components/recipes/filter/filterSheet"
+import Option from "@/components/recipes/filter/option"
+import OptionRows from "@/components/recipes/filter/optionRows"
+import { MEAL_ICONS } from "@/components/recipes/mealIcon"
+import { ROW_DIVIDER_INSET, SettingsRow } from "@/components/settings/row"
+import { Card, RowDivider, TintBadge } from "@/components/ui"
+import { useRecipesFilter } from "@/hooks/recipes/useRecipesFilter"
+import { TintKey } from "@/hooks/themes/useThemes"
+import { COUNTRIES } from "@/lib/constants"
 import { SPACING } from "@/lib/theme"
+import { useRecipesStore } from "@/stores/useRecipesStore"
+import { MealType } from "@/types/generated/models/meal_type"
+
+const MEALS: { type: MealType; tint: TintKey }[] = [
+    { type: "Breakfast", tint: "butter" },
+    { type: "Lunch", tint: "mint" },
+    { type: "Dinner", tint: "peach" },
+    { type: "Dessert", tint: "lilac" },
+]
+
+const TIMES = [15, 30, 45, 60]
+
+const FLAGS = new Map(COUNTRIES.map(({ name, flag }) => [name.toLowerCase(), flag]))
 
 type Props = {
     sheetRef: RefObject<BottomSheetRef | null>
-    onClose: () => void
+    countries: string[]
 }
 
-export default function BottomSheet({ sheetRef, onClose }: Props) {
-    const { vars, appearance } = useThemes()
+export default function BottomSheet({ sheetRef, countries }: Props) {
+    const { filter, count, update, clear } = useRecipesFilter()
+    const total = useRecipesStore((state) => state.total)
 
-    const { activeFilter, updateFilter, setActiveFilter } = useRecipesStore()
-
-    const scrollViewRef = useRef<ScrollViewInstance>(null)
-    const maxTimeY = useRef(0)
-
-    const handleMaxTimeFocus = () => {
-        setTimeout(() => {
-            scrollViewRef.current?.scrollTo({
-                y: Math.max(0, maxTimeY.current - 90),
-                animated: true,
-            })
-        }, 100)
-    }
+    const country = filter.country && filter.country !== "Any" ? filter.country : null
+    // A remembered country that no recipe has anymore still has to be visible to take off.
+    const countryOptions = (country && !countries.includes(country) ? [country, ...countries] : countries).map(
+        (name) => ({ value: name, label: name, flag: FLAGS.get(name.trim().toLowerCase()) })
+    )
+    // A time typed in an older version stays visible, so it can be taken off.
+    const times = filter.time && !TIMES.includes(filter.time) ? [...TIMES, filter.time].sort((a, b) => a - b) : TIMES
 
     return (
-        <AppBottomSheet
-            ref={sheetRef}
-            index={-1}
-            snapPoints={["55%", "70%"]}
-            enablePanDownToClose
-            onClose={onClose}
-            backgroundMode="adaptive"
-            backgroundColor={vars.backgroundColor}
-        >
-            <KeyboardPadding style={styles.container}>
-                <View style={styles.inner}>
-                    <SheetHeader title="Filter recipes" />
+        <FilterSheet sheetRef={sheetRef} count={count} total={total} onClear={clear}>
+            <FilterSection title="Meal">
+                <View style={styles.row}>
+                    {MEALS.map(({ type, tint }) => {
+                        const active = filter.mealType === type
 
-                    <ScrollView
-                        ref={scrollViewRef}
-                        style={styles.scrollView}
-                        contentContainerStyle={styles.scrollContent}
-                        showsVerticalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled"
-                        keyboardDismissMode="interactive"
-                    >
-                        <View style={styles.fields}>
-                            <Field label="Meal type">
-                                <MealTypeSegment
-                                    value={activeFilter.mealType}
-                                    onChange={(v: MealType) =>
-                                        updateFilter({
-                                            mealType: v,
-                                        })
-                                    }
-                                />
-                            </Field>
-
-                            {/* Both toggles grouped in one card with a hairline between them. */}
-                            <Card style={styles.switchCard}>
-                                <View style={styles.switchRow}>
-                                    <View style={styles.switchTextBlock}>
-                                        <Text style={[styles.switchTitle, { color: vars.textColor }]}>Public</Text>
-
-                                        <Text style={[styles.switchSubtitle, { color: vars.secondaryTextColor }]}>
-                                            Turn off to show only private recipes. When enabled, all recipes will be
-                                            shown.
-                                        </Text>
-                                    </View>
-
-                                    <CustomSwitch
-                                        value={activeFilter.public}
-                                        onChange={(v) =>
-                                            updateFilter({
-                                                public: v,
-                                            })
-                                        }
-                                    />
-                                </View>
-
-                                <RowDivider />
-
-                                <View style={styles.switchRow}>
-                                    <View style={styles.switchTextBlock}>
-                                        <Text style={[styles.switchTitle, { color: vars.textColor }]}>Saved</Text>
-
-                                        <Text style={[styles.switchSubtitle, { color: vars.secondaryTextColor }]}>
-                                            Only show recipes you saved from the online recipe section.
-                                        </Text>
-                                    </View>
-
-                                    <CustomSwitch
-                                        value={activeFilter.isSaved ?? false}
-                                        onChange={(v) =>
-                                            updateFilter({
-                                                isSaved: v,
-                                            })
-                                        }
-                                    />
-                                </View>
-                            </Card>
-
-                            <Field label="Country">
-                                <CountriesFilter />
-                            </Field>
-
-                            <View
-                                onLayout={(event) => {
-                                    maxTimeY.current = event.nativeEvent.layout.y
-                                }}
-                            >
-                                <Field label="Max time (min)">
-                                    <TextInput
-                                        returnKeyType="done"
-                                        placeholder="e.g. 30"
-                                        placeholderTextColor={vars.secondaryTextColor}
-                                        selectionColor={vars.accentColor}
-                                        keyboardType="numeric"
-                                        value={activeFilter.time?.toString() || ""}
-                                        onFocus={handleMaxTimeFocus}
-                                        onChangeText={(v) =>
-                                            updateFilter({
-                                                time: v ? parseInt(v, 10) : null,
-                                            })
-                                        }
-                                        keyboardAppearance={appearance}
-                                        style={[
-                                            formStyles.input,
-                                            {
-                                                backgroundColor: vars.secondaryBackgroundColor,
-                                                color: vars.textColor,
-                                            },
-                                        ]}
-                                    />
-                                </Field>
-                            </View>
-                        </View>
-                    </ScrollView>
-
-                    <View style={[styles.footer, { backgroundColor: vars.backgroundColor }]}>
-                        <PillButton
-                            label="Clear"
-                            variant="ghost"
-                            onPress={() =>
-                                setActiveFilter({
-                                    mealType: "Any",
-                                    public: true,
-                                    isSaved: false,
-                                    country: "Any",
-                                    time: null,
-                                })
-                            }
-                        />
-
-                        <PillButton label="Show results" onPress={onClose} style={styles.applyButton} />
-                    </View>
+                        return (
+                            <Option
+                                key={type}
+                                shape="tile"
+                                label={type}
+                                active={active}
+                                leading={<TintBadge Icon={MEAL_ICONS[type]} tint={tint} size={38} />}
+                                onPress={() => update({ mealType: active ? "Any" : type })}
+                                style={styles.equal}
+                            />
+                        )
+                    })}
                 </View>
-            </KeyboardPadding>
-        </AppBottomSheet>
+            </FilterSection>
+
+            <FilterSection title="Ready within">
+                <View style={styles.row}>
+                    {times.map((minutes) => {
+                        const active = filter.time === minutes
+
+                        return (
+                            <Option
+                                key={minutes}
+                                label={minutes === 60 ? "1 hour" : `${minutes} min`}
+                                accessibilityLabel={`Ready within ${minutes} minutes`}
+                                active={active}
+                                onPress={() => update({ time: active ? null : minutes })}
+                                style={styles.equal}
+                            />
+                        )
+                    })}
+                </View>
+            </FilterSection>
+
+            {countryOptions.length > 0 && (
+                <FilterSection title="Country">
+                    <OptionRows
+                        options={countryOptions}
+                        selected={country ? [country] : []}
+                        onToggle={(name) => update({ country: name === country ? "Any" : name })}
+                    />
+                </FilterSection>
+            )}
+
+            <Card style={styles.card}>
+                <SettingsRow
+                    Icon={Lock}
+                    tint="peach"
+                    title="Only private"
+                    subtitle="Recipes only you can see"
+                    right={
+                        <CustomSwitch
+                            value={!filter.public}
+                            onChange={(onlyPrivate) => update({ public: !onlyPrivate })}
+                        />
+                    }
+                />
+                <RowDivider inset={ROW_DIVIDER_INSET} />
+                <SettingsRow
+                    Icon={Globe}
+                    tint="sky"
+                    title="Only from online"
+                    subtitle="Recipes saved from the online recipes"
+                    right={<CustomSwitch value={filter.isSaved ?? false} onChange={(isSaved) => update({ isSaved })} />}
+                />
+            </Card>
+        </FilterSheet>
     )
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    inner: {
-        flex: 1,
-    },
-    scrollView: {
-        flex: 1,
-    },
-    scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: SPACING.s,
-        paddingBottom: 100,
-    },
-    fields: {
-        gap: SPACING.xl,
-    },
-    switchCard: {
-        paddingVertical: 4,
-    },
-    switchRow: {
+    row: {
         flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingVertical: SPACING.m,
+        gap: SPACING.s,
     },
-    switchTextBlock: {
+    equal: {
         flex: 1,
-        paddingRight: SPACING.l,
     },
-    switchTitle: {
-        fontSize: 16,
-        fontWeight: "600",
-    },
-    switchSubtitle: {
-        marginTop: 3,
-        fontSize: 13,
-        lineHeight: 18,
-    },
-    footer: {
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 10,
-    },
-    applyButton: {
-        flex: 1,
+    card: {
+        padding: 0,
     },
 })

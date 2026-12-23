@@ -16,7 +16,9 @@ const pinFirst = (recipes: OnlineRecipe[], pinnedRecipes: OnlineRecipe[], isSear
     return [...top, ...recipes.filter((recipe) => !pinned.has(recipe.url))]
 }
 
-const NO_FILTER: OnlineRecipeFilter = { kitchens: [], courses: [], dishes: [], specials: [] }
+export const NO_FILTER: OnlineRecipeFilter = { kitchens: [], courses: [], dishes: [], specials: [] }
+
+const RELOAD_DELAY = 500
 
 /**
  * @param requestedQuery Search to run on open, e.g. from the assistant's "Search more".
@@ -26,15 +28,10 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
     const { setHeaderText } = useHeaderStore()
     const viewLater = useViewLaterStore((state) => state.recipes)
 
-    const debounceTimeout = useRef<NodeJS.Timeout | null>(null)
-    const loadingRef = useRef(false)
-    // Set as soon as a search starts, so a browse page that arrives later can't replace its results.
-    const searchingRef = useRef(false)
-
     const [recipes, setRecipes] = useState<OnlineRecipe[]>([])
     const [page, setPage] = useState(0)
     const [maxPages, setMaxPages] = useState(0)
-    const [totalRecipes, setTotalRecipes] = useState(0)
+    const [totalRecipes, setTotalRecipes] = useState<number | null>(null)
 
     const [loading, setLoading] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
@@ -42,163 +39,133 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
 
     const [query, setQuery] = useState("")
     const [isSearching, setIsSearching] = useState(false)
-    const [filter, setFilter] = useState<OnlineRecipeFilter>({
-        kitchens: [],
-        courses: [],
-        dishes: [],
-        specials: [],
-    })
+    const [filter, setFilter] = useState<OnlineRecipeFilter>(NO_FILTER)
 
-    // Read through a ref so getPage/search keep a stable identity: they run in the
-    // mount effect below, so depending on state here would refetch on every toggle.
-    const filterRef = useRef<OnlineRecipeFilter>(filter)
+    // What the next request asks for; refs, so loading never works with an old value.
+    const queryRef = useRef("")
+    const filterRef = useRef(filter)
 
-    const setLoadingState = (value: boolean) => {
+    const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const loadingRef = useRef(false)
+    const searchingRef = useRef(false)
+    const requestRef = useRef(0)
+
+    const setLoadingState = useCallback((value: boolean) => {
         loadingRef.current = value
         setLoading(value)
-    }
+    }, [])
 
-    const getPage = useCallback(
-        async (pageNumber: number) => {
-            if (loadingRef.current) return
-            if (isSearching) return
+    // Loads the given page, or starts over without one. Only the latest request
+    // counts, so an answer that arrives late can't replace a newer one.
+    const load = useCallback(
+        async (nextPage?: number) => {
+            const isFirst = nextPage === undefined
+            if (!isFirst && loadingRef.current) return
 
+            const request = ++requestRef.current
+            const isLatest = () => request === requestRef.current
+            const search = queryRef.current.trim()
+
+            if (isFirst) {
+                if (reloadTimer.current) clearTimeout(reloadTimer.current)
+                // Leaving a search: its results aren't the start of the full list.
+                if (searchingRef.current && !search) {
+                    setRecipes([])
+                    setHeaderText("online-recipes", null)
+                }
+                searchingRef.current = !!search
+                setIsSearching(!!search)
+            }
             setLoadingState(true)
 
             try {
-                const response = await onlineRecipesClient.getOnlineRecipes(filterRef.current, pageNumber)
+                // Searches count pages from 1, the full list from 0.
+                const response = search
+                    ? await onlineRecipesClient.searchOnlineRecipes(search, filterRef.current, nextPage ?? 1)
+                    : await onlineRecipesClient.getOnlineRecipes(filterRef.current, nextPage ?? 0)
 
-                if (response && !searchingRef.current) {
-                    setPage(response.page)
-                    setMaxPages(response.maxPages)
-                    setTotalRecipes(response.totalRecipes)
-                    setHeaderText("online-recipes", `${response.totalRecipes} Recipes`)
+                if (!response || !isLatest()) return
 
-                    if (pageNumber === 0) {
-                        setRecipes(response.recipes)
-                    } else {
-                        setRecipes((prev) => [...prev, ...response.recipes])
-                    }
-                }
+                setPage(response.page)
+                setMaxPages(response.maxPages)
+                setTotalRecipes(response.totalRecipes)
+                setHeaderText("online-recipes", `${response.totalRecipes} Recipes`)
+                setRecipes((previous) => (isFirst ? response.recipes : [...previous, ...response.recipes]))
             } finally {
-                setLoadingState(false)
+                if (isLatest()) setLoadingState(false)
             }
         },
-        [isSearching, setHeaderText]
+        [setHeaderText, setLoadingState]
     )
 
-    const search = useCallback(
-        async (q: string, pageNumber = 1, force = false) => {
-            if (loadingRef.current && !force) return
+    // Every request goes to another website, so wait until the typing or tapping stops.
+    const reloadSoon = useCallback(() => {
+        requestRef.current++
+        setLoadingState(true)
+        setTotalRecipes(null)
 
-            if (!q.trim()) {
-                searchingRef.current = false
-                setQuery("")
-                setIsSearching(false)
-                setHeaderText("online-recipes", null)
-                setRecipes([])
-                await getPage(0)
-                return
-            }
+        if (reloadTimer.current) clearTimeout(reloadTimer.current)
+        reloadTimer.current = setTimeout(() => void load(), RELOAD_DELAY)
+    }, [load, setLoadingState])
 
-            setLoadingState(true)
-            searchingRef.current = true
-            setIsSearching(true)
-            setQuery(q)
-
-            try {
-                const response = await onlineRecipesClient.searchOnlineRecipes(q, filterRef.current, pageNumber)
-
-                if (response) {
-                    setPage(response.page)
-                    setMaxPages(response.maxPages)
-                    setTotalRecipes(response.totalRecipes)
-                    setHeaderText("online-recipes", `${response.totalRecipes} Recipes`)
-
-                    if (pageNumber === 1) {
-                        setRecipes(response.recipes)
-                    } else {
-                        setRecipes((prev) => [...prev, ...response.recipes])
-                    }
-                }
-            } finally {
-                setLoadingState(false)
-            }
+    useEffect(
+        () => () => {
+            if (reloadTimer.current) clearTimeout(reloadTimer.current)
         },
-        [getPage, setHeaderText]
+        []
     )
 
     const getNextPage = useCallback(async () => {
-        if (loadingRef.current) return
         if (page >= maxPages - 1) return
+        await load(page + 1)
+    }, [page, maxPages, load])
 
-        if (isSearching) {
-            await search(query, page + 1)
-        } else {
-            await getPage(page + 1)
-        }
-    }, [page, maxPages, isSearching, query, search, getPage])
-
-    // Reload from the first page so the current filters apply to the whole list.
-    const applyFilter = useCallback(
+    const setFilters = useCallback(
         (next: OnlineRecipeFilter) => {
             filterRef.current = next
             setFilter(next)
-
-            if (isSearching) {
-                search(query, 1)
-            } else {
-                getPage(0)
-            }
+            reloadSoon()
         },
-        [isSearching, query, search, getPage]
+        [reloadSoon]
     )
 
-    const updateQuery = (q: string) => {
-        setQuery(q)
-
-        if (debounceTimeout.current) {
-            clearTimeout(debounceTimeout.current)
-        }
-
-        debounceTimeout.current = setTimeout(async () => {
-            await search(q, 1)
-        }, 500)
-    }
+    const updateQuery = useCallback(
+        (next: string) => {
+            queryRef.current = next
+            setQuery(next)
+            reloadSoon()
+        },
+        [reloadSoon]
+    )
 
     // Reload the first page of whatever is currently shown (search or browse).
     const refresh = useCallback(async () => {
         setRefreshing(true)
 
         try {
-            if (isSearching) {
-                await search(query, 1)
-            } else {
-                await getPage(0)
-            }
+            await load()
         } finally {
             setRefreshing(false)
         }
-    }, [isSearching, query, search, getPage])
+    }, [load])
 
-    // A requested search loads instead of the first page.
-    const requestedRef = useRef(requestedQuery)
-
-    useEffect(() => {
-        if (requestedRef.current) return
-        getPage(0)
-    }, [getPage])
+    // The first load, and every search the assistant asks for.
+    const startedRef = useRef(false)
 
     useEffect(() => {
-        const q = requestedQuery?.trim()
-        if (!q) return
-        requestedRef.current = q
-        // Same results as the assistant's search: no filters.
-        filterRef.current = NO_FILTER
-        setFilter(NO_FILTER)
-        void search(q, 1, true)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [requestedQuery, requestId])
+        const requested = requestedQuery?.trim()
+        if (!requested && startedRef.current) return
+        startedRef.current = true
+
+        if (requested) {
+            // Same results as the assistant's search: no filters.
+            filterRef.current = NO_FILTER
+            setFilter(NO_FILTER)
+            queryRef.current = requested
+            setQuery(requested)
+        }
+        void load()
+    }, [requestedQuery, requestId, load])
 
     const orderedRecipes = useMemo(() => pinFirst(recipes, viewLater, isSearching), [recipes, viewLater, isSearching])
 
@@ -214,14 +181,15 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
             query,
             isSearching,
             filter,
+            filtered: Object.values(filter).some((values) => values.length > 0),
         },
         actions: {
             getNextPage,
             refresh,
             setStyle,
-            search,
             updateQuery,
-            setFilters: applyFilter,
+            setFilters,
+            clearFilters: () => setFilters(NO_FILTER),
         },
     }
 }

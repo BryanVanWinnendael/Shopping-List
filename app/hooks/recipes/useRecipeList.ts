@@ -8,13 +8,14 @@ import { useHeaderStore } from "@/stores/useHeaderStore"
 import { FilterStates } from "@/types/recipes"
 
 export function useRecipeList() {
-    const { recipes, favoriteRecipes, setFavoriteRecipes, activeFilter, setRecipes } = useRecipesStore()
+    const { recipes, favoriteRecipes, setFavoriteRecipes, activeFilter, setRecipes, setTotal } = useRecipesStore()
 
     const { user } = useSettingsStore()
     const { setHeaderText } = useHeaderStore()
 
     const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
     const loadingRef = useRef(false)
+    const requestRef = useRef(0)
 
     const [page, setPage] = useState(1)
     const [hasNext, setHasNext] = useState(false)
@@ -36,24 +37,32 @@ export function useRecipeList() {
 
     const filterKey = useMemo(() => JSON.stringify(recipeFilters), [recipeFilters])
 
-    const setLoadingState = (value: boolean) => {
-        loadingRef.current = value
-        setLoading(value)
-    }
+    // Loads one page of the list or of a search. A first page always goes out and
+    // replaces whatever is still loading, so quick filter changes end on the last one.
+    const load = useCallback(
+        async (searchQuery: string, pageNumber: number) => {
+            if (!user || (pageNumber > 1 && loadingRef.current)) return
 
-    const getRecipes = useCallback(
-        async (pageNumber = 1) => {
-            if (!user || loadingRef.current) return
+            const request = ++requestRef.current
+            const isLatest = () => request === requestRef.current
 
-            setLoadingState(true)
+            loadingRef.current = true
+            setLoading(true)
 
             try {
-                const response = await recipesClient.getRecipes(user, pageNumber, recipeFilters)
+                const response = searchQuery
+                    ? await recipesClient.searchRecipes(user, pageNumber, searchQuery, recipeFilters)
+                    : await recipesClient.getRecipes(user, pageNumber, recipeFilters)
 
-                if (!response) return
+                if (!isLatest()) return
+                if (!response) {
+                    setTotal(null)
+                    return
+                }
 
                 setPage(response.page)
                 setHasNext(response.hasNext)
+                setTotal(response.total)
                 setHeaderText("recipes", `${response.total} Recipes`)
 
                 if (pageNumber === 1) {
@@ -62,49 +71,29 @@ export function useRecipeList() {
                     setRecipes((previous) => [...previous, ...response.recipes])
                 }
             } finally {
-                setLoadingState(false)
+                if (isLatest()) {
+                    loadingRef.current = false
+                    setLoading(false)
+                }
             }
         },
-        [user, recipeFilters, setRecipes, setHeaderText]
+        [user, recipeFilters, setRecipes, setTotal, setHeaderText]
     )
+
+    const getRecipes = useCallback((pageNumber = 1) => load("", pageNumber), [load])
 
     const search = useCallback(
         async (searchQuery: string, pageNumber = 1) => {
-            if (!user || loadingRef.current) return
-
             const trimmedQuery = searchQuery.trim()
 
-            if (!trimmedQuery) {
-                setQuery("")
-                setIsSearching(false)
-                setHeaderText("recipes", null)
-                await getRecipes(1)
-                return
+            if (pageNumber === 1) {
+                setQuery(trimmedQuery)
+                setIsSearching(!!trimmedQuery)
             }
 
-            setLoadingState(true)
-            setIsSearching(true)
-            setQuery(trimmedQuery)
-
-            try {
-                const response = await recipesClient.searchRecipes(user, pageNumber, trimmedQuery, recipeFilters)
-
-                if (!response) return
-
-                setPage(response.page)
-                setHasNext(response.hasNext)
-                setHeaderText("recipes", `${response.total} Recipes`)
-
-                if (pageNumber === 1) {
-                    setRecipes(response.recipes)
-                } else {
-                    setRecipes((previous) => [...previous, ...response.recipes])
-                }
-            } finally {
-                setLoadingState(false)
-            }
+            await load(trimmedQuery, pageNumber)
         },
-        [user, recipeFilters, getRecipes, setRecipes, setHeaderText]
+        [load]
     )
 
     const getNextPage = useCallback(async () => {
