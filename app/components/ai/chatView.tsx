@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native"
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native"
 import { useGlobalSearchParams } from "expo-router"
-import { ArrowUp, Check, ChevronDown, ChevronUp, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
-import LiquidGlassView from "@/components/native/liquidGlassView"
+import { Check, ChevronDown, ChevronUp, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
+import Composer from "@/components/inputs/composer"
 import { PressableScale } from "pressto"
 import * as Haptics from "expo-haptics"
 import Markdown from "react-native-markdown-display"
@@ -18,17 +18,7 @@ import { chat } from "@/lib/ai/chat"
 import { getCapabilitiesReply, isCapabilitiesQuestion } from "@/lib/ai/capabilities"
 import UsagePanel, { useUsageSummary } from "@/components/ai/usagePanel"
 import { CloudError } from "@/lib/ai/fallbackChat"
-import {
-    BAR_FONT_SIZE,
-    BAR_PADDING_H,
-    BORDER_RADIUS_FULL,
-    BORDER_RADIUS_S,
-    COMPOSER_MIN_HEIGHT,
-    COMPOSER_SEND_SIZE,
-    DISPLAY_FONT,
-    DOCK_BOTTOM,
-    SPACING,
-} from "@/lib/theme"
+import { BORDER_RADIUS_FULL, BORDER_RADIUS_S, DISPLAY_FONT, SPACING } from "@/lib/theme"
 import { AIProvider } from "@/types/ai"
 
 // Bubble corners: soft everywhere except the small "tail" corner nearest the speaker.
@@ -243,7 +233,7 @@ const MessageBubble = memo(function MessageBubble({
 })
 
 export default function ChatView({ pathname, provider }: Props) {
-    const { vars, appearance } = useThemes()
+    const { vars } = useThemes()
 
     const { title } = useGlobalSearchParams<{ title?: string }>()
     const recipeTitle = Array.isArray(title) ? title[0] : title
@@ -579,34 +569,18 @@ export default function ChatView({ pathname, provider }: Props) {
                 />
 
                 <View style={styles.composerOverlay}>
-                    <LiquidGlassView style={styles.composer} isInteractive>
-                        <TextInput
-                            value={input}
-                            onChangeText={setInput}
-                            placeholder="Ask anything…"
-                            placeholderTextColor={vars.secondaryTextColor}
-                            keyboardAppearance={appearance}
-                            selectionColor={vars.accentColor}
-                            style={[styles.input, { color: vars.textColor }]}
-                            multiline
-                            maxLength={1000}
-                            editable={!sending}
-                        />
-
-                        <PressableScale
-                            accessibilityRole="button"
-                            accessibilityLabel="Send message"
-                            onPress={send}
-                            enabled={canSend}
-                            style={[styles.send, { backgroundColor: vars.accentColor, opacity: canSend ? 1 : 0.35 }]}
-                        >
-                            {sending ? (
-                                <ActivityIndicator size="small" color={vars.onAccentColor} />
-                            ) : (
-                                <ArrowUp size={20} color={vars.onAccentColor} strokeWidth={2.6} />
-                            )}
-                        </PressableScale>
-                    </LiquidGlassView>
+                    <Composer
+                        value={input}
+                        onChangeText={setInput}
+                        placeholder="Ask anything…"
+                        multiline
+                        maxLength={1000}
+                        editable={!sending}
+                        onSend={send}
+                        sendLabel="Send message"
+                        canSend={canSend}
+                        loading={sending}
+                    />
                 </View>
             </KeyboardPadding>
         </View>
@@ -819,38 +793,5 @@ const styles = StyleSheet.create({
         bottom: 0,
         zIndex: 20,
         elevation: 20,
-        paddingHorizontal: 16,
-        paddingBottom: DOCK_BOTTOM,
-    },
-    // Solid floating surface (LiquidGlassView adds the float shadow); no
-    // overflow clipping so the shadow survives.
-    composer: {
-        minHeight: COMPOSER_MIN_HEIGHT,
-        maxHeight: 120,
-        borderRadius: COMPOSER_MIN_HEIGHT / 2,
-        borderCurve: "continuous",
-        paddingLeft: BAR_PADDING_H,
-        paddingRight: 8,
-        paddingVertical: 6,
-        flexDirection: "row",
-        alignItems: "flex-end",
-    },
-    input: {
-        flex: 1,
-        minHeight: 40,
-        maxHeight: 108,
-        paddingVertical: 9,
-        paddingHorizontal: 2,
-        fontSize: BAR_FONT_SIZE,
-        fontWeight: "400",
-    },
-    send: {
-        width: COMPOSER_SEND_SIZE,
-        height: COMPOSER_SEND_SIZE,
-        borderRadius: COMPOSER_SEND_SIZE / 2,
-        alignItems: "center",
-        justifyContent: "center",
-        marginLeft: 8,
-        marginBottom: 2,
     },
 })

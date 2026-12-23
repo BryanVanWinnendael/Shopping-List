@@ -54,6 +54,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-colored text, or a white thumb on a pill track.
 - Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
+- Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
 - Bottom sheets: cream background, 32 corners, a rounded title at the top.
 - Icons: lucide at strokeWidth ~2.2, or SF Symbols via `expo-symbols`. Never emoji or unicode glyphs as icons.
 

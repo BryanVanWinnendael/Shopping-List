@@ -90,3 +90,6 @@ export const SHEET_CTA_HEIGHT = 50
 // single-line height as search bars.
 export const COMPOSER_MIN_HEIGHT = BAR_HEIGHT
 export const COMPOSER_SEND_SIZE = 36
+// Round button inside the left end of a composer, centred in its height.
+export const COMPOSER_BUTTON_SIZE = 40
+export const COMPOSER_BUTTON_INSET = (COMPOSER_MIN_HEIGHT - COMPOSER_BUTTON_SIZE) / 2
