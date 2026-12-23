@@ -2,14 +2,15 @@ import { useCallback, useRef } from "react"
 import { useShallow } from "zustand/react/shallow"
 
 import { useSettingsStore } from "@/stores/useSettingsStore"
-import { Theme, User } from "@/types"
+import { CustomTheme, Theme, ThemeId, User } from "@/types"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import { onColor } from "@/lib/color"
+import { buildCustomPalette, findCustomTheme, isLightGround } from "@/lib/customTheme"
 import { CARD_SHADOW, DEFAULT_ACOLOR, FLOAT_SHADOW, GARDEN_GREEN_DARK } from "@/lib/theme"
 
 export type TintKey = "mint" | "sky" | "lilac" | "butter" | "peach"
 
-type Palette = {
+export type Palette = {
     background: string // the ground every screen sits on (warm cream in light)
     surface: string // cards, rows and floating controls
     secondaryBackground: string // quiet fills: chips, inputs, ghost buttons, pressed rows
@@ -86,15 +87,20 @@ export const GARDEN_PALETTE: Record<Theme, Palette> = {
     },
 }
 
-function makeVars(theme: Theme, aColor: string, fontSize: number) {
-    const palette = GARDEN_PALETTE[theme] ?? GARDEN_PALETTE.light
-    const isLight = theme === "light"
+const getBuiltInPalette = (theme: ThemeId) => GARDEN_PALETTE[theme as Theme] ?? GARDEN_PALETTE.light
+
+function makeVars(theme: ThemeId, custom: CustomTheme | undefined, aColor: string, fontSize: number) {
+    const customPalette = custom ? buildCustomPalette(custom) : null
+    const palette = customPalette ?? getBuiltInPalette(theme)
+    const isLight = custom ? isLightGround(custom.background) : palette === GARDEN_PALETTE.light
 
     // The default garden green gets its lighter sibling in dark appearances;
     // a color the user picked is used as-is.
-    const accent = !isLight && aColor.toUpperCase() === DEFAULT_ACOLOR ? GARDEN_GREEN_DARK : aColor
+    const accent =
+        customPalette?.accent ?? (!isLight && aColor.toUpperCase() === DEFAULT_ACOLOR ? GARDEN_GREEN_DARK : aColor)
 
     return {
+        isLight,
         backgroundColor: palette.background,
         secondaryBackgroundColor: palette.secondaryBackground,
         groupedBackgroundColor: palette.groupedBackground,
@@ -108,7 +114,7 @@ function makeVars(theme: Theme, aColor: string, fontSize: number) {
         dangerSoftColor: palette.redSoft,
         accentColor: accent,
         // Text and icons on a filled accent surface.
-        onAccentColor: onColor(accent),
+        onAccentColor: customPalette?.onAccent ?? onColor(accent),
         // A soft field of the accent: selected rows, chips, the active drawer item.
         accentSoftColor: `${accent}${isLight ? "1F" : "29"}`,
         surfaceColor: palette.surface,
@@ -125,13 +131,15 @@ function makeVars(theme: Theme, aColor: string, fontSize: number) {
 
 const varsCache = new Map<string, ReturnType<typeof makeVars>>()
 
-function buildVars(theme: Theme, aColor: string, fontSize: number) {
-    const key = `${theme}|${aColor}|${fontSize}`
+function buildVars(theme: ThemeId, custom: CustomTheme | undefined, aColor: string, fontSize: number) {
+    const key = custom
+        ? `${custom.background}|${custom.surface}|${custom.accent}|${fontSize}`
+        : `${theme}|${aColor}|${fontSize}`
     let vars = varsCache.get(key)
     if (!vars) {
         // Dragging the text-size or color pickers makes many keys; keep it small.
         if (varsCache.size > 24) varsCache.clear()
-        vars = makeVars(theme, aColor, fontSize)
+        vars = makeVars(theme, custom, aColor, fontSize)
         varsCache.set(key, vars)
     }
     return vars
@@ -145,9 +153,10 @@ function capitalize(str: string) {
 export default function useThemes() {
     // Select only what the theme needs: without a selector every component using
     // this hook (~100 of them) re-rendered on any settings store change.
-    const { theme, aColor, userColors, fontSize, user } = useSettingsStore(
+    const { theme, customTheme, aColor, userColors, fontSize, user } = useSettingsStore(
         useShallow((state) => ({
             theme: state.theme,
+            customTheme: findCustomTheme(state.customThemes, state.theme),
             aColor: state.aColor,
             userColors: state.userColors,
             fontSize: state.fontSize,
@@ -165,15 +174,14 @@ export default function useThemes() {
         bottomSheetRef.current?.close()
     }, [])
 
-    const palette = GARDEN_PALETTE[theme] ?? GARDEN_PALETTE.light
-    const isLight = theme === "light"
     // Shared, cached object: every component gets the same `vars` for the same
     // theme, so a theme switch builds it once instead of once per component.
-    const vars = buildVars(theme, aColor, fontSize)
+    const vars = buildVars(theme, customTheme, aColor, fontSize)
+    const { isLight, secondaryTextColor } = vars
 
     const getLabelColor = useCallback(
         (givenUser?: User) => {
-            const defaultColor = palette.secondaryLabel
+            const defaultColor = secondaryTextColor
 
             if (!userColors.enabled) return defaultColor
             if (!user) return defaultColor
@@ -183,10 +191,10 @@ export default function useThemes() {
 
             return userColors.colors[userKey] ?? defaultColor
         },
-        [theme, user, userColors]
+        [secondaryTextColor, user, userColors]
     )
 
-    const appearance: "light" | "dark" = theme === "light" ? "light" : "dark"
+    const appearance: "light" | "dark" = isLight ? "light" : "dark"
 
     return {
         actions: {
@@ -203,5 +211,7 @@ export default function useThemes() {
         isLight,
         appearance,
         theme,
+        /** Set while one of the user's own themes is on. */
+        customTheme,
     }
 }

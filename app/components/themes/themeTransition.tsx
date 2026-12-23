@@ -11,7 +11,7 @@ import { captureRef, releaseCapture } from "react-native-view-shot"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import useThemes from "@/hooks/themes/useThemes"
-import { Theme } from "@/types"
+import { ThemeId } from "@/types"
 
 /**
  * Theme switch, Plouto-style circle reveal from the top-left corner.
@@ -37,10 +37,10 @@ const MIN_SCALE = 0.001
 type Mode = "circle" | "fade"
 type Shot = { uri: string; mode: Mode }
 
-let runner: ((theme: Theme) => Promise<void>) | null = null
+let runner: ((theme: ThemeId) => Promise<void>) | null = null
 
 /** Switch the app theme with the circular reveal (falls back to an instant switch). */
-export function switchTheme(theme: Theme) {
+export function switchTheme(theme: ThemeId) {
     if (runner) return runner(theme)
     return Promise.resolve(useSettingsStore.getState().setTheme(theme))
 }
@@ -49,7 +49,7 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export default function ThemeTransition({ children }: { children: ReactNode }) {
-    const { vars } = useThemes()
+    const { vars, appearance } = useThemes()
     const appRef = useRef<ViewInstance>(null)
     const reduce = useReducedMotion()
 
@@ -72,7 +72,7 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
     }, [])
 
     const run = useCallback(
-        async (theme: Theme) => {
+        async (theme: ThemeId) => {
             const { theme: current, setTheme } = useSettingsStore.getState()
             if (theme === current) return
             if (busy.current || !appRef.current || !width) {
@@ -137,10 +137,9 @@ export default function ThemeTransition({ children }: { children: ReactNode }) {
     }, [run])
 
     // Native controls (keyboard, switches, system sheets) follow the app theme.
-    const theme = useSettingsStore((state) => state.theme)
     useEffect(() => {
-        Appearance.setColorScheme(theme === "light" ? "light" : "dark")
-    }, [theme])
+        Appearance.setColorScheme(appearance)
+    }, [appearance])
 
     const circleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
     const contentStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 / scale.get() }] }))

@@ -59,7 +59,7 @@ ${JSON.stringify(context, null, 2)}
 - shoppingList is the whole shopping list. An item may read "name (for Recipe)": the bracket part is the recipe it was added for.
 - weeklyList holds the products that repeat every week.
 - myRecipes are the user's own saved recipes; favorites are their favorite recipes.
-- settings are their current theme, accent color and list text size.
+- settings are their current theme, the themes they made themselves (ownThemes), accent color and list text size.
 - currentScreen is what's on the screen they're looking at.
 - Only use what's in this data or what an action returns. Don't invent products or recipes.
 ${mode}

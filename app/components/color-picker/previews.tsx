@@ -3,6 +3,7 @@ import Animated, { SharedValue, useAnimatedStyle, useDerivedValue } from "react-
 import CategoryIcon from "@/components/categoryIcon"
 import useThemes from "@/hooks/themes/useThemes"
 import { onColor } from "@/lib/color"
+import { buildCustomPalette, withThemeColor } from "@/lib/customTheme"
 import {
     BORDER_RADIUS_FULL,
     BORDER_RADIUS_L,
@@ -18,10 +19,15 @@ type Props = {
 
 /** The accent on the three things it colors most: a button, a chip and a switch. */
 export function AccentPreview({ color }: Props) {
-    const { vars, isLight } = useThemes()
+    const { vars, isLight, customTheme } = useThemes()
 
-    // Dark appearances show the default green as its lighter sibling, see useThemes.
-    const accent = useDerivedValue(() => (!isLight && color.get() === DEFAULT_ACOLOR ? GARDEN_GREEN_DARK : color.get()))
+    // The accent as the app shows it, see useThemes: custom themes keep it readable,
+    // dark appearances show the default green as its lighter sibling.
+    const accent = useDerivedValue(() => {
+        const hex = color.get()
+        if (customTheme) return buildCustomPalette(withThemeColor(customTheme, "accent", hex)).accent
+        return !isLight && hex === DEFAULT_ACOLOR ? GARDEN_GREEN_DARK : hex
+    }, [customTheme, isLight])
 
     const fillStyle = useAnimatedStyle(() => ({ backgroundColor: accent.get() }))
     const onFillStyle = useAnimatedStyle(() => ({ color: onColor(accent.get()) }))

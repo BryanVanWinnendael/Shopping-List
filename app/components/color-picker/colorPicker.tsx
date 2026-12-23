@@ -16,13 +16,18 @@ import { PressableScale } from "pressto"
 import { Check } from "lucide-react-native"
 import * as Haptics from "expo-haptics"
 import useScrub, { THUMB_SIZE } from "@/components/color-picker/useScrub"
+import useThemes from "@/hooks/themes/useThemes"
 import { hexToHsv, hsvToHex, onColor } from "@/lib/color"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, COLOR_PRESETS, MOTION, SPACING } from "@/lib/theme"
+
+type Preset = { name: string; hex: string }
 
 type Props = {
     value: string
     /** Called with #RRGGBB when a color is picked: on a tap, or when a drag ends. */
     onChange: (hex: string) => void
+    /** Ready-made colors, in two rows of six. */
+    presets?: readonly Preset[]
     /** Shows the color where it will be used. Follows the finger, so read it in an animated style. */
     renderPreview: (color: SharedValue<string>) => ReactNode
 }
@@ -37,14 +42,13 @@ const BLACK_FADE = ["#00000000", "#000000"] as const
 const SWATCH_SIZE = 44
 const SMALL_SCREEN_HEIGHT = 720
 
-const swatchRows = [COLOR_PRESETS.slice(0, 6), COLOR_PRESETS.slice(6)]
-
 /**
  * Color picker: ready-made colors first, then a shade area and a hue bar for
  * anything else. The color lives in three shared values, so dragging never
  * renders React; the app only hears about it once a color is picked.
  */
-export default function ColorPicker({ value, onChange, renderPreview }: Props) {
+export default function ColorPicker({ value, onChange, presets = COLOR_PRESETS, renderPreview }: Props) {
+    const swatchRows = [presets.slice(0, 6), presets.slice(6)]
     const { height: windowHeight } = useWindowDimensions()
 
     const initial = hexToHsv(value)
@@ -249,6 +253,8 @@ function PresetSwatch({
     selected: SharedValue<string>
     onPress: () => void
 }) {
+    const { vars } = useThemes()
+
     const checkStyle = useAnimatedStyle(() => {
         const isOn = selected.get() === hex
         return {
@@ -264,7 +270,7 @@ function PresetSwatch({
             accessibilityRole="button"
             accessibilityLabel={name}
             accessibilityState={{ selected: isSelected }}
-            style={[styles.swatch, { backgroundColor: hex }]}
+            style={[styles.swatch, { backgroundColor: hex, borderColor: vars.secondaryBorderColor }]}
         >
             <Animated.View style={checkStyle}>
                 <Check size={22} strokeWidth={3} color={onColor(hex)} />
@@ -289,6 +295,8 @@ const styles = StyleSheet.create({
         width: SWATCH_SIZE,
         height: SWATCH_SIZE,
         borderRadius: BORDER_RADIUS_FULL,
+        // Keeps a swatch visible on a background of the same color.
+        borderWidth: StyleSheet.hairlineWidth,
         alignItems: "center",
         justifyContent: "center",
     },

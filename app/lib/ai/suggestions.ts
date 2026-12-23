@@ -1,3 +1,4 @@
+import { findCustomTheme, isLightGround } from "@/lib/customTheme"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import { useSettingsStore } from "@/stores/useSettingsStore"
@@ -15,7 +16,9 @@ export function getSuggestions(pathname: string): string[] {
 
     const { products, searchSnapshot } = useAiContextStore.getState()
     const { userRecipes, favoriteRecipes } = useRecipesStore.getState()
-    const { theme } = useSettingsStore.getState()
+    const { theme, customThemes } = useSettingsStore.getState()
+    const custom = findCustomTheme(customThemes, theme)
+    const isLight = custom ? isLightGround(custom.background) : theme === "light"
     const listCount = Object.keys(products ?? {}).length
     const someRecipe = (favoriteRecipes[0] ?? userRecipes[0])?.title
 
@@ -71,7 +74,7 @@ export function getSuggestions(pathname: string): string[] {
 
     if (pathname === "/settings") {
         return [
-            theme === "light" ? "Switch to dark mode" : "Switch to light mode",
+            isLight ? "Switch to dark mode" : "Switch to light mode",
             "Make the accent color purple",
             "Make the list text bigger",
             "Reset the accent color",

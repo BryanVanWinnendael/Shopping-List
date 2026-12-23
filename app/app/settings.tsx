@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet } from "react-native"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import FontSize from "@/components/settings/fontSize"
+import ThemeSetting from "@/components/settings/theme"
 import AColor from "@/components/settings/aColor"
 import UserColors from "@/components/settings/userColors"
 import ClearStorage from "@/components/settings/clearStorage"
@@ -32,6 +33,7 @@ export default function Settings() {
             </Section>
 
             <Section title="Appearance">
+                <ThemeSetting />
                 <AColor />
                 <UserColors />
                 <FontSize />

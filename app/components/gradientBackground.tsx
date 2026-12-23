@@ -1,10 +1,11 @@
 import { StyleSheet } from "react-native"
-import { useSettingsStore } from "@/stores/useSettingsStore"
+import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
 import { LinearGradient } from "expo-linear-gradient"
 import { usePathname } from "expo-router"
 
 export default function GradientBackground() {
-    const { aColor, aColorUse } = useSettingsStore()
+    const aColor = useSettingsStore(selectAccent)
+    const aColorUse = useSettingsStore((state) => state.aColorUse)
     const pathname = usePathname()
 
     const inRecipeDetail = /^\/recipes\/[^/]+$/.test(pathname) || /^\/online-recipes\/[^/]+$/.test(pathname)

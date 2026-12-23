@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { Platform } from "react-native"
-import { Theme } from "@/types"
+import { ThemeId } from "@/types"
 
 const THEME_KEY = "app_theme"
 
@@ -31,11 +31,27 @@ export const COLOR_PRESETS = [
     { name: "Slate", hex: "#56635B" },
 ] as const
 
+// Backgrounds and cards for custom themes: six light ones, six dark ones.
+export const GROUND_PRESETS = [
+    { name: "Cream", hex: "#FBF7F0" },
+    { name: "Cloud", hex: "#F1F4F8" },
+    { name: "Mint", hex: "#E3F3E8" },
+    { name: "Sky", hex: "#DFECF8" },
+    { name: "Lavender", hex: "#ECE6F8" },
+    { name: "Blush", hex: "#FBE6E4" },
+    { name: "Charcoal", hex: "#1B1D21" },
+    { name: "Forest", hex: "#12241B" },
+    { name: "Midnight", hex: "#111C33" },
+    { name: "Aubergine", hex: "#231530" },
+    { name: "Wine", hex: "#33121F" },
+    { name: "Cocoa", hex: "#2A1C14" },
+] as const
+
 export const getTheme = async () => {
     return await AsyncStorage.getItem(THEME_KEY)
 }
 
-export const setTheme = async (theme: Theme) => {
+export const setTheme = async (theme: ThemeId) => {
     await AsyncStorage.setItem(THEME_KEY, theme)
 }
 

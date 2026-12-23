@@ -72,7 +72,6 @@ export default function RootLayout() {
     const provider = useAiContextStore((state) => state.provider)
     const loadProvider = useAiContextStore((state) => state.loadProvider)
     const user = useSettingsStore((state) => state.user)
-    const theme = useSettingsStore((state) => state.theme)
     const loadSettings = useSettingsStore((state) => state.loadSettings)
     const loadRecipes = useRecipesStore((state) => state.loadRecipes)
     const loadNotifications = useNotificationsStore((state) => state.loadNotifications)
@@ -128,7 +127,7 @@ export default function RootLayout() {
                 {/* Everything inside is captured for the circular theme reveal. */}
                 <ThemeTransition>
                     <SelectUser />
-                    <StatusBar barStyle={theme === "light" ? "dark-content" : "light-content"} animated />
+                    <StatusBar barStyle={appearance === "light" ? "dark-content" : "light-content"} animated />
 
                     {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
                     <View style={styles.fill}>

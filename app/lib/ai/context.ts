@@ -1,7 +1,8 @@
 import { listenToProducts } from "@/hooks/products-list/useProductsList"
+import { findCustomTheme } from "@/lib/customTheme"
 import { useAiContextStore } from "@/stores/useAiContextStore"
 import { useRecipesStore } from "@/stores/useRecipesStore"
-import { useSettingsStore } from "@/stores/useSettingsStore"
+import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
 import { ChatContext } from "@/types/ai"
 import { ActionContext } from "./actions"
 import { ensureWeeklyLoaded } from "./actions/weekly"
@@ -111,12 +112,18 @@ function getScreen(pathname: string): Record<string, unknown> {
 export function getAiContext(pathname: string): ChatContext {
     const { products, weeklyProducts } = useAiContextStore.getState()
     const { userRecipes, favoriteRecipes } = useRecipesStore.getState()
-    const { user, theme, aColor, fontSize } = useSettingsStore.getState()
+    const settings = useSettingsStore.getState()
+    const { user, theme, customThemes, fontSize } = settings
 
     return {
         type: "app",
         user,
-        settings: { theme, accentColor: aColor, listTextSize: fontSize },
+        settings: {
+            theme: findCustomTheme(customThemes, theme)?.name ?? theme,
+            ownThemes: customThemes.map(({ name }) => name),
+            accentColor: selectAccent(settings),
+            listTextSize: fontSize,
+        },
         currentScreen: { name: getPageTitle(pathname), ...getScreen(pathname) },
         shoppingList: Object.values(products ?? {})
             .slice(0, MAX_ITEMS * 2)

@@ -3,8 +3,7 @@ import { Palette } from "lucide-react-native"
 import ColorPicker from "@/components/color-picker/colorPicker"
 import { AccentPreview } from "@/components/color-picker/previews"
 import { useModalState } from "@/hooks/useModalState"
-import { useSettingsStore } from "@/stores/useSettingsStore"
-import CustomSwitch from "@/components/customSwitch"
+import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
 import { PillButton, RowDivider } from "@/components/ui"
 import { ROW_DIVIDER_INSET, SettingsRow, Swatch } from "@/components/settings/row"
 import SettingRow from "@/components/settings/notifications/settingsRow"
@@ -12,7 +11,7 @@ import SettingsModal from "@/components/settings/settingsModal"
 import { DEFAULT_ACOLOR } from "@/lib/theme"
 
 export default function AColor() {
-    const aColor = useSettingsStore((state) => state.aColor)
+    const aColor = useSettingsStore(selectAccent)
     const aColorUse = useSettingsStore((state) => state.aColorUse)
     const setAColor = useSettingsStore((state) => state.setAColor)
     const setAColorUse = useSettingsStore((state) => state.setAColorUse)

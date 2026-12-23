@@ -50,3 +50,71 @@ export function onColor(hex: string) {
     const { r, g, b } = hexToRgb(hex)
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#0E1F15" : "#FFFFFF"
 }
+
+type Rgb = { r: number; g: number; b: number }
+
+function rgbToHex({ r, g, b }: Rgb) {
+    "worklet"
+    return `#${((1 << 24) | (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)).toString(16).slice(1)}`.toUpperCase()
+}
+
+function mixRgb(from: Rgb, to: Rgb, amount: number): Rgb {
+    "worklet"
+    return {
+        r: Math.round(from.r + (to.r - from.r) * amount),
+        g: Math.round(from.g + (to.g - from.g) * amount),
+        b: Math.round(from.b + (to.b - from.b) * amount),
+    }
+}
+
+function luminance({ r, g, b }: Rgb) {
+    "worklet"
+    const linear = (channel: number) => {
+        const value = channel / 255
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
+    }
+
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+}
+
+/** `amount` 0 gives the first color, 1 the second. */
+export function mixColors(from: string, to: string, amount: number) {
+    "worklet"
+    return rgbToHex(mixRgb(hexToRgb(from), hexToRgb(to), amount))
+}
+
+/** WCAG contrast ratio, from 1 (the same) to 21 (black on white). */
+export function contrast(first: string, second: string) {
+    "worklet"
+    const a = luminance(hexToRgb(first))
+    const b = luminance(hexToRgb(second))
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+const PUSH_STEP = 0.05
+
+/** Moves a color towards another one, in small steps, until it stands out on every field. */
+export function pushUntil(color: string, towards: string, fields: string[], ratio: number) {
+    "worklet"
+    const from = hexToRgb(color)
+    const to = hexToRgb(towards)
+
+    // Only the darkest and the lightest field matter: anything that stands out
+    // on both, on the same side, stands out on the ones in between.
+    let darkest = 1
+    let lightest = 0
+    for (const field of fields) {
+        const value = luminance(hexToRgb(field))
+        if (value < darkest) darkest = value
+        if (value > lightest) lightest = value
+    }
+
+    const goesDarker = luminance(to) < 0.5
+    for (let amount = 0; amount < 1; amount += PUSH_STEP) {
+        const next = mixRgb(from, to, amount)
+        const value = luminance(next) + 0.05
+        const stands = goesDarker ? (darkest + 0.05) / value >= ratio : value / (lightest + 0.05) >= ratio
+        if (stands) return rgbToHex(next)
+    }
+    return towards
+}

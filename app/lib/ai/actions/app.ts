@@ -2,10 +2,11 @@ import { router } from "expo-router"
 import { switchTheme } from "@/components/themes/themeTransition"
 import { closeAssistantSheet } from "@/lib/ai/assistantUi"
 import { DEFAULT_FONT_SIZE, MAX_FONT_SIZE, MIN_FONT_SIZE } from "@/lib/constants"
+import { findCustomTheme } from "@/lib/customTheme"
 import { productsSearchClient } from "@/lib/product-search"
 import { DEFAULT_ACOLOR } from "@/lib/theme"
-import { useSettingsStore } from "@/stores/useSettingsStore"
-import { Theme } from "@/types"
+import { selectAccent, useSettingsStore } from "@/stores/useSettingsStore"
+import { ThemeId } from "@/types"
 import { findRecipe } from "./recipeLookup"
 import { AiAction } from "./types"
 
@@ -78,26 +79,38 @@ export const openScreen: AiAction<OpenArgs, { opened?: string; error?: string }>
 
 // ---------------------------------------------------------------------------
 
-const THEMES: Theme[] = ["light", "dark", "true dark"]
+const THEMES: ThemeId[] = ["light", "dark", "true dark"]
 
-export const changeTheme: AiAction<{ theme?: string }, { theme?: Theme; before?: Theme; error?: string }> = {
+const getThemeName = (id: ThemeId) =>
+    findCustomTheme(useSettingsStore.getState().customThemes, id)?.name ?? `${id} mode`
+
+export const changeTheme: AiAction<{ theme?: string }, { theme?: ThemeId; before?: ThemeId; error?: string }> = {
     name: "change_theme",
     label: "Changing the theme",
     changesData: true,
-    description: "Switch the app's look: 'light', 'dark', or 'true dark' (pure black, saves battery on OLED).",
+    description:
+        "Switch the app's look: 'light', 'dark', or 'true dark' (pure black, saves battery on OLED), or the name of one of the user's own themes (settings.ownThemes). You can't make new ones; the user does that in Settings, under Theme.",
     parameters: {
         type: "object",
-        properties: { theme: { type: "string", enum: THEMES } },
+        properties: { theme: { type: "string" } },
         required: ["theme"],
     },
     async run({ theme }) {
-        if (!THEMES.includes(theme as Theme)) return { error: `Theme must be one of: ${THEMES.join(", ")}.` }
-        const before = useSettingsStore.getState().theme
-        await switchTheme(theme as Theme)
-        return { theme: theme as Theme, before }
+        const { theme: before, customThemes } = useSettingsStore.getState()
+        const wanted = theme?.trim().toLowerCase()
+        const next =
+            THEMES.find((id) => id === wanted) ?? customThemes.find(({ name }) => name.toLowerCase() === wanted)?.id
+        if (!next) {
+            const names = [...THEMES, ...customThemes.map(({ name }) => name)]
+            return { error: `Theme must be one of: ${names.join(", ")}.` }
+        }
+        await switchTheme(next)
+        return { theme: next, before }
     },
     receipt: ({ theme, before }) =>
-        theme && before ? { ok: true, text: `Switched to ${theme} mode`, undo: () => switchTheme(before) } : null,
+        theme && before
+            ? { ok: true, text: `Switched to ${getThemeName(theme)}`, undo: () => switchTheme(before) }
+            : null,
 }
 
 // ---------------------------------------------------------------------------
@@ -117,8 +130,9 @@ export const changeAccentColor: AiAction<{ color?: string }, { color?: string; b
     async run({ color }) {
         const next = color?.trim().toLowerCase() === "default" ? DEFAULT_ACOLOR : color?.trim()
         if (!next || !HEX.test(next)) return { error: "Pass a hex color like '#7C5CFF'." }
-        const { aColor: before, setAColor } = useSettingsStore.getState()
-        setAColor(next.toUpperCase())
+        const state = useSettingsStore.getState()
+        const before = selectAccent(state)
+        state.setAColor(next.toUpperCase())
         return { color: next.toUpperCase(), before }
     },
     receipt: ({ color, before }) =>

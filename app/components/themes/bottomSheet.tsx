@@ -1,23 +1,18 @@
-import { RefObject } from "react"
-import { StyleSheet, Text, View } from "react-native"
+import { RefObject, useEffect, useState } from "react"
+import { ScrollView, StyleSheet, Text, View } from "react-native"
 import ExpoBottomSheet from "@expo/ui/community/bottom-sheet"
-import { Check } from "lucide-react-native"
-import { PressableScale } from "pressto"
+import { Plus } from "lucide-react-native"
 
 import { useSettingsStore } from "@/stores/useSettingsStore"
-import { Theme } from "@/types"
+import { CustomTheme } from "@/types"
 import { THEMES } from "@/lib/constants"
 import useThemes, { GARDEN_PALETTE } from "@/hooks/themes/useThemes"
-import {
-    DEFAULT_ACOLOR,
-    GARDEN_GREEN_DARK,
-    BORDER_RADIUS_FULL,
-    BORDER_RADIUS_M,
-    BORDER_RADIUS_S,
-    DISPLAY_FONT,
-    SPACING,
-} from "@/lib/theme"
+import { buildCustomPalette } from "@/lib/customTheme"
+import { registerThemesSheet } from "@/lib/themesSheet"
+import { BORDER_RADIUS_M, DEFAULT_ACOLOR, DISPLAY_FONT, GARDEN_GREEN_DARK, SPACING } from "@/lib/theme"
 import AppBottomSheet from "@/components/native/bottom-sheet/appBottomSheet"
+import ThemeEditor from "@/components/themes/themeEditor"
+import ThemeTile, { ThemePreview } from "@/components/themes/themeTile"
 import { switchTheme } from "@/components/themes/themeTransition"
 
 type Props = {
@@ -25,194 +20,139 @@ type Props = {
     sheetRef: RefObject<ExpoBottomSheet | null>
 }
 
-// Swatches for the preview tiles: each tile shows its own appearance no matter
-// which one is active, so they read the palette directly.
-const preview = (theme: Theme) => {
-    const p = GARDEN_PALETTE[theme]
-    return {
-        ground: p.background,
-        surface: p.surface,
-        line: p.secondaryBackground,
-        ink: p.label,
-        green: theme === "light" ? DEFAULT_ACOLOR : GARDEN_GREEN_DARK,
-    }
-}
-const PREVIEWS: Record<Theme, ReturnType<typeof preview>> = {
-    light: preview("light"),
-    dark: preview("dark"),
-    "true dark": preview("true dark"),
-}
-
-const RING = 2.5
-
-function ThemePreview({ theme }: { theme: Theme }) {
-    const { vars } = useThemes()
-    const p = PREVIEWS[theme] ?? PREVIEWS.light
-
-    // A hairline keeps the cream tile readable on the cream sheet.
-    return (
-        <View style={[styles.preview, { backgroundColor: p.ground, borderColor: vars.borderColor }]}>
-            {[0, 1].map((row) => (
-                <View key={row} style={[styles.miniCard, { backgroundColor: p.surface }]}>
-                    <View style={[styles.miniBadge, { backgroundColor: row === 0 ? p.green : p.line }]} />
-                    <View style={styles.miniLines}>
-                        <View style={[styles.miniLine, { backgroundColor: p.ink, width: row === 0 ? "80%" : "60%" }]} />
-                        <View style={[styles.miniLine, styles.miniLineShort, { backgroundColor: p.line }]} />
-                    </View>
-                </View>
-            ))}
-        </View>
-    )
-}
+// Two rows of tiles fit in the small sheet; it scrolls when there are more.
+const SNAP_POINTS = ["48%"]
+const TALL_SNAP_POINTS = ["70%"]
+const TILES_IN_SMALL_SHEET = 6
 
 export default function BottomSheet({ close, sheetRef }: Props) {
     const { vars } = useThemes()
     const theme = useSettingsStore((state) => state.theme)
+    const customThemes = useSettingsStore((state) => state.customThemes)
 
-    // The circular reveal from the top-left corner (components/themes/themeTransition.tsx).
-    const selectTheme = (newTheme: Theme) => {
-        void switchTheme(newTheme)
-    }
+    // A new `session` starts the editor afresh; it keeps its content while it slides away.
+    const [editor, setEditor] = useState<{ session: number; open: boolean; editing?: CustomTheme }>({
+        session: 0,
+        open: false,
+    })
+
+    useEffect(() => {
+        registerThemesSheet(() => sheetRef.current?.expand())
+        return () => registerThemesSheet(null)
+    }, [sheetRef])
+
+    const openEditor = (editing?: CustomTheme) =>
+        setEditor((current) => ({ session: current.session + 1, open: true, editing }))
+    const closeEditor = () => setEditor((current) => ({ ...current, open: false }))
+
+    const tileCount = THEMES.length + customThemes.length + 1
 
     return (
         <AppBottomSheet
             ref={sheetRef}
             index={-1}
-            snapPoints={["32%"]}
+            snapPoints={tileCount > TILES_IN_SMALL_SHEET ? TALL_SNAP_POINTS : SNAP_POINTS}
             enablePanDownToClose
             onClose={close}
             backgroundMode="adaptive"
         >
-            <View style={styles.container}>
+            <ScrollView
+                alwaysBounceVertical={false}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.container}
+            >
                 <Text accessibilityRole="header" style={[styles.sheetTitle, { color: vars.textColor }]}>
                     Appearance
                 </Text>
 
                 <View style={styles.options}>
-                    {THEMES.map((item) => {
-                        const isSelected = theme === item.key
+                    {/* A tap plays the circular reveal from the top-left corner (themeTransition.tsx). */}
+                    {THEMES.map((item) => (
+                        <ThemeTile
+                            key={item.key}
+                            label={item.label}
+                            accessibilityLabel={`${item.label} appearance`}
+                            selected={theme === item.key}
+                            onPress={() => void switchTheme(item.key)}
+                        >
+                            <ThemePreview
+                                palette={GARDEN_PALETTE[item.key]}
+                                accent={item.key === "light" ? DEFAULT_ACOLOR : GARDEN_GREEN_DARK}
+                            />
+                        </ThemeTile>
+                    ))}
+
+                    {customThemes.map((item) => {
+                        const palette = buildCustomPalette(item)
 
                         return (
-                            <PressableScale
-                                key={item.key}
-                                onPress={() => selectTheme(item.key)}
-                                accessibilityRole="button"
-                                accessibilityLabel={`${item.label} appearance`}
-                                accessibilityState={{ selected: isSelected }}
-                                style={styles.option}
+                            <ThemeTile
+                                key={item.id}
+                                label={item.name}
+                                accessibilityLabel={`${item.name}, your own theme`}
+                                selected={theme === item.id}
+                                onPress={() => void switchTheme(item.id)}
+                                onEdit={() => openEditor(item)}
                             >
-                                <View
-                                    style={[
-                                        styles.ring,
-                                        { borderColor: isSelected ? vars.accentColor : "transparent" },
-                                    ]}
-                                >
-                                    <ThemePreview theme={item.key} />
-                                </View>
-
-                                <View style={styles.labelRow}>
-                                    {isSelected && (
-                                        <View style={[styles.check, { backgroundColor: vars.accentColor }]}>
-                                            <Check size={11} color={vars.onAccentColor} strokeWidth={3.4} />
-                                        </View>
-                                    )}
-                                    <Text
-                                        numberOfLines={1}
-                                        style={[
-                                            styles.label,
-                                            { color: isSelected ? vars.textColor : vars.secondaryTextColor },
-                                        ]}
-                                    >
-                                        {item.label}
-                                    </Text>
-                                </View>
-                            </PressableScale>
+                                <ThemePreview palette={palette} accent={palette.accent} />
+                            </ThemeTile>
                         )
                     })}
+
+                    <ThemeTile label="New theme" accessibilityLabel="Make a new theme" onPress={() => openEditor()}>
+                        <View style={[styles.newTile, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                            <View style={[styles.plus, { backgroundColor: vars.accentColor }]}>
+                                <Plus size={22} color={vars.onAccentColor} strokeWidth={2.6} />
+                            </View>
+                        </View>
+                    </ThemeTile>
                 </View>
-            </View>
+            </ScrollView>
+
+            {editor.session > 0 && (
+                <ThemeEditor
+                    key={editor.session}
+                    visible={editor.open}
+                    editing={editor.editing}
+                    onClose={closeEditor}
+                />
+            )}
         </AppBottomSheet>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        paddingHorizontal: SPACING.l,
+        // The tiles bring half of their gap themselves.
+        paddingHorizontal: SPACING.l - SPACING.m / 2,
         paddingTop: SPACING.s,
+        paddingBottom: SPACING.xxl,
     },
     sheetTitle: {
         fontFamily: DISPLAY_FONT,
         fontSize: 22,
         fontWeight: "800",
         letterSpacing: -0.3,
-        marginHorizontal: 4,
+        marginHorizontal: 4 + SPACING.m / 2,
         marginBottom: SPACING.l,
     },
     options: {
         flexDirection: "row",
-        gap: SPACING.m,
+        flexWrap: "wrap",
+        rowGap: SPACING.l,
     },
-    option: {
-        flex: 1,
-        alignItems: "center",
-    },
-    ring: {
-        alignSelf: "stretch",
-        borderWidth: RING,
-        borderRadius: BORDER_RADIUS_M + RING + 2,
-        borderCurve: "continuous",
-        padding: 2,
-    },
-    preview: {
+    newTile: {
         height: 92,
         borderRadius: BORDER_RADIUS_M,
         borderCurve: "continuous",
-        borderWidth: StyleSheet.hairlineWidth,
-        padding: 8,
-        gap: 6,
-        justifyContent: "center",
-    },
-    miniCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        padding: 6,
-        borderRadius: BORDER_RADIUS_S - 4,
-        borderCurve: "continuous",
-    },
-    miniBadge: {
-        width: 16,
-        height: 16,
-        borderRadius: 5.5,
-    },
-    miniLines: {
-        flex: 1,
-        gap: 3,
-    },
-    miniLine: {
-        height: 4,
-        borderRadius: BORDER_RADIUS_FULL,
-    },
-    miniLineShort: {
-        width: "40%",
-    },
-    labelRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginTop: SPACING.s,
-        minHeight: 22,
-    },
-    check: {
-        width: 18,
-        height: 18,
-        borderRadius: BORDER_RADIUS_FULL,
         alignItems: "center",
         justifyContent: "center",
     },
-    label: {
-        fontFamily: DISPLAY_FONT,
-        fontSize: 15,
-        fontWeight: "700",
+    plus: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: "center",
+        justifyContent: "center",
     },
 })
