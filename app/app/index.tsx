@@ -14,6 +14,7 @@ import { useUpdateProduct } from "@/hooks/products-list/useUpdateProduct"
 import { useUpdateProductModal } from "@/hooks/products-list/useUpdateProductModal"
 import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
+import { useLoadSuggestions } from "@/hooks/suggestions/useSuggestions"
 
 const SCROLL_THRESHOLD = 3
 const SHRUNK_SCALE = 0.82
@@ -28,6 +29,7 @@ export default function Index() {
     const { vars } = useThemes()
     const { actions: editItemActions, states: editItemStates } = useUpdateProduct()
     const { actions: editModalActions, states: editModalStates } = useUpdateProductModal()
+    useLoadSuggestions()
 
     const inputScale = useSharedValue(FULL_SCALE)
     const isShrunk = useSharedValue(false)

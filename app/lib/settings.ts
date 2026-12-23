@@ -6,6 +6,7 @@ const NEW_UI_KEY = "app_newUI"
 const FONT_SIZE_KEY = "app_fontSize"
 const ACOLOR_KEY = "app_acolor"
 const ACOLORUSE_KEY = "app_acoloruse"
+const SUGGESTIONS_KEY = "app_suggestions"
 
 export const getFontSize = async () => {
     return await AsyncStorage.getItem(FONT_SIZE_KEY)
@@ -23,6 +24,14 @@ export const getNewUI = async () => {
     const storedNewUI = await AsyncStorage.getItem(NEW_UI_KEY)
     if (!storedNewUI) return true
     return storedNewUI === "true"
+}
+
+export const setSuggestionsEnabled = async (enabled: boolean) => {
+    await AsyncStorage.setItem(SUGGESTIONS_KEY, enabled.toString())
+}
+
+export const getSuggestionsEnabled = async () => {
+    return (await AsyncStorage.getItem(SUGGESTIONS_KEY)) !== "false"
 }
 
 export const getAColor = async () => {

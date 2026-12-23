@@ -2,6 +2,7 @@ import { useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { useRecipesStore } from "@/stores/useRecipesStore"
+import { useSuggestionsStore } from "@/stores/useSuggestionsStore"
 import ContextMenu from "react-native-context-menu-view"
 import * as Haptics from "expo-haptics"
 import useThemes from "@/hooks/themes/useThemes"
@@ -60,6 +61,7 @@ export default function AddButton({ product, mode }: Props) {
         if (trimmed.endsWith(".")) trimmed = trimmed.slice(0, -1)
 
         await productsListActions.createProduct(trimmed, product.image, null, product.category)
+        useSuggestionsStore.getState().learnProduct(trimmed)
 
         setAddedToList(true)
     }

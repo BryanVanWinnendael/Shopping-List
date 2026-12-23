@@ -263,6 +263,7 @@ export function EmptyState({
     onAction,
     tint,
     style,
+    children,
 }: {
     mood?: MascotMood
     title: string
@@ -271,6 +272,7 @@ export function EmptyState({
     onAction?: () => void
     tint?: TintKey
     style?: StyleProp<ViewStyle>
+    children?: ReactNode
 }) {
     const { vars } = useThemes()
 
@@ -279,6 +281,7 @@ export function EmptyState({
             <Mascot mood={mood} size={104} />
             <DisplayText style={styles.emptyTitle}>{title}</DisplayText>
             {body ? <Text style={[styles.emptyBody, { color: vars.secondaryTextColor }]}>{body}</Text> : null}
+            {children}
             {action && onAction ? <PillButton label={action} onPress={onAction} style={styles.emptyAction} /> : null}
         </Card>
     )

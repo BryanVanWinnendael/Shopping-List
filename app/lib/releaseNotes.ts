@@ -1,6 +1,7 @@
 import {
     Bookmark,
     Bot,
+    Lightbulb,
     CookingPot,
     LucideIcon,
     Minus,
@@ -31,6 +32,7 @@ const ICONS = {
     edit: PencilLine,
     color: Pipette,
     speed: Zap,
+    suggestion: Lightbulb,
 } satisfies Record<string, LucideIcon>
 
 export const NOTE_TYPES = {

@@ -9,6 +9,7 @@ import Update from "@/components/settings/update"
 import Notifications from "@/components/settings/notifications/notifications"
 import TestList from "@/components/settings/testList"
 import Section from "@/components/settings/section"
+import Suggestions from "@/components/settings/suggestions"
 import AiModel from "@/components/settings/aiModel"
 import useThemes from "@/hooks/themes/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
@@ -30,6 +31,10 @@ export default function Settings() {
             <Section title="System">
                 <Update />
                 <Notifications />
+            </Section>
+
+            <Section title="Shopping list">
+                <Suggestions />
             </Section>
 
             <Section title="Appearance">

@@ -4,6 +4,7 @@ import { CATEGORY_ORDER } from "@/lib/constants"
 import { pushNotification } from "@/hooks/notifications/useNotifications"
 import { useProductsListStore } from "@/stores/useProductsListStore"
 import { useSettingsStore } from "@/stores/useSettingsStore"
+import { useSuggestionsStore } from "@/stores/useSuggestionsStore"
 import { Product } from "@/types/list"
 import { Category } from "@/types/generated/models/category"
 import { scaleIngredientName } from "./amounts"
@@ -127,6 +128,8 @@ export const addToShoppingList: AiAction<AddArgs, AddResult> = {
                 await createProduct(product)
                 added.push(name)
                 products.push(product)
+                // Ingredients of a recipe say nothing about what the user usually buys.
+                if (!recipe) useSuggestionsStore.getState().learnProduct(name)
             } catch {
                 failed.push(name)
             }

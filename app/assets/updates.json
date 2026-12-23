@@ -18,6 +18,12 @@
             },
             {
                 "type": "new",
+                "icon": "suggestion",
+                "title": "Suggestions for you",
+                "text": "Your list learns what you add and when, like milk every Monday. You can turn it off in settings."
+            },
+            {
+                "type": "new",
                 "icon": "assistant",
                 "title": "An assistant that does more",
                 "text": "It can change your list, weekly list, recipes and settings, and you can undo what it did."

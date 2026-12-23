@@ -16,6 +16,9 @@ import { ProductRowSkeleton } from "@/components/native/skeleton"
 import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
 import useKeyboardOffset from "@/hooks/useKeyboardOffset"
+import { useAddSuggestion, useSuggestions } from "@/hooks/suggestions/useSuggestions"
+import SuggestionPill from "@/components/suggestions/suggestionPill"
+import { SUGGESTIONS_BAR_HEIGHT } from "@/components/suggestions/suggestionsBar"
 import { EmptyState } from "@/components/ui"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
@@ -57,6 +60,8 @@ function SectionHeader({ title, count, tint }: { title: string; count: number; t
 // Shown between the header and the composer once the list has loaded empty.
 function ListEmpty() {
     const keyboardOffset = useKeyboardOffset()
+    const suggestions = useSuggestions()
+    const addSuggestion = useAddSuggestion()
 
     // Stays centred in the space the keyboard leaves.
     const animatedStyle = useAnimatedStyle(() => ({
@@ -65,7 +70,23 @@ function ListEmpty() {
 
     return (
         <Animated.View style={[styles.empty, animatedStyle]}>
-            <EmptyState mood="happy" title="All done!" body="Nothing left to buy. Add something below." />
+            <EmptyState
+                mood="happy"
+                title="All done!"
+                body={
+                    suggestions.length
+                        ? "Nothing left to buy. Time for one of these?"
+                        : "Nothing left to buy. Add something below."
+                }
+            >
+                {suggestions.length ? (
+                    <View style={styles.suggestions}>
+                        {suggestions.map((suggestion) => (
+                            <SuggestionPill key={suggestion.product} suggestion={suggestion} onPress={addSuggestion} />
+                        ))}
+                    </View>
+                ) : null}
+            </EmptyState>
         </Animated.View>
     )
 }
@@ -73,6 +94,7 @@ function ListEmpty() {
 export default function List({ openEditModal, setProduct, onScroll }: Props) {
     const products = useProductsListStore((state) => state.products)
     const scrollRef = useRef<FlatList>(null)
+    const hasSuggestions = useSuggestions().length > 0
     const topSpacing = { paddingTop: useHeaderInset(SPACING.s) }
 
     // Keep the latest callbacks in a ref so the row props stay stable and the
@@ -180,7 +202,13 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
             keyExtractor={keyExtractor}
             showsVerticalScrollIndicator={false}
             automaticallyAdjustKeyboardInsets
-            contentContainerStyle={[styles.contentContainer, topSpacing, rows.length === 0 && styles.emptyContainer]}
+            // Tapping a suggestion works at once, also while the keyboard is open.
+            keyboardShouldPersistTaps={rows.length === 0 ? "handled" : "never"}
+            contentContainerStyle={[
+                styles.contentContainer,
+                topSpacing,
+                rows.length === 0 ? styles.emptyContainer : hasSuggestions && styles.withSuggestions,
+            ]}
             renderItem={renderItem}
             ListEmptyComponent={ListEmpty}
         />
@@ -190,6 +218,17 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
 const styles = StyleSheet.create({
     contentContainer: {
         paddingBottom: HEADER_HEIGHT + 85,
+    },
+    // The pills float above the input.
+    withSuggestions: {
+        paddingBottom: HEADER_HEIGHT + 85 + SUGGESTIONS_BAR_HEIGHT,
+    },
+    suggestions: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: SPACING.s,
+        marginTop: SPACING.l,
     },
     skeletonContainer: {
         paddingHorizontal: SPACING.l,

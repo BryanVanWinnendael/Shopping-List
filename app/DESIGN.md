@@ -11,18 +11,18 @@ The shopping list shares its visual language with Plouto: soft, warm and rounded
 
 ## Colors (`vars`)
 
-| var | light | role |
-| --- | --- | --- |
-| `backgroundColor` | cream `#FBF7F0` | the ground of every screen and sheet |
-| `surfaceColor` | `#FFFFFF` | cards, rows, floating controls |
-| `secondaryBackgroundColor` | `#F3EEE5` | quiet fills: inputs, chips, ghost buttons, pressed rows |
-| `textColor` / `secondaryTextColor` / `tertiaryTextColor` | warm ink / muted / strong | text |
-| `borderColor` | `#ECE5D8` | hairlines between rows inside one card |
-| `accentColor` / `onAccentColor` / `accentSoftColor` | garden green | the one action color, text on it, its soft field |
-| `dangerColor` / `dangerSoftColor` | | delete only |
-| `tints.{mint,sky,lilac,butter,peach}` + `dots.*` | pastel fields + solid swatches | meaning, not decoration |
-| `cardShadow` / `floatShadow` | warm lift in light, `null` in dark | spread into a style array |
-| `scrimColor` | warm ink / black | dims the screen behind dialogs and the open drawer |
+| var                                                      | light                              | role                                                    |
+| -------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| `backgroundColor`                                        | cream `#FBF7F0`                    | the ground of every screen and sheet                    |
+| `surfaceColor`                                           | `#FFFFFF`                          | cards, rows, floating controls                          |
+| `secondaryBackgroundColor`                               | `#F3EEE5`                          | quiet fills: inputs, chips, ghost buttons, pressed rows |
+| `textColor` / `secondaryTextColor` / `tertiaryTextColor` | warm ink / muted / strong          | text                                                    |
+| `borderColor`                                            | `#ECE5D8`                          | hairlines between rows inside one card                  |
+| `accentColor` / `onAccentColor` / `accentSoftColor`      | garden green                       | the one action color, text on it, its soft field        |
+| `dangerColor` / `dangerSoftColor`                        |                                    | delete only                                             |
+| `tints.{mint,sky,lilac,butter,peach}` + `dots.*`         | pastel fields + solid swatches     | meaning, not decoration                                 |
+| `cardShadow` / `floatShadow`                             | warm lift in light, `null` in dark | spread into a style array                               |
+| `scrimColor`                                             | warm ink / black                   | dims the screen behind dialogs and the open drawer      |
 
 Tint jobs: **mint** = the shopping list / done / success; **butter** = weekly; **peach** = my recipes, warnings that aren't errors; **sky** = online recipes, info; **lilac** = search, the assistant, admin tools.
 
@@ -56,6 +56,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
+- Product suggestions: `SuggestionPill` (`components/suggestions`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.
 - Color picking: `ColorPicker` (`components/color-picker`): a live preview, ready-made colors (`COLOR_PRESETS`), then a shade area and hue bar.
 - Custom themes: `lib/customTheme.ts` makes a whole palette from a background, an accent and optionally a card color, and keeps text and buttons readable. Use `isLight`/`appearance` from `useThemes()`, never compare `theme` with `"light"`.
 - Settings dialogs: `SettingsModal`, a floating card that slides up from the bottom edge and can be dragged down. No fades.

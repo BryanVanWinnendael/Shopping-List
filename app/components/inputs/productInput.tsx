@@ -6,6 +6,8 @@ import { useSharedValue, withTiming } from "react-native-reanimated"
 import { X } from "lucide-react-native"
 import { useProductsList } from "@/hooks/products-list/useProductsList"
 import ImageInput from "@/components/inputs/imageInput"
+import SuggestionsBar from "@/components/suggestions/suggestionsBar"
+import { useSuggestionsStore } from "@/stores/useSuggestionsStore"
 import useThemes from "@/hooks/themes/useThemes"
 import Composer from "@/components/inputs/composer"
 import LiquidGlassView from "@/components/native/liquidGlassView"
@@ -19,6 +21,7 @@ type Props = {
 export default function ProductInput({ onFocus, onBlur }: Props) {
     const { vars } = useThemes()
     const { actions, states } = useProductsList()
+    const learnProduct = useSuggestionsStore((state) => state.learnProduct)
 
     const inputRef = useRef<TextInputInstance>(null)
     const previewHeight = useSharedValue(0)
@@ -39,6 +42,7 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
 
     const createProduct = async () => {
         await actions.createProduct(productName, previewUrl, imageFile)
+        learnProduct(productName)
 
         setProductName("")
         setPreviewUrl(null)
@@ -52,41 +56,46 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
     const isReady = Boolean(productName || previewUrl)
 
     return (
-        <Composer
-            inputRef={inputRef}
-            leading={
-                previewUrl ? (
-                    <View>
-                        <Image source={{ uri: previewUrl }} resizeMode="cover" style={styles.previewImage} />
+        <View>
+            {/* With a photo in the bar, the text is its caption. */}
+            {previewUrl ? null : <SuggestionsBar query={productName} onAdd={() => setProductName("")} />}
 
-                        <LiquidGlassView style={styles.closeButtonGlass} isInteractive>
-                            <PressableScale
-                                onPress={removeImage}
-                                hitSlop={8}
-                                accessibilityRole="button"
-                                accessibilityLabel="Remove image"
-                                style={styles.closeButton}
-                            >
-                                <X size={12} strokeWidth={2.6} color={vars.textColor} />
-                            </PressableScale>
-                        </LiquidGlassView>
-                    </View>
-                ) : (
-                    <ImageInput type="list" onPick={onPickFile} onFocus={onFocus} onBlur={onBlur} />
-                )
-            }
-            onFocus={onFocus}
-            onBlur={onBlur}
-            placeholder="Add something..."
-            accessibilityLabel="New product"
-            value={productName}
-            onChangeText={setProductName}
-            returnKeyType="done"
-            onSend={createProduct}
-            sendLabel="Add product"
-            canSend={isReady}
-            loading={states.loading}
-        />
+            <Composer
+                inputRef={inputRef}
+                leading={
+                    previewUrl ? (
+                        <View>
+                            <Image source={{ uri: previewUrl }} resizeMode="cover" style={styles.previewImage} />
+
+                            <LiquidGlassView style={styles.closeButtonGlass} isInteractive>
+                                <PressableScale
+                                    onPress={removeImage}
+                                    hitSlop={8}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Remove image"
+                                    style={styles.closeButton}
+                                >
+                                    <X size={12} strokeWidth={2.6} color={vars.textColor} />
+                                </PressableScale>
+                            </LiquidGlassView>
+                        </View>
+                    ) : (
+                        <ImageInput type="list" onPick={onPickFile} onFocus={onFocus} onBlur={onBlur} />
+                    )
+                }
+                onFocus={onFocus}
+                onBlur={onBlur}
+                placeholder="Add something..."
+                accessibilityLabel="New product"
+                value={productName}
+                onChangeText={setProductName}
+                returnKeyType="done"
+                onSend={createProduct}
+                sendLabel="Add product"
+                canSend={isReady}
+                loading={states.loading}
+            />
+        </View>
     )
 }
 

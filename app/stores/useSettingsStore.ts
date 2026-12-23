@@ -8,10 +8,12 @@ import {
     getAColorUse,
     getFontSize,
     getNewUI,
+    getSuggestionsEnabled,
     setAColor,
     setAColorUse,
     setFontSize,
     setNewUI,
+    setSuggestionsEnabled,
 } from "@/lib/settings"
 
 type SettingsState = {
@@ -24,6 +26,8 @@ type SettingsState = {
     userColors: UserColorSettings
     showFontSizeSheet: boolean
     newUI: boolean
+    /** Off means that nothing is sent to learn from either. */
+    suggestionsEnabled: boolean
 
     setFontSize: (value: number) => void
     loadSettings: () => Promise<void>
@@ -38,6 +42,7 @@ type SettingsState = {
     setUserColors: (userColors: UserColorSettings) => void
     setShowFontSizeSheet: (value: boolean) => void
     setNewUI: (value: boolean) => void
+    setSuggestionsEnabled: (value: boolean) => void
 }
 
 /** The accent as it was picked, for the theme that is on. */
@@ -54,22 +59,25 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     userColors: DEFAULT_USER_COLORS,
     showFontSizeSheet: false,
     newUI: true,
+    suggestionsEnabled: true,
 
     // Read everything in parallel and apply it in one update, so the app
     // re-renders once on startup instead of once per setting.
     loadSettings: async () => {
-        const [fontSize, user, theme, aColor, aColorUse, userColors, newUI, customThemes] = await Promise.all([
-            getFontSize(),
-            getUser(),
-            getTheme(),
-            getAColor(),
-            getAColorUse(),
-            getUserColors(),
-            getNewUI(),
-            getCustomThemes(),
-        ])
+        const [fontSize, user, theme, aColor, aColorUse, userColors, newUI, customThemes, suggestionsEnabled] =
+            await Promise.all([
+                getFontSize(),
+                getUser(),
+                getTheme(),
+                getAColor(),
+                getAColorUse(),
+                getUserColors(),
+                getNewUI(),
+                getCustomThemes(),
+                getSuggestionsEnabled(),
+            ])
 
-        const next: Partial<SettingsState> = { customThemes }
+        const next: Partial<SettingsState> = { customThemes, suggestionsEnabled }
         if (fontSize !== null) next.fontSize = parseInt(fontSize, 10)
         if (user !== null) next.user = user
         if (theme !== null) next.theme = theme as ThemeId
@@ -139,5 +147,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     setNewUI: async (value: boolean) => {
         set({ newUI: value })
         await setNewUI(value)
+    },
+
+    setSuggestionsEnabled: async (value: boolean) => {
+        set({ suggestionsEnabled: value })
+        await setSuggestionsEnabled(value)
     },
 }))
