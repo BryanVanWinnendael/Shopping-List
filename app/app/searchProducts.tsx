@@ -8,6 +8,7 @@ import Filter from "@/components/products-search/filter"
 import FilterButton from "@/components/products-search/filterButton"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import { DisplayText } from "@/components/ui"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 import { SPACING } from "@/lib/theme"
 import { useRecipesStore } from "@/stores/useRecipesStore"
@@ -34,10 +35,6 @@ export default function SearchProducts() {
     return (
         <>
             <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
-                <SearchBar value={states.query} updateQuery={actions.updateQuery} />
-
-                <FilterButton open={actions.open} count={filterCount} />
-
                 <List
                     results={states.results}
                     loading={states.loading}
@@ -46,6 +43,11 @@ export default function SearchProducts() {
                     onRefresh={actions.refresh}
                     searching={states.query.trim().length > 0 || filterCount > 0}
                 />
+
+                <KeyboardDock>
+                    <SearchBar value={states.query} updateQuery={actions.updateQuery} />
+                    <FilterButton open={actions.open} count={filterCount} />
+                </KeyboardDock>
             </View>
 
             <AppBottomSheet

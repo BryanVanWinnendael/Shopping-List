@@ -78,6 +78,7 @@ export function List({ results, loading, refreshing, getNextPage, onRefresh, sea
             ListEmptyComponent={empty}
             ListHeaderComponent={<View style={{ height: headerInset }} />}
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={styles.content}
         />
     )

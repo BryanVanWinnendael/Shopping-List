@@ -6,6 +6,7 @@ import { useCreateRecipeForm } from "@/hooks/recipes/useCreateRecipeForm"
 import { useRecipesFilter } from "@/hooks/recipes/useRecipesFilter"
 import RecipesFilterBottomSheet from "@/components/recipes/filter/bottomSheet"
 import AddRecipeBottomSheetButton from "@/components/recipes/create/bottomSheetButton"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 import { useRecipeList } from "@/hooks/recipes/useRecipeList"
 import { SearchBar } from "@/components/recipes/list/searchBar"
@@ -23,13 +24,6 @@ export default function Recipes() {
 
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
-            <SearchBar
-                value={recipesListStates.query}
-                updateQuery={recipesListActions.updateQuery}
-                filterExpanded={filterExpanded}
-                onSearchPress={() => setFilterExpanded(false)}
-            />
-
             <List
                 toggleFavorite={recipesListActions.toggleFavorite}
                 loading={recipesListStates.loading}
@@ -40,15 +34,24 @@ export default function Recipes() {
                 query={recipesListStates.query}
             />
 
-            <RecipesFilterBottomSheetButton
-                onPress={filterActions.open}
-                onExpandedChange={setFilterExpanded}
-                setExpanded={setFilterExpanded}
-                expanded={filterExpanded}
-            />
+            <KeyboardDock>
+                <SearchBar
+                    value={recipesListStates.query}
+                    updateQuery={recipesListActions.updateQuery}
+                    filterExpanded={filterExpanded}
+                    onSearchPress={() => setFilterExpanded(false)}
+                />
+                <RecipesFilterBottomSheetButton
+                    onPress={filterActions.open}
+                    onExpandedChange={setFilterExpanded}
+                    setExpanded={setFilterExpanded}
+                    expanded={filterExpanded}
+                />
+                <AddRecipeBottomSheetButton onPress={formActions.open} />
+            </KeyboardDock>
+
             <RecipesFilterBottomSheet sheetRef={filterRefs.bottomSheetRef} onClose={filterActions.close} />
 
-            <AddRecipeBottomSheetButton onPress={formActions.open} />
             <AddRecipeBottomSheet sheetRef={formRefs.bottomSheetRef} onClose={formActions.close} />
         </View>
     )

@@ -75,6 +75,7 @@ export function List({ results, onEndReached, onRefresh, loading, refreshing, va
             numColumns={isGrid ? 2 : 1}
             columnWrapperStyle={isGrid ? styles.gridRow : undefined}
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             onEndReached={onEndReached}
             onEndReachedThreshold={0.5}

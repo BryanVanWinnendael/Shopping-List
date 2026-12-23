@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react"
-import { Appearance, KeyboardAvoidingView, Platform, StatusBar, StyleSheet } from "react-native"
+import { StatusBar, StyleSheet, View } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import Drawer from "expo-router/drawer"
 import { usePathname } from "expo-router"
@@ -130,11 +130,8 @@ export default function RootLayout() {
                     <SelectUser />
                     <StatusBar barStyle={theme === "light" ? "dark-content" : "light-content"} animated />
 
-                    <KeyboardAvoidingView
-                        style={styles.fill}
-                        behavior={Platform.OS === "ios" ? "padding" : undefined}
-                        keyboardVerticalOffset={0}
-                    >
+                    {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
+                    <View style={styles.fill}>
                         <Drawer
                             detachInactiveScreens
                             // Every screen draws its own floating header inside DrawerScene, so the
@@ -170,7 +167,7 @@ export default function RootLayout() {
                                 <Drawer.Screen key={name} name={name} />
                             ))}
                         </Drawer>
-                    </KeyboardAvoidingView>
+                    </View>
 
                     <ThemesBottomSheet sheetRef={themesRefs.bottomSheetRef} close={themesActions.close} />
                     <UsersBottomSheet sheetRef={usersRefs.bottomSheetRef} close={usersActions.close} />

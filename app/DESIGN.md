@@ -46,7 +46,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 
 - One column, 16 px side padding, 24 px between sections. Group rows inside one card with inset hairlines, not one card per row (product rows on the home list are the exception: they're the content).
 - Every drawer screen has a floating header (menu button left, title pill right) drawn by `components/drawer/drawerScene.tsx`. Content starts below it via `useHeaderInset()`.
-- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent.
+- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent. Wrap it in `KeyboardDock` so it rides up with the keyboard, and give the list `automaticallyAdjustKeyboardInsets`. Inputs in sheets and modals use `KeyboardPadding`; don't use `KeyboardAvoidingView` (it lands after the keyboard).
 
 ## Components
 

@@ -8,13 +8,14 @@ import {
     Text,
     View,
 } from "react-native"
-import Animated, { useAnimatedScrollHandler } from "react-native-reanimated"
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle } from "react-native-reanimated"
 import { Product as ProductType } from "@/types/list"
 import { useProductsListStore } from "@/stores/useProductsListStore"
 import Product from "@/components/products-list/product"
 import { ProductRowSkeleton } from "@/components/native/skeleton"
 import useThemes, { TintKey } from "@/hooks/themes/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
+import useKeyboardOffset from "@/hooks/useKeyboardOffset"
 import { EmptyState } from "@/components/ui"
 import { HEADER_HEIGHT } from "@/lib/constants"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/lib/theme"
@@ -54,11 +55,20 @@ function SectionHeader({ title, count, tint }: { title: string; count: number; t
 }
 
 // Shown between the header and the composer once the list has loaded empty.
-const ListEmpty = () => (
-    <View style={styles.empty}>
-        <EmptyState mood="happy" title="All done!" body="Nothing left to buy. Add something below." />
-    </View>
-)
+function ListEmpty() {
+    const keyboardOffset = useKeyboardOffset()
+
+    // Stays centred in the space the keyboard leaves.
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: -keyboardOffset.get() / 2 }],
+    }))
+
+    return (
+        <Animated.View style={[styles.empty, animatedStyle]}>
+            <EmptyState mood="happy" title="All done!" body="Nothing left to buy. Add something below." />
+        </Animated.View>
+    )
+}
 
 export default function List({ openEditModal, setProduct, onScroll }: Props) {
     const products = useProductsListStore((state) => state.products)
@@ -169,6 +179,7 @@ export default function List({ openEditModal, setProduct, onScroll }: Props) {
             data={rows}
             keyExtractor={keyExtractor}
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={[styles.contentContainer, topSpacing, rows.length === 0 && styles.emptyContainer]}
             renderItem={renderItem}
             ListEmptyComponent={ListEmpty}

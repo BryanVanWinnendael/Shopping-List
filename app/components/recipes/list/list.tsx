@@ -141,6 +141,7 @@ export default function RecipesList({
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={refresh} />}
             renderItem={renderRecipe}
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={styles.content}
             ListEmptyComponent={emptyComponent}
             ListFooterComponent={

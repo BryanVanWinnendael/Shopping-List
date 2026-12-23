@@ -68,6 +68,7 @@ export default function CountryInput({ value, onChange }: Props) {
                             data={filtered}
                             keyExtractor={(item) => item.name}
                             showsVerticalScrollIndicator={false}
+                            automaticallyAdjustKeyboardInsets
                             keyboardShouldPersistTaps="handled"
                             style={styles.list}
                             ItemSeparatorComponent={() => <RowDivider inset={SPACING.l + 34} />}

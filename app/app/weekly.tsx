@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native"
 import Input from "@/components/weekly/input"
 import List from "@/components/weekly/list"
 import { useWeeklyProducts } from "@/hooks/weekly/useWeeklyProducts"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 
 export default function Weekly() {
@@ -17,14 +18,14 @@ export default function Weekly() {
                 loading={states.loading}
             />
 
-            <View pointerEvents="box-none" style={styles.inputOverlay}>
+            <KeyboardDock style={styles.inputOverlay}>
                 <Input
                     createCronProduct={actions.createCronProduct}
                     setProduct={actions.setProduct}
                     product={states.product}
                     loading={states.loading}
                 />
-            </View>
+            </KeyboardDock>
         </View>
     )
 }

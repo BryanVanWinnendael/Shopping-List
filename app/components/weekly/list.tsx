@@ -75,6 +75,7 @@ export default function List({ deleteCronProduct, cronProducts, getCronProducts,
 
             <FlatList
                 showsVerticalScrollIndicator={false}
+                automaticallyAdjustKeyboardInsets
                 contentContainerStyle={styles.content}
                 data={cronProducts}
                 renderItem={({ item }) => renderItem(item)}

@@ -12,6 +12,7 @@ import { Modal } from "@/components/inputs/update/modal"
 import ProductInput from "@/components/inputs/productInput"
 import { useUpdateProduct } from "@/hooks/products-list/useUpdateProduct"
 import { useUpdateProductModal } from "@/hooks/products-list/useUpdateProductModal"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 
 const SCROLL_THRESHOLD = 3
@@ -85,11 +86,11 @@ export default function Index() {
                     onScroll={handleScroll}
                 />
 
-                <View pointerEvents="box-none" style={styles.inputOverlay}>
+                <KeyboardDock style={styles.inputOverlay}>
                     <Animated.View style={[styles.animatedInput, inputAnimatedStyle]}>
                         <ProductInput onFocus={handleInputFocus} onBlur={handleInputBlur} />
                     </Animated.View>
-                </View>
+                </KeyboardDock>
             </View>
 
             <Modal

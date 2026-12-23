@@ -1,14 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import {
-    ActivityIndicator,
-    FlatList,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native"
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native"
 import { useGlobalSearchParams } from "expo-router"
 import { ArrowUp, Check, ChevronDown, ChevronUp, CircleAlert, RotateCcw, SquarePen, Undo2 } from "lucide-react-native"
 import LiquidGlassView from "@/components/native/liquidGlassView"
@@ -17,6 +8,7 @@ import * as Haptics from "expo-haptics"
 import Markdown from "react-native-markdown-display"
 import Mascot, { MascotArt, MascotMood } from "@/components/mascot"
 import { Chip, DisplayText } from "@/components/ui"
+import KeyboardPadding from "@/components/native/keyboardPadding"
 import useThemes from "@/hooks/themes/useThemes"
 import { getActionContext, getAiContext, getPageTitle, isAdminPage, prepareAiContext } from "@/lib/ai/context"
 import { getSuggestions } from "@/lib/ai/suggestions"
@@ -535,11 +527,7 @@ export default function ChatView({ pathname, provider }: Props) {
                 </View>
             )}
 
-            <KeyboardAvoidingView
-                style={styles.keyboard}
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                keyboardVerticalOffset={0}
-            >
+            <KeyboardPadding style={styles.keyboard}>
                 <FlatList
                     ref={listRef}
                     data={isWelcome ? [] : messages}
@@ -620,7 +608,7 @@ export default function ChatView({ pathname, provider }: Props) {
                         </PressableScale>
                     </LiquidGlassView>
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardPadding>
         </View>
     )
 }

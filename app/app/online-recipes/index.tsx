@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 import useOnlineRecipes from "@/hooks/recipes/useOnlineRecipes"
 import { List } from "@/components/online-recipes/list"
@@ -33,17 +34,19 @@ export default function OnlineRecipes() {
                 searching={states.isSearching}
             />
 
-            <SearchBar
-                value={states.query}
-                onChange={actions.updateQuery}
-                focused={searchFocused}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-            />
+            <KeyboardDock>
+                <SearchBar
+                    value={states.query}
+                    onChange={actions.updateQuery}
+                    focused={searchFocused}
+                    onFocus={() => setSearchFocused(true)}
+                    onBlur={() => setSearchFocused(false)}
+                />
 
-            <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
+                <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
 
-            <OnlineRecipeFilters filter={states.filter} onApply={actions.setFilters} />
+                <OnlineRecipeFilters filter={states.filter} onApply={actions.setFilters} />
+            </KeyboardDock>
         </View>
     )
 }

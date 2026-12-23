@@ -46,6 +46,7 @@ export default function List({ traces, loading, onEndReached, refreshing, onRefr
             onEndReachedThreshold={0.5}
             refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             showsVerticalScrollIndicator={false}
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
             ListEmptyComponent={
                 isInitialLoading ? (

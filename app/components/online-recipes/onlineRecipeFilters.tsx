@@ -1,11 +1,12 @@
 import { useRef, useState } from "react"
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
 import { ChevronDown, ChevronUp, ListFilter, Search } from "lucide-react-native"
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 import { PressableScale } from "pressto"
 import AppBottomSheet, { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 import LiquidGlassView from "@/components/native/liquidGlassView"
 import { Card, Chip, DisplayText, PillButton } from "@/components/ui"
+import KeyboardPadding from "@/components/native/keyboardPadding"
 import useThemes from "@/hooks/themes/useThemes"
 import { COURSES, DISHES, KITCHENS, SPECIALS } from "@/lib/constants"
 import {
@@ -163,11 +164,7 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                 onClose={handleClose}
                 backgroundMode="adaptive"
             >
-                <KeyboardAvoidingView
-                    style={styles.container}
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    keyboardVerticalOffset={0}
-                >
+                <KeyboardPadding style={styles.container}>
                     <View style={styles.inner}>
                         <View style={styles.header}>
                             <DisplayText style={styles.headerTitle}>Filter recipes</DisplayText>
@@ -298,7 +295,7 @@ export default function OnlineRecipeFilters({ filter, onApply }: Props) {
                             <PillButton label="Show results" onPress={showResults} style={styles.applyButton} />
                         </View>
                     </View>
-                </KeyboardAvoidingView>
+                </KeyboardPadding>
             </AppBottomSheet>
         </>
     )

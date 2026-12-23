@@ -1,19 +1,11 @@
-import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    type ScrollViewInstance,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native"
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, TextInput, View } from "react-native"
 import { RefObject, useRef } from "react"
 import { useRecipesStore } from "@/stores/useRecipesStore"
 import MealTypeSegment from "@/components/recipes/mealTypeSegment"
 import Field from "@/components/recipes/filter/field"
 import CountriesFilter from "@/components/recipes/filter/countriesFilter"
 import SheetHeader from "@/components/recipes/sheetHeader"
+import KeyboardPadding from "@/components/native/keyboardPadding"
 import useThemes from "@/hooks/themes/useThemes"
 import CustomSwitch from "@/components/customSwitch"
 import { MealType } from "@/types/generated/models/meal_type"
@@ -54,11 +46,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
             backgroundMode="adaptive"
             backgroundColor={vars.backgroundColor}
         >
-            <KeyboardAvoidingView
-                style={styles.container}
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                keyboardVerticalOffset={0}
-            >
+            <KeyboardPadding style={styles.container}>
                 <View style={styles.inner}>
                     <SheetHeader title="Filter recipes" />
 
@@ -181,7 +169,7 @@ export default function BottomSheet({ sheetRef, onClose }: Props) {
                         <PillButton label="Show results" onPress={onClose} style={styles.applyButton} />
                     </View>
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardPadding>
         </AppBottomSheet>
     )
 }

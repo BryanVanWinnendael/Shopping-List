@@ -1,9 +1,10 @@
-import { KeyboardAvoidingView, Modal as NativeModal, Platform, Pressable, StyleSheet, View } from "react-native"
+import { Modal as NativeModal, Pressable, StyleSheet, View } from "react-native"
 
 import ProductPreview from "@/components/products-list/productPreview"
 import CloseButton from "@/components/inputs/update/closeButton"
 import ProductInput from "@/components/inputs/update/productInput"
 import { DisplayText, PillButton } from "@/components/ui"
+import KeyboardPadding from "@/components/native/keyboardPadding"
 import useThemes from "@/hooks/themes/useThemes"
 import { BORDER_RADIUS_XL, SPACING } from "@/lib/theme"
 import { Product } from "@/types/list"
@@ -22,7 +23,7 @@ export function Modal({ isOpen, closeUpdateModal, product, name, updateName, upd
 
     return (
         <NativeModal transparent animationType="fade" visible={isOpen} onRequestClose={closeUpdateModal}>
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.fill}>
+            <KeyboardPadding style={styles.fill} androidBehavior="height">
                 {/* Tapping the dimmed ground closes, like before. */}
                 <Pressable
                     onPress={closeUpdateModal}
@@ -55,7 +56,7 @@ export function Modal({ isOpen, closeUpdateModal, product, name, updateName, upd
                         <PillButton label="Save" onPress={updateProduct} style={styles.action} />
                     </View>
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardPadding>
         </NativeModal>
     )
 }

@@ -3,6 +3,7 @@ import List from "@/components/logs/list"
 import ClearButton from "@/components/logs/clearButton"
 
 import { useLogs } from "@/hooks/logs/useLogs"
+import KeyboardDock from "@/components/native/keyboardDock"
 import useThemes from "@/hooks/themes/useThemes"
 import { SearchBar } from "@/components/logs/searchBar"
 
@@ -13,10 +14,6 @@ export default function Logs() {
 
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
-            <SearchBar value={states.query} updateQuery={actions.updateQuery} />
-
-            <ClearButton clearLogs={actions.deleteLogs} loading={states.loadingDelete} />
-
             <List
                 traces={states.traces}
                 loading={states.loading}
@@ -24,6 +21,11 @@ export default function Logs() {
                 onRefresh={actions.refresh}
                 onEndReached={actions.getNextPage}
             />
+
+            <KeyboardDock>
+                <SearchBar value={states.query} updateQuery={actions.updateQuery} />
+                <ClearButton clearLogs={actions.deleteLogs} loading={states.loadingDelete} />
+            </KeyboardDock>
         </View>
     )
 }
