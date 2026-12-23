@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import ColorPicker, { type ColorFormatsObject, HueCircular, Panel1 } from "reanimated-color-picker"
-import { useModalAnimation } from "@/hooks/useModalAnimation"
+import { useModalState } from "@/hooks/useModalState"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import { User } from "@/types"
@@ -20,7 +20,7 @@ export default function UserColor({ user }: Props) {
     const userColors = useSettingsStore((state) => state.userColors)
     const setUserColors = useSettingsStore((state) => state.setUserColors)
 
-    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
+    const { visible: modalVisible, open: openModal, close: closeModal } = useModalState()
 
     const resetColor = vars.secondaryTextColor
 
@@ -74,7 +74,6 @@ export default function UserColor({ user }: Props) {
             <SettingsModal
                 visible={modalVisible}
                 onClose={closeModal}
-                animatedStyle={animatedStyle}
                 title={`${user}'s color`}
                 subtitle="Used for their name on list items"
                 actions={

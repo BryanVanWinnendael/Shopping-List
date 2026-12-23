@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import Slider from "@react-native-community/slider"
-import { useModalAnimation } from "@/hooks/useModalAnimation"
+import { useModalState } from "@/hooks/useModalState"
 import * as Haptics from "expo-haptics"
 import CategoryIcon from "@/components/categoryIcon"
 import { useSettingsStore } from "@/stores/useSettingsStore"
@@ -18,7 +18,7 @@ export default function FontSize() {
     const fontSize = useSettingsStore((state) => state.fontSize)
     const setFontSize = useSettingsStore((state) => state.setFontSize)
 
-    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
+    const { visible: modalVisible, open: openModal, close: closeModal } = useModalState()
     const [tempFontSize, setTempFontSize] = useState(fontSize)
 
     const getTextSize = tempFontSize / 2
@@ -57,7 +57,6 @@ export default function FontSize() {
             <SettingsModal
                 visible={modalVisible}
                 onClose={closeModal}
-                animatedStyle={animatedStyle}
                 title="Text size"
                 subtitle="How big products read in the lists"
                 actions={

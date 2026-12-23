@@ -56,6 +56,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
+- Settings dialogs: `SettingsModal`, a floating card that slides up from the bottom edge and can be dragged down. No fades.
 - Bottom sheets: cream background, 32 corners, a rounded title at the top.
 - Icons: lucide at strokeWidth ~2.2, or SF Symbols via `expo-symbols`. Never emoji or unicode glyphs as icons.
 

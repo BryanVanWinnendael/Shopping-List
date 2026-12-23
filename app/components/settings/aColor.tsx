@@ -2,7 +2,7 @@ import { useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { Palette } from "lucide-react-native"
 import ColorPicker, { type ColorFormatsObject, HueCircular, Panel1 } from "reanimated-color-picker"
-import { useModalAnimation } from "@/hooks/useModalAnimation"
+import { useModalState } from "@/hooks/useModalState"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/stores/useSettingsStore"
 import CustomSwitch from "@/components/customSwitch"
@@ -18,7 +18,7 @@ export default function AColor() {
     const setAColor = useSettingsStore((state) => state.setAColor)
     const setAColorUse = useSettingsStore((state) => state.setAColorUse)
 
-    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
+    const { visible: modalVisible, open: openModal, close: closeModal } = useModalState()
     const [pickedColor, setPickedColor] = useState(aColor)
 
     const onColorPick = (color: ColorFormatsObject) => {
@@ -70,7 +70,6 @@ export default function AColor() {
             <SettingsModal
                 visible={modalVisible}
                 onClose={closeModal}
-                animatedStyle={animatedStyle}
                 title="Accent color"
                 subtitle="Pick the color of buttons and highlights"
                 actions={

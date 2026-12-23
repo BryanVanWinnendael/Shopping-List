@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native"
-import { useModalAnimation } from "@/hooks/useModalAnimation"
+import { useModalState } from "@/hooks/useModalState"
 import updates from "@/assets/updates.json"
 import useThemes from "@/hooks/themes/useThemes"
 import { Sparkles } from "lucide-react-native"
@@ -11,7 +11,7 @@ import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/li
 export default function Update() {
     const { vars } = useThemes()
 
-    const { visible: modalVisible, open: openModal, close: closeModal, animatedStyle } = useModalAnimation()
+    const { visible: modalVisible, open: openModal, close: closeModal } = useModalState()
 
     return (
         <>
@@ -26,7 +26,6 @@ export default function Update() {
             <SettingsModal
                 visible={modalVisible}
                 onClose={closeModal}
-                animatedStyle={animatedStyle}
                 title="Release notes"
                 subtitle="Latest app improvements and updates"
                 actions={<PillButton label="Done" onPress={closeModal} style={styles.flex1} />}
