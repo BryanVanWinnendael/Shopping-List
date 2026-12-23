@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker"
 import { Country, Ingredient, UpdateRecipeRequest } from "@/types/recipes"
 import { Recipe } from "@/types/generated/models/recipe"
 import { MealType } from "@/types/generated/models/meal_type"
+import { cleanIngredients, cleanInstructions } from "@/lib/recipeRows"
 import { BottomSheetRef } from "@/components/native/bottom-sheet/appBottomSheet"
 
 function convertToCountry(countryStr?: string | null): Country | null {
@@ -42,64 +43,9 @@ export function useUpdateRecipeForm(recipe: Recipe) {
         bottomSheetRef.current?.close()
     }, [])
 
-    const createInstruction = () => {
-        setInstructions((prev) => [...prev, ""])
-    }
-
-    const updateInstruction = (index: number, value: string) => {
-        setInstructions((prev) => {
-            const updated = [...prev]
-            updated[index] = value
-            return updated
-        })
-    }
-
-    const deleteInstruction = (index: number) => {
-        setInstructions((prev) => prev.filter((_, i) => i !== index))
-    }
-
-    const createIngredient = () => {
-        setIngredients((prev) => [...prev, { product: "", type: "text" }])
-    }
-
-    const updateIngredient = (index: number, updates: Partial<Ingredient>) => {
-        setIngredients((prev) => {
-            const copy = [...prev]
-            copy[index] = { ...copy[index], ...updates }
-            return copy
-        })
-    }
-
-    const deleteIngredientImage = (index: number) => {
-        setIngredients((prev) => {
-            const copy = [...prev]
-            const product = copy[index]
-            if (product.url) {
-                setImagesToDelete((images) => [...images, product.url!])
-            }
-
-            copy[index] = {
-                ...product,
-                image: undefined,
-                url: null,
-                type: "text",
-            }
-
-            return copy
-        })
-    }
-
-    const deleteIngredient = (index: number) => {
-        setIngredients((prev) => {
-            const product = prev[index]
-
-            if (product?.url) {
-                setImagesToDelete((images) => [...images, product.url!])
-            }
-
-            return prev.filter((_, i) => i !== index)
-        })
-    }
+    const markImageForDeletion = useCallback((url: string) => {
+        setImagesToDelete((prev) => [...prev, url])
+    }, [])
 
     const setBannerImage = (uri: string | null, image: ImagePicker.ImagePickerAsset | null) => {
         if (typeof banner === "string") {
@@ -156,12 +102,12 @@ export function useUpdateRecipeForm(recipe: Recipe) {
             public: publicRecipe,
             image,
             banner: newBanner,
-            instructions,
+            instructions: cleanInstructions(instructions),
             source,
             mealType,
             country: countryObject ? `${countryObject.flag} ${countryObject.name}` : null,
             time,
-            ingredients,
+            ingredients: cleanIngredients(ingredients),
             user,
             persons,
         }
@@ -184,18 +130,14 @@ export function useUpdateRecipeForm(recipe: Recipe) {
         actions: {
             setTitle,
             setPublicRecipe,
-            updateInstruction,
-            createInstruction,
-            deleteInstruction,
+            setInstructions,
             setSource,
             setCountryObject,
             setMealType,
             setPersons,
             setTime,
-            createIngredient,
-            updateIngredient,
-            deleteIngredientImage,
-            deleteIngredient,
+            setIngredients,
+            markImageForDeletion,
             setBannerImage,
             getUpdateRecipeRequest,
             close,

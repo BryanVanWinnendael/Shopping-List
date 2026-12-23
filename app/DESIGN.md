@@ -46,13 +46,14 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 
 - One column, 16 px side padding, 24 px between sections. Group rows inside one card with inset hairlines, not one card per row (product rows on the home list are the exception: they're the content).
 - Every drawer screen has a floating header (menu button left, title pill right) drawn by `components/drawer/drawerScene.tsx`. Content starts below it via `useHeaderInset()`.
-- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent. Wrap it in `KeyboardDock` so it rides up with the keyboard, and give the list `automaticallyAdjustKeyboardInsets`. Inputs in sheets and modals use `KeyboardPadding`; don't use `KeyboardAvoidingView` (it lands after the keyboard).
+- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent. Wrap it in `KeyboardDock` so it rides up with the keyboard, and give the list `automaticallyAdjustKeyboardInsets`. Inputs in sheets and modals use `KeyboardPadding`; don't use `KeyboardAvoidingView` (it lands after the keyboard). A sheet form with a floating button at the bottom uses `useRevealInput`, because the button rides up with the keyboard and would cover the input.
 
 ## Components
 
 - Buttons: `PillButton` (primary filled accent, ghost quiet fill, danger soft red), 50 pt tall. `RoundButton` 44 pt for icon actions.
 - Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-colored text, or a white thumb on a pill track.
 - Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
+- Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
 - Bottom sheets: cream background, 32 corners, a rounded title at the top.
