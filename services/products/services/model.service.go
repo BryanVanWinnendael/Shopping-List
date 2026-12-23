@@ -13,12 +13,19 @@ import (
 	"shopping-list/shared/contracts"
 	sharedModels "shopping-list/shared/models"
 	"strings"
+	"sync"
 )
 
 // Prediction model based on Naive Bayes
 // Splits text into words/bigrams and counts the number of times each word appears in each category
 
+// How much a word counts in a category that doesn't have it. With 1 the unknown words drown out the
+// known ones, since the list has few products for each category; 0.1 scored best on the real list.
+const smoothing = 0.1
+
 type ModelService struct {
+	// Guards naiveBayes, which training replaces while others predict with it
+	mu         sync.RWMutex
 	naiveBayes *models.NaiveBayes
 }
 
@@ -34,7 +41,9 @@ func (ms *ModelService) TrainModel() (*contracts.TrainModelResponse, error) {
 		return nil, err
 	}
 
-	train(data, ms.naiveBayes)
+	// Start with an empty model, or everything in the list is counted again with every training
+	nb := NewNaiveBayes()
+	train(data, nb)
 
 	modelPath := filepath.Join(config.Vars.DataDir, config.Vars.ModelFile)
 	file, err := os.Create(modelPath)
@@ -44,13 +53,15 @@ func (ms *ModelService) TrainModel() (*contracts.TrainModelResponse, error) {
 	defer closeFile(file)
 
 	encoder := gob.NewEncoder(file)
-	if err := encoder.Encode(ms.naiveBayes); err != nil {
+	if err := encoder.Encode(nb); err != nil {
 		return nil, err
 	}
 
+	ms.setModel(nb)
+
 	correct := 0
 	for _, d := range data {
-		pred := getBestClass(d.Item, ms.naiveBayes)
+		pred := getBestClass(d.Item, nb)
 		if pred == d.Category {
 			correct++
 		}
@@ -74,7 +85,19 @@ func (ms *ModelService) LoadModel() error {
 	}
 	defer closeFile(file)
 
-	return gob.NewDecoder(file).Decode(ms.naiveBayes)
+	nb := NewNaiveBayes()
+	if err := gob.NewDecoder(file).Decode(nb); err != nil {
+		return err
+	}
+
+	ms.setModel(nb)
+	return nil
+}
+
+func (ms *ModelService) setModel(nb *models.NaiveBayes) {
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+	ms.naiveBayes = nb
 }
 
 func (ms *ModelService) trainAndSave() error {
@@ -83,11 +106,14 @@ func (ms *ModelService) trainAndSave() error {
 }
 
 func (ms *ModelService) Predict(item string) (sharedModels.Category, error) {
-	if ms.naiveBayes == nil {
+	ms.mu.RLock()
+	nb := ms.naiveBayes
+	ms.mu.RUnlock()
 
+	if nb == nil {
 		return "", errors.New("model not loaded, call TrainModel or LoadModel first")
 	}
-	return getBestClass(item, ms.naiveBayes), nil
+	return getBestClass(item, nb), nil
 }
 
 func getBestClass(text string, nb *models.NaiveBayes) sharedModels.Category {
@@ -109,8 +135,8 @@ func getBestClass(text string, nb *models.NaiveBayes) sharedModels.Category {
 			wordCount := nb.WordCounts[class][token]
 
 			score += weight * math.Log(
-				float64(wordCount+1)/
-					float64(nb.ClassCounts[class]+len(nb.Vocabulary)),
+				(float64(wordCount)+smoothing)/
+					(float64(nb.ClassCounts[class])+smoothing*float64(len(nb.Vocabulary))),
 			)
 		}
 
@@ -186,9 +212,13 @@ func loadCSV() ([]models.TrainingData, error) {
 		if len(rec) < 2 {
 			continue
 		}
+		category := strings.TrimSpace(rec[1])
+		if category == "" {
+			continue
+		}
 		data = append(data, models.TrainingData{
 			Item:     rec[0],
-			Category: sharedModels.Category(rec[1]),
+			Category: sharedModels.Category(category),
 		})
 	}
 	return data, nil

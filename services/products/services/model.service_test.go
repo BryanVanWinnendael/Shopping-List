@@ -1,6 +1,7 @@
 package services
 
 import (
+	"fmt"
 	"os"
 	"shopping-list/products/internal/config"
 	"shopping-list/products/models"
@@ -59,6 +60,70 @@ func TestTrainModel(t *testing.T) {
 	})
 }
 
+func TestTrainModelAgain(t *testing.T) {
+	t.Run("Given trained model, When TrainModel again, Then products are counted once", func(t *testing.T) {
+		// given
+		setupCategories(t, []byte("item,category\napple,fruit\nbanana,fruit\ncarrot,vegetable"))
+		setupModel(t)
+		ms := NewModelService(NewNaiveBayes())
+
+		// when
+		for range 3 {
+			if _, err := ms.TrainModel(); err != nil {
+				t.Fatalf("expected no error, got %v", err)
+			}
+		}
+
+		// then
+		if ms.naiveBayes.TotalDocs != 3 || ms.naiveBayes.WordCounts["fruit"]["apple"] != 1 {
+			t.Fatalf("expected every product to be counted once, got %+v", ms.naiveBayes)
+		}
+
+		// and the same after a restart
+		loaded := NewModelService(NewNaiveBayes())
+		if err := loaded.LoadModel(); err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if loaded.naiveBayes.TotalDocs != 3 {
+			t.Fatalf("expected 3 products in the saved model, got %d", loaded.naiveBayes.TotalDocs)
+		}
+	})
+
+	t.Run("Given corrected category, When TrainModel again, Then old category is forgotten", func(t *testing.T) {
+		// given
+		setupCategories(t, []byte("item,category\napple,vegetable\ncarrot,vegetable"))
+		setupModel(t)
+		ms := NewModelService(NewNaiveBayes())
+		_, _ = ms.TrainModel()
+
+		// when
+		if err := os.WriteFile(config.Vars.CategoriesFile, []byte("item,category\napple,fruit\ncarrot,vegetable"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		_, _ = ms.TrainModel()
+
+		// then
+		if category, _ := ms.Predict("apple"); category != "fruit" {
+			t.Fatalf("expected fruit, got %s", category)
+		}
+	})
+
+	t.Run("Given category with spaces or none, When TrainModel, Then it is cleaned up", func(t *testing.T) {
+		// given
+		setupCategories(t, []byte("item,category\napple, fruit\nbanana,fruit\ncarrot,"))
+		setupModel(t)
+		ms := NewModelService(NewNaiveBayes())
+
+		// when
+		_, _ = ms.TrainModel()
+
+		// then
+		if len(ms.naiveBayes.ClassCounts) != 1 || ms.naiveBayes.ClassCounts["fruit"] != 2 {
+			t.Fatalf("expected only fruit, got %v", ms.naiveBayes.ClassCounts)
+		}
+	})
+}
+
 func TestLoadModel(t *testing.T) {
 	t.Run("Given no model file, When LoadModel, Then it trains and saves model", func(t *testing.T) {
 		// given
@@ -106,6 +171,24 @@ func TestPredict(t *testing.T) {
 
 		if category == "" {
 			t.Fatalf("expected category, got empty string")
+		}
+	})
+
+	t.Run("Given large category without the word, When Predict, Then the known word decides", func(t *testing.T) {
+		// given
+		data := []models.TrainingData{{Item: "kaas", Category: "dairy"}}
+		for i := range 40 {
+			data = append(data, models.TrainingData{Item: fmt.Sprintf("groente%d", i), Category: "fruit/vegetables"})
+		}
+		nb := createTestNaiveBayes()
+		train(data, nb)
+
+		// when
+		category, _ := NewModelService(nb).Predict("kaas")
+
+		// then
+		if category != "dairy" {
+			t.Fatalf("expected dairy, got %s", category)
 		}
 	})
 
