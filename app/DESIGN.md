@@ -4,12 +4,12 @@ The shopping list shares its visual language with Plouto: soft, warm and rounded
 
 ## Where values live
 
-- Colours: `useThemes().vars` (`hooks/themes/useThemes.ts`). Never hardcode hex in components, except the mascot drawing and pure white/black on photos.
+- Colors: `useThemes().vars` (`hooks/themes/useThemes.ts`). Never hardcode hex in components, except the mascot drawing and pure white/black on photos.
 - Tokens: `lib/theme.ts` (`DISPLAY_FONT`, `SPACING`, `BORDER_RADIUS_*`, `CARD_SHADOW`, `FLOAT_SHADOW`, `MOTION`, dock metrics).
 - Primitives: `components/ui.tsx` (`Card`, `ScreenTitle`, `SectionTitle`, `DisplayText`, `PillButton`, `RoundButton`, `TintBadge`, `Chip`, `EmptyState`, `RowDivider`).
 - Mascot: `components/mascot.tsx` (`Mascot` animated, `MascotArt` static).
 
-## Colours (`vars`)
+## Colors (`vars`)
 
 | var | light | role |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ The shopping list shares its visual language with Plouto: soft, warm and rounded
 | `secondaryBackgroundColor` | `#F3EEE5` | quiet fills: inputs, chips, ghost buttons, pressed rows |
 | `textColor` / `secondaryTextColor` / `tertiaryTextColor` | warm ink / muted / strong | text |
 | `borderColor` | `#ECE5D8` | hairlines between rows inside one card |
-| `accentColor` / `onAccentColor` / `accentSoftColor` | garden green | the one action colour, text on it, its soft field |
+| `accentColor` / `onAccentColor` / `accentSoftColor` | garden green | the one action color, text on it, its soft field |
 | `dangerColor` / `dangerSoftColor` | | delete only |
 | `tints.{mint,sky,lilac,butter,peach}` + `dots.*` | pastel fields + solid swatches | meaning, not decoration |
 | `cardShadow` / `floatShadow` | warm lift in light, `null` in dark | spread into a style array |
@@ -39,7 +39,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Cards 24 (`BORDER_RADIUS_L`), hero cards and sheets 32 (`BORDER_RADIUS_XL`), inset tiles 18 (`BORDER_RADIUS_M`), badges 34 % of their size, pills fully round. Pair radii with `borderCurve: "continuous"`.
 - Light: white cards on cream with `vars.cardShadow`; floating controls with `vars.floatShadow`. Tinted cards have no shadow. Dark: no shadows, depth is the tonal step.
 - No borders on cards, no gradients, no glows.
-- Floating controls (docked search bars and composers, FABs, the menu button, the header pill, round buttons over photos) are frosted glass via `LiquidGlassView`, like Plouto's tab bar: a blur with a warm ~85 % tint of the page colour, a hairline rim and the float shadow. Solid surface on Android and with Reduce Transparency. Pass `tintColor` for a filled button (e.g. the accent FAB). Don't put `overflow: "hidden"` on it; the glass layer clips itself.
+- Floating controls (docked search bars and composers, FABs, the menu button, the header pill, round buttons over photos) are frosted glass via `LiquidGlassView`, like Plouto's tab bar: a blur with a warm ~85 % tint of the page color, a hairline rim and the float shadow. Solid surface on Android and with Reduce Transparency. Pass `tintColor` for a filled button (e.g. the accent FAB). Don't put `overflow: "hidden"` on it; the glass layer clips itself.
 - Cards, rows and sheets stay solid: glass is only for things that float over content.
 
 ## Layout
@@ -51,7 +51,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 ## Components
 
 - Buttons: `PillButton` (primary filled accent, ghost quiet fill, danger soft red), 50 pt tall. `RoundButton` 44 pt for icon actions.
-- Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-coloured text, or a white thumb on a pill track.
+- Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-colored text, or a white thumb on a pill track.
 - Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Bottom sheets: cream background, 32 corners, a rounded title at the top.
@@ -67,6 +67,6 @@ Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, da
 
 ## Don'ts
 
-- No second accent colour, no gradients, no card borders, no uppercase labels. Glass only on floating controls.
-- Don't hardcode colours or font sizes that a token covers.
+- No second accent color, no gradients, no card borders, no uppercase labels. Glass only on floating controls.
+- Don't hardcode colors or font sizes that a token covers.
 - The mascot never scolds and never appears more than once per screen.

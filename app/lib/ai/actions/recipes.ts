@@ -200,9 +200,9 @@ type FavoriteResult = { title?: string; favorite?: boolean; error?: string; befo
 
 export const favoriteRecipe: AiAction<RecipeQuery & { favorite?: boolean }, FavoriteResult> = {
     name: "favorite_recipe",
-    label: "Updating favourites",
+    label: "Updating favorites",
     changesData: true,
-    description: "Add a saved recipe to the favourites (favorite: true) or take it off (favorite: false).",
+    description: "Add a saved recipe to the favorites (favorite: true) or take it off (favorite: false).",
     parameters: {
         type: "object",
         properties: { ...recipeParams, favorite: { type: "boolean", description: "Defaults to true." } },
@@ -211,7 +211,7 @@ export const favoriteRecipe: AiAction<RecipeQuery & { favorite?: boolean }, Favo
         const found = await findRecipe(args, context)
         if (!("recipe" in found)) return found
         const { id, title } = found.recipe
-        if (!id) return { error: "Online recipes can't be favourites. Save it to the user's recipes first." }
+        if (!id) return { error: "Online recipes can't be favorites. Save it to the user's recipes first." }
 
         const summary = knownSummaries().find((item) => item.id === id) ?? (await recipesClient.getRecipe(id))
         if (!summary) return { error: "Could not load that recipe." }
@@ -226,7 +226,7 @@ export const favoriteRecipe: AiAction<RecipeQuery & { favorite?: boolean }, Favo
         title && before
             ? {
                   ok: true,
-                  text: favorite ? `${title} is a favourite` : `${title} is no longer a favourite`,
+                  text: favorite ? `${title} is a favorite` : `${title} is no longer a favorite`,
                   undo: () => useRecipesStore.getState().setFavoriteRecipes(before),
               }
             : null,

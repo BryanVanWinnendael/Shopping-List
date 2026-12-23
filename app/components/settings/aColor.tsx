@@ -39,12 +39,12 @@ export default function AColor() {
             <SettingsRow
                 Icon={Palette}
                 tint="mint"
-                title="Accent colour"
-                subtitle="The colour of buttons and highlights"
+                title="Accent color"
+                subtitle="The color of buttons and highlights"
                 right={
                     <Swatch
                         color={aColor}
-                        label="Edit accent colour"
+                        label="Edit accent color"
                         onPress={() => {
                             setPickedColor(aColor)
                             openModal()
@@ -56,8 +56,8 @@ export default function AColor() {
             <RowDivider inset={ROW_DIVIDER_INSET} />
 
             <SettingRow
-                label="Accent colour on the header"
-                description="Applies the accent colour to the app header."
+                label="Accent color on the header"
+                description="Applies the accent color to the app header."
                 value={aColorUse.header}
                 onToggle={() =>
                     setAColorUse({
@@ -71,8 +71,8 @@ export default function AColor() {
                 visible={modalVisible}
                 onClose={closeModal}
                 animatedStyle={animatedStyle}
-                title="Accent colour"
-                subtitle="Pick the colour of buttons and highlights"
+                title="Accent color"
+                subtitle="Pick the color of buttons and highlights"
                 actions={
                     <>
                         <PillButton label="Reset" variant="ghost" onPress={resetToDefault} style={styles.flex1} />

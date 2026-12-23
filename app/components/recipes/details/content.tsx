@@ -60,7 +60,7 @@ export default function RecipeContent({ recipe, open, scrollY }: Props) {
     )
 }
 
-/** Soft tinted info chip: icon in the tint's solid dot colour, ink label. */
+/** Soft tinted info chip: icon in the tint's solid dot color, ink label. */
 function Meta({ Icon, text, tint }: { Icon: LucideIcon; text: string; tint: TintKey }) {
     const { vars } = useThemes()
 

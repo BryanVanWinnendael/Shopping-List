@@ -13,7 +13,7 @@ import { BORDER_RADIUS_FULL } from "@/lib/theme"
 type Props = {
     values: string[]
     selectedIndex: number
-    /** Kept for API compatibility with the native control; colours come from the theme. */
+    /** Kept for API compatibility with the native control; colors come from the theme. */
     appearance?: "light" | "dark"
     onChange: (index: number, value: string) => void
     style?: any

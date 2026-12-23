@@ -123,6 +123,6 @@ export function getAiContext(pathname: string): ChatContext {
             .map((item) => (item.recipe?.title ? `${item.name} (for ${item.recipe.title})` : item.name)),
         weeklyList: weeklyProducts.slice(0, MAX_ITEMS).map((item) => item.product),
         myRecipes: userRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
-        favourites: favoriteRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
+        favorites: favoriteRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
     }
 }

@@ -9,7 +9,7 @@ type Props = {
 }
 
 // Each section gets the tint of its job (see DESIGN.md): peach for my recipes,
-// sky for recipes from others, butter for favourites.
+// sky for recipes from others, butter for favorites.
 const SECTION_STYLE: Record<string, { Icon: LucideIcon; tint: TintKey }> = {
     "Favorite Recipes": { Icon: Star, tint: "butter" },
     "My Recipes": { Icon: ChefHat, tint: "peach" },

@@ -77,7 +77,7 @@ export function RowPill({
     )
 }
 
-/** Round colour swatch that opens a picker. The colour is the user's own pick. */
+/** Round color swatch that opens a picker. The color is the user's own pick. */
 export function Swatch({ color, onPress, label }: { color: string; onPress: () => void; label: string }) {
     const { vars } = useThemes()
 

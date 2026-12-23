@@ -36,7 +36,7 @@ export default function FavoriteButton({ recipe }: Props) {
             accessibilityState={{ selected: isFavorite }}
         >
             <LiquidGlassView style={styles.button}>
-                {/* Favourites wear the butter tint, like their section in the list. */}
+                {/* Favorites wear the butter tint, like their section in the list. */}
                 <Star
                     size={19}
                     strokeWidth={2.3}

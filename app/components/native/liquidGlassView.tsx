@@ -9,7 +9,7 @@ type Props = {
     style?: StyleProp<ViewStyle>
     /** Kept for API compatibility with the old system-glass surface; no effect. */
     isInteractive?: boolean
-    /** Paint a solid colour instead of the frosted glass (e.g. a filled accent FAB). */
+    /** Paint a solid color instead of the frosted glass (e.g. a filled accent FAB). */
     tintColor?: string
     /** Kept for API compatibility with the old system-glass surface; no effect. */
     effectStyle?: "clear" | "regular"

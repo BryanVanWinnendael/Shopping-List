@@ -64,7 +64,7 @@ export default function UserColor({ user }: Props) {
 
             <Swatch
                 color={current}
-                label={`Edit colour for ${user}`}
+                label={`Edit color for ${user}`}
                 onPress={() => {
                     setPickedColor(userColors.colors[user] ?? resetColor)
                     openModal()
@@ -75,7 +75,7 @@ export default function UserColor({ user }: Props) {
                 visible={modalVisible}
                 onClose={closeModal}
                 animatedStyle={animatedStyle}
-                title={`${user}'s colour`}
+                title={`${user}'s color`}
                 subtitle="Used for their name on list items"
                 actions={
                     <>

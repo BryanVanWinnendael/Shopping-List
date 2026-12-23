@@ -6,7 +6,7 @@ import { BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/lib/theme"
 type Props = {
     text1?: string
     text2?: string
-    /** Field colour of the card (a garden tint or the soft danger field). */
+    /** Field color of the card (a garden tint or the soft danger field). */
     backgroundColor: string
     /** The small mascot, or a spinner while something is still in progress. */
     leading: ReactNode

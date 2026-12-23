@@ -22,14 +22,14 @@ export function getCapabilitiesReply(pageTitle: string, adminPage = false) {
 
 - **Manage your list**, weekly list and recipes
 - **Find recipes** online and save them
-- **Change the theme**, accent colour and text size`
+- **Change the theme**, accent color and text size`
     }
 
     return `Here's what I can do, from any screen:
 
 - **Your list** — "add 5 apples", "I got the milk", "make it 6 apples", "clear the list"
 - **Weekly list** — "add milk every week", "put my weekly items on the list"
-- **Recipes** — "add the lasagna ingredients", "make it for 6", "what's missing for lasagna?", "favourite this"
+- **Recipes** — "add the lasagna ingredients", "make it for 6", "what's missing for lasagna?", "favorite this"
 - **New recipes** — "find a quick curry online", "save that recipe", "write me a pasta recipe and save it"
 - **Your own recipes** — "add garlic to my pancakes", "rename it", "make it for 4 for good", "delete it"
 - **Plans** — "plan 3 dinners for this week"

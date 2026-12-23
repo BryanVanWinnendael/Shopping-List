@@ -57,7 +57,7 @@ export function getSuggestions(pathname: string): string[] {
             "Add everything to my list",
             "Make it for 2 persons",
             "What's missing from my list?",
-            "Add to favourites",
+            "Add to favorites",
         ]
     }
 
@@ -72,9 +72,9 @@ export function getSuggestions(pathname: string): string[] {
     if (pathname === "/settings") {
         return [
             theme === "light" ? "Switch to dark mode" : "Switch to light mode",
-            "Make the accent colour purple",
+            "Make the accent color purple",
             "Make the list text bigger",
-            "Reset the accent colour",
+            "Reset the accent color",
         ]
     }
 

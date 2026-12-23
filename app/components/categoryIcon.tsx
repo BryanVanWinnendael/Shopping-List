@@ -71,7 +71,7 @@ function CategoryIcon({ category, size = 48, svgSizeSmaller = null }: Props) {
     const { vars } = useThemes()
     const safeCategory: Category = category in categoryTints ? category : "remaining"
     const tint = categoryTints[safeCategory]
-    // Soft tinted square with the glyph in the tint's solid swatch; cut-outs use the field colour.
+    // Soft tinted square with the glyph in the tint's solid swatch; cut-outs use the field color.
     const bg = vars.tints[tint]
     const fg = vars.dots[tint]
 

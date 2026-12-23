@@ -4,12 +4,12 @@ import { Theme } from "@/types"
 
 const THEME_KEY = "app_theme"
 
-// Garden green: the one action colour. Dark appearances swap it for the
+// Garden green: the one action color. Dark appearances swap it for the
 // lighter GARDEN_GREEN_DARK so it keeps its contrast (see useThemes).
 export const DEFAULT_ACOLOR = "#237A4E"
 export const GARDEN_GREEN_DARK = "#5CC48A"
 // The previous default (iOS systemBlue). A stored copy of it means the user
-// never picked a colour, so it is migrated to the new default on load.
+// never picked a color, so it is migrated to the new default on load.
 export const LEGACY_DEFAULT_ACOLOR = "#007AFF"
 export const DEFAULT_ACOLORUSE = {
     header: false,

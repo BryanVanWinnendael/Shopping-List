@@ -17,8 +17,8 @@ export default function UserColors() {
         <SettingsRow
             Icon={Users}
             tint="lilac"
-            title="User colours"
-            subtitle="Give each person's name its own colour"
+            title="User colors"
+            subtitle="Give each person's name its own color"
             right={
                 <CustomSwitch
                     value={userColors.enabled}

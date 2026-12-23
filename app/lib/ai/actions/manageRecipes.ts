@@ -14,7 +14,7 @@ import { ActionContext, AiAction } from "./types"
 /**
  * Editing and deleting saved recipes, with the app's own rules:
  * - only the user who made a recipe may change or delete it (same as the edit button);
- * - a favourite can't be deleted until it's unfavourited (same as the delete button).
+ * - a favorite can't be deleted until it's unfavorited (same as the delete button).
  */
 
 const MEAL_TYPES: MealType[] = ["Breakfast", "Lunch", "Dinner", "Dessert"]
@@ -225,7 +225,7 @@ export const deleteRecipe: AiAction<DeleteArgs, DeleteResult> = {
     label: "Deleting the recipe",
     changesData: true,
     description:
-        "Delete one of the user's own saved recipes (only allowed for recipes they made). Always ask first and only call with confirmed: true after a clear yes. A favourite must be unfavourited first (favorite_recipe with favorite: false) — offer to do that.",
+        "Delete one of the user's own saved recipes (only allowed for recipes they made). Always ask first and only call with confirmed: true after a clear yes. A favorite must be unfavorited first (favorite_recipe with favorite: false) — offer to do that.",
     parameters: {
         type: "object",
         properties: {
@@ -241,7 +241,7 @@ export const deleteRecipe: AiAction<DeleteArgs, DeleteResult> = {
         const recipe = found.recipe
 
         if (useRecipesStore.getState().favoriteRecipes.some((item) => item.id === recipe.id)) {
-            return { error: `"${recipe.title}" is a favourite. It has to be unfavourited before it can be deleted.` }
+            return { error: `"${recipe.title}" is a favorite. It has to be unfavorited before it can be deleted.` }
         }
         if (!args.confirmed) {
             return {

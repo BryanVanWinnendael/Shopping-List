@@ -106,17 +106,17 @@ const HEX = /^#[0-9a-f]{6}$/i
 
 export const changeAccentColor: AiAction<{ color?: string }, { color?: string; before?: string; error?: string }> = {
     name: "change_accent_color",
-    label: "Changing the accent colour",
+    label: "Changing the accent color",
     changesData: true,
-    description: `Change the accent colour (buttons and highlights). Pass a hex colour like '#7C5CFF'; pick a pleasant, readable shade when the user names a colour ('purple', 'ocean blue'). 'default' resets it to the garden green.`,
+    description: `Change the accent color (buttons and highlights). Pass a hex color like '#7C5CFF'; pick a pleasant, readable shade when the user names a color ('purple', 'ocean blue'). 'default' resets it to the garden green.`,
     parameters: {
         type: "object",
-        properties: { color: { type: "string", description: "Hex colour '#RRGGBB', or 'default'." } },
+        properties: { color: { type: "string", description: "Hex color '#RRGGBB', or 'default'." } },
         required: ["color"],
     },
     async run({ color }) {
         const next = color?.trim().toLowerCase() === "default" ? DEFAULT_ACOLOR : color?.trim()
-        if (!next || !HEX.test(next)) return { error: "Pass a hex colour like '#7C5CFF'." }
+        if (!next || !HEX.test(next)) return { error: "Pass a hex color like '#7C5CFF'." }
         const { aColor: before, setAColor } = useSettingsStore.getState()
         setAColor(next.toUpperCase())
         return { color: next.toUpperCase(), before }
@@ -125,7 +125,7 @@ export const changeAccentColor: AiAction<{ color?: string }, { color?: string; b
         color && before
             ? {
                   ok: true,
-                  text: color === DEFAULT_ACOLOR ? "Accent colour reset" : `Accent colour is now ${color}`,
+                  text: color === DEFAULT_ACOLOR ? "Accent color reset" : `Accent color is now ${color}`,
                   undo: async () => useSettingsStore.getState().setAColor(before),
               }
             : null,

@@ -101,7 +101,7 @@ function makeVars(theme: Theme, aColor: string, fontSize: number) {
     const isLight = theme === "light"
 
     // The default garden green gets its lighter sibling in dark appearances;
-    // a colour the user picked is used as-is.
+    // a color the user picked is used as-is.
     const accent = !isLight && aColor.toUpperCase() === DEFAULT_ACOLOR ? GARDEN_GREEN_DARK : aColor
 
     return {
@@ -139,7 +139,7 @@ function buildVars(theme: Theme, aColor: string, fontSize: number) {
     const key = `${theme}|${aColor}|${fontSize}`
     let vars = varsCache.get(key)
     if (!vars) {
-        // Dragging the text-size or colour pickers makes many keys; keep it small.
+        // Dragging the text-size or color pickers makes many keys; keep it small.
         if (varsCache.size > 24) varsCache.clear()
         vars = makeVars(theme, aColor, fontSize)
         varsCache.set(key, vars)

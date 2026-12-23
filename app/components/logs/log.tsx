@@ -27,7 +27,7 @@ type SelectedBody = {
 
 const MONO_FONT = Platform.OS === "ios" ? "Menlo" : "monospace"
 
-// Garden tints instead of traffic-light colours: reads go sky, writes mint,
+// Garden tints instead of traffic-light colors: reads go sky, writes mint,
 // edits butter, deletes peach. Errors use the danger pair.
 const METHOD_TINTS: Record<string, TintKey> = {
     GET: "sky",
