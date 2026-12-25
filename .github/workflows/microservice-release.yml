@@ -19,11 +19,9 @@ env:
   SERVICE_NAMES: >-
     {
       "api-gateway":"API Gateway",
-      "category-model":"Category Model µS",
-      "cron":"Cron µS",
       "logs":"Logs µS",
       "notifications":"Notifications µS",
-      "products-search":"Products Search µS",
+      "products":"Products µS",
       "recipes":"Recipes µS",
       "storage":"Storage µS"
     }
@@ -54,30 +52,17 @@ jobs:
           echo "SERVICE_DIR=services/$SERVICE" >> "$GITHUB_ENV"
           echo "VERSION_FILE=services/$SERVICE/.version" >> "$GITHUB_ENV"
 
-      - name: Run tests with coverage
-        working-directory: services/${{ inputs.service }}
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: services/go.sum
+
+      - name: Run tests
+        working-directory: services
         run: |
-          go test ./handlers ./services \
-            -coverpkg=./handlers,./services \
-            -coverprofile=coverage.out
-
-      - name: Check coverage per package (80% rule)
-        working-directory: services/${{ inputs.service }}
-        run: |
-          HANDLERS_COV=$(go test ./handlers -cover | grep coverage | awk '{print $5}' | sed 's/%//')
-          SERVICES_COV=$(go test ./services -cover | grep coverage | awk '{print $5}' | sed 's/%//')
-
-          FAIL=0
-
-          if (( $(echo "$HANDLERS_COV < 80" | bc -l) )); then
-            FAIL=1
-          fi
-
-          if (( $(echo "$SERVICES_COV < 80" | bc -l) )); then
-            FAIL=1
-          fi
-
-          [ "$FAIL" -eq 0 ] || exit 1
+          go test ./shared/...
+          go run ./tools/coverage "$SERVICE"
 
       - name: Determine version
         id: version
@@ -122,11 +107,6 @@ jobs:
             echo "Version changed: $PREVIOUS_VERSION -> $VERSION"
           fi
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.25"
-
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -157,7 +137,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: services
-          file: services/${{ inputs.service }}/Dockerfile
+          build-args: SERVICE=${{ inputs.service }}
           platforms: linux/arm64
           push: true
           tags: |

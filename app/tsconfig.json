@@ -2,10 +2,9 @@
     "extends": "expo/tsconfig.base",
     "compilerOptions": {
         "strict": true,
-        "baseUrl": ".",
         "paths": {
-            "@env": ["./env.d.ts"],
-            "@/*": ["./*"]
+            "@/assets/*": ["./assets/*"],
+            "@/*": ["./src/*"]
         }
     }
 }

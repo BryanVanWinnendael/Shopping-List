@@ -1,41 +1,27 @@
 package main
 
 import (
-	httphelper "shopping-list/shared/http"
+	"shopping-list/shared/backup"
+	"shopping-list/shared/env"
+	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
-	"shopping-list/shared/middlewares"
-	"shopping-list/storage/handlers"
-	"shopping-list/storage/internal/config"
-	"shopping-list/storage/services"
+	"shopping-list/shared/server"
+	"shopping-list/storage/internal/images"
 	"time"
-
-	"github.com/labstack/echo/v4"
 )
 
 func main() {
-	config.LoadEnv()
+	env.Load()
+	storageDir := env.Get("STORAGE_DIR", "./storage")
+	log := logger.New(httpclient.New(60*time.Second, ""), env.Get("LOGS_API_URL", env.LogsAPIURL), "Storage µS")
 
-	e := echo.New()
+	e := server.New()
+	// Anyone can see the images, so the app can show them.
+	e.Static("/storage", storageDir)
 
-	public := e.Group("")
-	public.Static("/storage", "storage")
+	routes := e.Group("/api/storage", server.Trace, server.Logging(log), server.Token(env.Get("API_TOKEN", "")))
+	routes.GET("/recipes/backup", backup.Handler(storageDir, "storage"))
+	images.Register(routes, images.NewStore(storageDir, env.Get("HOST", "")))
 
-	httpClient := httphelper.NewClient(60*time.Second, "")
-	loggerClient := logger.New(httpClient, config.Vars.LogsAPIURL, "Storage µS")
-
-	private := e.Group("")
-
-	private.Use(middlewares.TraceMiddleware)
-	private.Use(middlewares.RequestLogger(loggerClient))
-	private.Use(middlewares.ResponseLogger(loggerClient))
-
-	private.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
-		return middlewares.AuthMiddleware(next, config.Vars.APIAuthToken)
-	})
-
-	ss := services.NewStorageService()
-	sh := handlers.NewStorageHandler(ss)
-
-	handlers.SetupRoutes(private, sh)
-	e.Logger.Fatal(e.Start(":" + config.Vars.Port))
+	server.Run(e)
 }

@@ -1,0 +1,129 @@
+import { Linking, StyleSheet, Text, View } from "react-native"
+import Animated, { SharedValue, useAnimatedScrollHandler } from "react-native-reanimated"
+import { Clock, ExternalLink, LucideIcon, Users } from "lucide-react-native"
+import IngredientsList from "@/features/online-recipes/components/details/ingredientsList"
+import Instructions from "@/features/online-recipes/components/details/instructions"
+import { DisplayText, PillButton } from "@/components/ui"
+import RecipeBody from "@/components/recipeBody"
+import { AppErrorCode } from "@/lib/errors"
+import useThemes from "@/theme/useThemes"
+import { BORDER_RADIUS_FULL, DISPLAY_FONT, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
+import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
+
+type Props = {
+    title: string
+    /** While PhotoFlight draws the title. */
+    titleHidden: boolean
+    /** Null until it is loaded. */
+    recipe: OnlineRecipeDetails | null
+    /** Why the recipe isn't there. */
+    error: AppErrorCode | null
+    onRetry: () => void
+    /** The rest comes in once the page has opened. */
+    ready: boolean
+    open: () => void
+    scrollY: SharedValue<number>
+}
+
+export default function Content({ title, titleHidden, recipe, error, onRetry, ready, open, scrollY }: Props) {
+    const onScroll = useAnimatedScrollHandler({
+        onScroll: (event) => {
+            scrollY.set(event.contentOffset.y)
+        },
+    })
+
+    return (
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
+            <View style={styles.content}>
+                <View accessibilityRole="header" style={[styles.title, titleHidden && styles.hidden]}>
+                    <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
+                </View>
+
+                <RecipeBody ready={ready} error={error} onRetry={onRetry}>
+                    {recipe && <Body recipe={recipe} open={open} />}
+                </RecipeBody>
+            </View>
+        </Animated.ScrollView>
+    )
+}
+
+function Body({ recipe, open }: { recipe: OnlineRecipeDetails; open: () => void }) {
+    const { source } = recipe
+    const hasTime = !!recipe.time && recipe.time !== 0
+    const hasIngredients = !!recipe.ingredients?.length
+
+    return (
+        <>
+            {(hasTime || !!recipe.persons) && (
+                <View style={styles.info}>
+                    {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
+                    {!!recipe.persons && (
+                        <Meta Icon={Users} text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`} />
+                    )}
+                </View>
+            )}
+
+            {hasIngredients && <IngredientsList recipe={recipe} />}
+
+            {!!recipe.instructions && <Instructions recipe={recipe} open={open} />}
+
+            {!!source && (
+                <PillButton
+                    label="View original recipe"
+                    variant="ghost"
+                    Icon={ExternalLink}
+                    onPress={() => Linking.openURL(source)}
+                    style={styles.source}
+                />
+            )}
+        </>
+    )
+}
+
+function Meta({ Icon, text }: { Icon: LucideIcon; text: string }) {
+    const { vars } = useThemes()
+
+    return (
+        <View style={[styles.meta, { backgroundColor: vars.tints.sky }]}>
+            <Icon size={15} strokeWidth={2.4} color={vars.dots.sky} />
+            <Text style={[styles.metaText, { color: vars.textColor }]}>{text}</Text>
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    content: {
+        // The cream sheet's rounded top is drawn by the hero (Background); text starts just under it.
+        paddingTop: PHOTO_HEIGHT,
+        paddingHorizontal: SPACING.l,
+        paddingBottom: 80,
+    },
+    title: {
+        marginBottom: SPACING.m,
+    },
+    hidden: {
+        opacity: 0,
+    },
+    info: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: SPACING.s,
+        marginBottom: SPACING.xl,
+    },
+    meta: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 12,
+        height: 32,
+        borderRadius: BORDER_RADIUS_FULL,
+    },
+    metaText: {
+        fontFamily: DISPLAY_FONT,
+        fontSize: 14,
+        fontWeight: "600",
+    },
+    source: {
+        marginTop: SPACING.xl,
+    },
+})

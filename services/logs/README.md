@@ -1,37 +1,12 @@
 # Shopping List - Logs µS
 
-## Requirements
+Keeps the last 300 logs of all services in a text file, and shows them as traces: a request with the requests it led to.
 
-#### .env
+See the [README of the services](../README.md) for how to run and test it.
 
-```
-DATA_DIR=./data
-LOGS_FILE=logs.txt
-PORT=3000
-```
+## Settings
 
-DATA_DIR:
-Intended for local environments only. Directory used to store the generated data. Defaults to './data' if not specified.
-
-LOGS_FILE:
-Intended for local environments only. File name of the stored logs. Defaults to 'logs.txt' if not specified.
-
-## Setup
-
-### Run locally
-
-For Unix:
-```bash
-air -c .air.unix.toml
-```
-
-For Windows:
-```bash
-air -c .air.windows.toml
-```
-
-### Build
-
-```bash
-docker compose up -d
-```
+| Name | Default | |
+| --- | --- | --- |
+| `DATA_DIR` | `./data` | Folder of the data. |
+| `LOGS_FILE` | `logs.txt` | File with the logs. |

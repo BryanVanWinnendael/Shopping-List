@@ -1,0 +1,13 @@
+# Used for every service, from its folder: air -c ../.air.toml
+tmp_dir = "tmp"
+
+[build]
+cmd = "go build -o ./tmp/main.exe ./cmd/main.go"
+bin = "./tmp/main.exe"
+include_ext = ["go"]
+exclude_dir = ["tmp", "data"]
+exclude_regex = ["_test.go"]
+stop_on_error = true
+
+[log]
+time = true

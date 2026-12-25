@@ -90,7 +90,7 @@ Each microservice manages its own responsibilities and storage.
 The application uses multiple storage solutions depending on the type of data:
 
 - **Firebase Realtime Database** – Used to store and synchronize **shopping list products** in real time between users and devices.
-- **bbolt (embedded database)** – Each microservice manages its own local database for persistent service-specific data such as recipes, notifications, and cron items.
+- **bbolt (embedded database)** – Each microservice manages its own local database for persistent service-specific data such as recipes, notifications, and weekly products.
 
 Using Firebase allows the shopping list to update instantly across devices, while the microservices maintain their own independent storage for backend functionality.
 

@@ -1,57 +1,35 @@
 # Shopping List - API Gateway
 
-## Requirements
+The only service the app talks to. It checks the requests and sends them to the other services. All endpoints are in [routes.go](internal/gateway/routes.go).
 
-#### .env
+See the [README of the services](../README.md) for how to run and test it.
 
-```
-LOGS_API_URL=http://shopping-list-logs:3000/api/logs
-PRODUCTS_SEARCH_API_URL=http://shopping-list-products-search:3000/api/products
-CATEGORY_MODEL_API_URL=http://shopping-list-category-model:3000/api
-RECIPES_API_URL=http://shopping-list-recipes:3000/api/recipes
-CRON_API_URL=http://shopping-list-cron:3000/api/cron
-STORAGE_API_URL=http://shopping-list-storage:3000/api/storage
-NOTIFICATIONS_API_URL="http://shopping-list-notifications:3000/api/notifications
-API_TOKEN=***
-PORT=3001
-ADMIN_USER=test
-ADMIN_PASS=***
-```
+## Settings
 
-\*\*\*\_API_URL:
-Intended for local environments only. Base URL of the microservice within the Docker network. Defaults to given url if not specified.
+| Name | Default | |
+| --- | --- | --- |
+| `API_TOKEN` | | Token the app has to send. Generate one yourself. |
+| `ADMIN_USER` | `admin` | User for the backups. |
+| `ADMIN_PASS` | | Password for the backups. |
+| `NOTIFICATIONS_API_URL` | `http://shopping-list-notifications:3000/api/notifications` | |
+| `PRODUCTS_API_URL` | `http://shopping-list-products:3000/api/products` | |
+| `RECIPES_API_URL` | `http://shopping-list-recipes:3000/api` | |
+| `STORAGE_API_URL` | `http://shopping-list-storage:3000/api/storage` | |
 
-API_TOKEN:
-Generated API token.
+## Deprecated endpoints
 
-PORT:
-Intended for local environments only. Port to run microservice on. Defaults to given port if not specified.
+App versions before 3.1.0 still use these. They answer the same as the new ones, with a `Deprecation` header and a `Link` to what replaces them.
 
-ADMIN_USER:
-Name of the user used for creating backups.
+| Deprecated | Use |
+| --- | --- |
+| `GET /api/products-search/search` | `GET /api/products/search` |
+| `GET /api/products-search/search/fuzzy` | `GET /api/products/search/fuzzy` |
+| `GET, POST /api/cron` | `GET, POST /api/products/weekly` |
+| `GET /api/cron/users/:user` | `GET /api/products/weekly/users/:user` |
+| `PUT /api/cron/:id` | `PUT /api/products/weekly/:id/category` |
+| `DELETE /api/cron/:id` | `DELETE /api/products/weekly/:id` |
+| `GET /api/category-model/category` | `GET /api/products/categories/predict` |
+| `POST /api/category-model/category` | `POST /api/products/categories` |
+| `POST /api/category-model/train` | `POST /api/products/categories/train` |
 
-ADMIN_PASS:
-Password of the user used for creating backups.
-
-## Setup
-
-### Run locally
-
-For Unix:
-```bash
-air -c .air.unix.toml
-```
-
-For Windows:
-```bash
-air -c .air.windows.toml
-```
-
-### Build
-
-```bash
-docker compose up -d
-```
-
-## Creating backups
-For creating backups for all data (db's, storage, csv's, ...), you can navigate to https://base_url/admin/backups. 
+Once everyone has updated, remove `internal/gateway/deprecated.go`, its test and the call to `RegisterDeprecated` in `cmd/main.go`. Search for `cron`, `products-search` or `category-model` on the logs page of the app to see if they are still used.

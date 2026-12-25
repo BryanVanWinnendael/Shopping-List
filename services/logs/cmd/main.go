@@ -1,28 +1,27 @@
 package main
 
 import (
+	"log"
 	"os"
 	"path/filepath"
-	"shopping-list/logs/handlers"
-	"shopping-list/logs/internal/config"
-	"shopping-list/logs/services"
-
-	"github.com/labstack/echo/v4"
+	"shopping-list/logs/internal/logs"
+	"shopping-list/shared/backup"
+	"shopping-list/shared/env"
+	"shopping-list/shared/server"
 )
 
 func main() {
-	config.LoadEnv()
+	env.Load()
+	dataDir := env.Get("DATA_DIR", "./data")
+	if err := os.MkdirAll(dataDir, os.ModePerm); err != nil {
+		log.Fatalf("Failed to create data directory: %v", err)
+	}
 
-	_ = os.MkdirAll(config.Vars.DataDir, 0755)
-	logsPath := filepath.Join(config.Vars.DataDir, config.Vars.LogsFile)
-	_, _ = os.OpenFile(logsPath, os.O_CREATE, 0644)
+	// This service doesn't log its own requests: every log would lead to another one.
+	e := server.New()
+	routes := e.Group("/api/logs")
+	routes.GET("/backup", backup.Handler(dataDir, "logs"))
+	logs.Register(routes, logs.NewStore(filepath.Join(dataDir, env.Get("LOGS_FILE", "logs.txt"))))
 
-	e := echo.New()
-
-	ls := services.NewLogsService()
-	lh := handlers.NewLogsHandler(ls)
-
-	handlers.SetupRoutes(e, lh)
-
-	e.Logger.Fatal(e.Start(":" + config.Vars.Port))
+	server.Run(e)
 }

@@ -1,0 +1,6 @@
+.env
+serviceAccountKey.json
+data/
+storage/storage/
+tmp/
+coverage.out

@@ -1,0 +1,202 @@
+import { recipesClient } from "@/features/recipes/api"
+import { useRecipesStore } from "@/features/recipes/useRecipesStore"
+import { ASSISTANT_MEAL_TYPES } from "@/features/assistant/actions/mealTypes"
+import { MealType } from "@/types/generated/models/meal_type"
+import { RecipeSummary } from "@/types/generated/models/recipe_summary"
+import { scaleIngredientName } from "@/features/assistant/actions/amounts"
+import { findRecipe, knownSummaries, RecipeQuery } from "@/features/assistant/actions/recipeLookup"
+import { AiAction } from "@/features/assistant/actions/types"
+import { CARD, cardOf } from "@/features/assistant/actions/cardData"
+import { saveRecipe, deleteSavedRecipe } from "@/features/assistant/actions/saveRecipe"
+
+const recipeParams = {
+    recipeId: { type: "string", description: "Id of a saved recipe, when known from the context." },
+    recipeTitle: { type: "string", description: "Recipe name the user mentioned, when there's no id." },
+}
+
+/** Read-only: lets the assistant use any recipe, also when it isn't open on screen. */
+export const getRecipe: AiAction<RecipeQuery> = {
+    name: "get_recipe",
+    label: "Looking up the recipe",
+    changesData: false,
+    description:
+        "Get a saved recipe's title, id, serving size and ingredients. Use it when the user talks about a recipe that isn't open on screen, e.g. 'add the lasagna ingredients to my list' from any screen, or to show one of their recipes (the app shows it as a card). With no id or title it returns the recipe that's open.",
+    parameters: { type: "object", properties: recipeParams },
+
+    async run(args, context) {
+        const found = await findRecipe(args, context)
+        if (!("recipe" in found)) return found
+        const { id, title, persons, ingredients, time, image, source } = found.recipe
+        return {
+            id,
+            title,
+            persons,
+            time,
+            ingredients,
+            [CARD]: {
+                kind: "recipe",
+                recipe: { title, image, time, persons, ingredients, source, recipeId: id },
+            },
+        }
+    },
+    card: cardOf,
+}
+
+type ConvertArgs = RecipeQuery & { persons?: number; items?: string[]; fromPersons?: number }
+
+export const convertRecipeServings: AiAction<ConvertArgs> = {
+    name: "convert_recipe_servings",
+    label: "Converting servings",
+    changesData: false,
+    description:
+        "Convert a recipe, or products the user names, to a different serving size. Returns every item with its scaled amount. Works for the open recipe, or any recipe by id or title. For products that aren't from a recipe, pass items and fromPersons. Call this first when the user asks to convert servings, show the result, and when they then ask to add it, pass those exact item names to add_to_shopping_list.",
+    parameters: {
+        type: "object",
+        properties: {
+            persons: { type: "number", description: "Target number of persons." },
+            ...recipeParams,
+            items: {
+                type: "array",
+                description: 'Products to convert when they are not from a recipe, e.g. ["5 apples"].',
+                items: { type: "string" },
+            },
+            fromPersons: {
+                type: "number",
+                description: "The serving size the items are for now. Required with items.",
+            },
+        },
+        required: ["persons"],
+    },
+
+    async run(args, context) {
+        const target = typeof args.persons === "number" && args.persons > 0 ? Math.round(args.persons) : null
+        if (!target) return { error: "Missing a valid persons count." }
+
+        const explicit = (Array.isArray(args.items) ? args.items : [])
+            .map((item) => (typeof item === "string" ? item.trim() : ""))
+            .filter(Boolean)
+
+        let title = ""
+        let recipeId: string | null = null
+        let basePersons: number | null
+        let names: string[]
+
+        if (explicit.length) {
+            basePersons = typeof args.fromPersons === "number" && args.fromPersons > 0 ? args.fromPersons : null
+            names = explicit
+        } else {
+            const found = await findRecipe(args, context)
+            if (!("recipe" in found)) return found
+            title = found.recipe.title
+            recipeId = found.recipe.id
+            basePersons = found.recipe.persons
+            names = found.recipe.ingredients
+        }
+
+        if (!basePersons || basePersons <= 0) {
+            return {
+                error: explicit.length
+                    ? "The items have no serving size. Ask the user how many persons the amounts are for."
+                    : "The recipe has no serving size stored. Ask the user what it serves now.",
+            }
+        }
+
+        const factor = target / basePersons
+        return {
+            ...(title ? { recipe: { id: recipeId, title } } : {}),
+            fromPersons: basePersons,
+            toPersons: target,
+            items: names.map((name) => scaleIngredientName(name, factor)),
+        }
+    },
+}
+
+type CreateArgs = {
+    title?: string
+    ingredients?: string[]
+    instructions?: string[]
+    persons?: number
+    time?: number
+    mealType?: string
+    country?: string
+    public?: boolean
+}
+
+export const createRecipe: AiAction<CreateArgs, { recipe?: RecipeSummary | null; error?: string }> = {
+    name: "create_recipe",
+    label: "Saving the recipe",
+    changesData: true,
+    description:
+        "Save a new recipe to the user's recipes, e.g. one you just suggested ('save that recipe') or one they dictate. Ingredients include their amounts ('200 g pasta'). Only call it when the user asks to save or create one.",
+    parameters: {
+        type: "object",
+        properties: {
+            title: { type: "string" },
+            ingredients: { type: "array", items: { type: "string" }, description: "With amounts, e.g. '2 onions'." },
+            instructions: { type: "array", items: { type: "string" }, description: "One step per entry." },
+            persons: { type: "number", description: "How many persons the amounts are for." },
+            time: { type: "number", description: "Total time in minutes." },
+            mealType: { type: "string", description: `One of: ${ASSISTANT_MEAL_TYPES.join(", ")}.` },
+            country: { type: "string", description: "Country of origin in English, e.g. 'Italy'." },
+            public: { type: "boolean", description: "Visible to the other users. Defaults to true." },
+        },
+        required: ["title", "ingredients"],
+    },
+    async run(args) {
+        if (!args.title?.trim()) return { error: "A recipe needs a title." }
+        const recipe = await saveRecipe({
+            title: args.title.trim(),
+            ingredients: (args.ingredients ?? [])
+                .map((item) => item.trim())
+                .filter(Boolean)
+                .map((product) => ({ product, type: "string" })),
+            instructions: (args.instructions ?? []).map((step) => step.trim()).filter(Boolean),
+            persons: args.persons && args.persons > 0 ? Math.round(args.persons) : null,
+            time: args.time && args.time > 0 ? Math.round(args.time) : null,
+            mealType: ASSISTANT_MEAL_TYPES.includes(args.mealType as MealType) ? (args.mealType as MealType) : null,
+            country: args.country?.trim() || null,
+            public: args.public ?? true,
+        })
+        return recipe ? { recipe } : { error: "Saving the recipe failed." }
+    },
+    receipt: ({ recipe }) =>
+        recipe
+            ? { ok: true, text: `Saved ${recipe.title} to your recipes`, undo: () => deleteSavedRecipe(recipe.id) }
+            : { ok: false, text: "Couldn't save the recipe" },
+}
+
+type FavoriteResult = { title?: string; favorite?: boolean; error?: string; before?: RecipeSummary[] }
+
+export const favoriteRecipe: AiAction<RecipeQuery & { favorite?: boolean }, FavoriteResult> = {
+    name: "favorite_recipe",
+    label: "Updating favorites",
+    changesData: true,
+    description: "Add a saved recipe to the favorites (favorite: true) or take it off (favorite: false).",
+    parameters: {
+        type: "object",
+        properties: { ...recipeParams, favorite: { type: "boolean", description: "Defaults to true." } },
+    },
+    async run(args, context) {
+        const found = await findRecipe(args, context)
+        if (!("recipe" in found)) return found
+        const { id, title } = found.recipe
+        if (!id) return { error: "Online recipes can't be favorites. Save it to the user's recipes first." }
+
+        const summary = knownSummaries().find((item) => item.id === id) ?? (await recipesClient.getRecipe(id))
+        if (!summary) return { error: "Could not load that recipe." }
+
+        const { favoriteRecipes, setFavoriteRecipes } = useRecipesStore.getState()
+        const favorite = args.favorite ?? true
+        const others = favoriteRecipes.filter((item) => item.id !== id)
+        await setFavoriteRecipes(favorite ? [...others, summary] : others)
+        return { title, favorite, before: favoriteRecipes }
+    },
+    receipt: ({ title, favorite, before }) =>
+        title && before
+            ? {
+                  ok: true,
+                  text: favorite ? `${title} is a favorite` : `${title} is no longer a favorite`,
+                  undo: () => useRecipesStore.getState().setFavoriteRecipes(before),
+              }
+            : null,
+}

@@ -1,0 +1,42 @@
+import { StyleSheet, Text, View } from "react-native"
+import { useProductsListStore } from "@/features/shopping-list/useProductsListStore"
+import useThemes from "@/theme/useThemes"
+import { DISPLAY_FONT } from "@/theme/tokens"
+
+/** Home header: the product count, with a small accent dot while there's something to buy. */
+export default function ProductCount() {
+    const { vars } = useThemes()
+    const totalProducts = useProductsListStore((state) => (state.products ? Object.keys(state.products).length : 0))
+
+    return (
+        <View style={styles.row}>
+            <View
+                style={[
+                    styles.dot,
+                    { backgroundColor: totalProducts > 0 ? vars.accentColor : vars.secondaryBorderColor },
+                ]}
+            />
+            <Text numberOfLines={1} style={[styles.countText, { color: vars.textColor }]}>
+                {totalProducts === 0 ? "All done" : `${totalProducts} ${totalProducts === 1 ? "product" : "products"}`}
+            </Text>
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
+    dot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+    },
+    countText: {
+        fontFamily: DISPLAY_FONT,
+        fontWeight: "700",
+        fontSize: 16,
+    },
+})
