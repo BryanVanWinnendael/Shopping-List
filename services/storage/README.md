@@ -1,6 +1,6 @@
 # Shopping List - Storage µS
 
-Saves the images of recipes and products, in a small and a large size.
+Saves the images of recipes and products, in a small and a large size. Anybody with the address of an image can see it.
 
 See the [README of the services](../README.md) for how to run and test it.
 

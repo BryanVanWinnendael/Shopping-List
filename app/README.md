@@ -1,109 +1,90 @@
 # Shopping List - App
 
-## Requirements
+The iPhone app, made with Expo and React Native.
 
-### Apple
+## Start
 
-Generate a p8 file and place this in the root.
-https://developer.apple.com/help/account/keys/create-a-private-key/
+1. Start the [services](../services/README.md#run-locally).
+2. Copy `.env.example` to `.env` and fill it in, see below.
+3. Install the packages and start the app. Open it with Expo Go, on the same Wi-Fi.
 
-#### .env
-
-```
-EXPO_ASC_KEY_ID=***
-EXPO_ASC_ISSUER_ID=***
-EXPO_APPLE_TEAM_ID=***
-EXPO_APPLE_TEAM_TYPE=***
-EXPO_APPLE_ID=***
-```
-
-EXPO_ASC_KEY_ID:
-App Store Connect → Users and Access → Integrations -> +Active -> Create -> Key ID
-
-EXPO_ASC_ISSUER_ID:
-App Store Connect → Users and Access -> Integrations -> Issuer ID
-
-EXPO_APPLE_TEAM_ID:
-https://developer.apple.com/account#MembershipDetailsCard
-
-EXPO_APPLE_TEAM_TYPE:
-Usually COMPANY or INDIVIDUAL
-
-EXPO_APPLE_ID:
-Your Apple developer email
-
-### Firebase
-
-Generate the google-services.json and GoogleService-Info.plist files for your project. Place these in the root and
-upload these to expo.dev Environment variables as GOOGLE_SERVICES_PLIST and GOOGLE_SERVICES_JSON.
-
-Enable Realtime Database and Authentication in the Project Overview. For Authentication you will only need to enable
-Authentication sign-in method.
-
-#### .env
-
-Firebase Console → Project Settings → General → Your Apps and copy values for:
-
-```
-API_KEY_DEV=***
-AUTH_DOMAIN_DEV=***
-PROJECT_ID_DEV=***
-STORAGE_BUCKET_DEV=***
-MESSAGING_SENDER_ID_DEV=***
-APP_ID_DEV=***
-DATABASE_URL_DEV=***
-```
-
-### Others
-
-#### .env
-
-```
-API_GATEWAY=***
-API_KEY=***
-
-USERS=["Test"]
-
-ADMIN_USERS=["Test"]
-```
-
-API_GATEWAY:
-The url/IP pointing to your API Gateway.
-
-API_KEY:
-The same key used in your API Gateway.
-
-USERS:
-All users that use the app.
-
-ADMIN_USERS:
-Admin users that can access private views.
-
-## Commands
-
-Install all packages
 ```bash
 yarn install
-```
-
-Run locally (same Wi-Fi). Open with Expo Go or simulator.
-```bash
 yarn start
 ```
 
-Run via tunnel (different network). Works anywhere.
+## Settings
+
+All of them go in `.env`. For the builds, also add the ones marked with ✓ to the environment variables of your project on
+[expo.dev](https://expo.dev), because `.env` isn't in the repository.
+
+| Name | Builds | |
+| --- | --- | --- |
+| `API_GATEWAY` | ✓ | Address of the API gateway, ending with `/api`. Locally, use the IP address of your computer. |
+| `API_KEY` | ✓ | The same token as `API_TOKEN` of the API gateway. |
+| `USERS` | ✓ | Everybody who uses the app, like `["Test"]`. |
+| `ADMIN_USERS` | ✓ | Who also sees the logs and categories. |
+| `GROQ_API_KEY`, `OPENROUTER_API_KEY` | ✓ | For the assistant. One is enough. With both, OpenRouter takes over when Groq fails. |
+| `*_DEV` | | Firebase, only for development. See below. |
+| `EXPO_*` | | Apple, only to build from your computer. See below. |
+
+### Firebase
+
+1. Create a project with a Realtime Database, and turn on _Anonymous_ in Authentication → Sign-in method.
+2. Copy the `*_DEV` values from Project settings → General → Your apps. Use another database than the real one here, so you can
+   try things out.
+3. For the builds, download `GoogleService-Info.plist` and `google-services.json`. Add them to expo.dev as the file variables
+   `GOOGLE_SERVICES_PLIST` and `GOOGLE_SERVICES_JSON`.
+
+### Apple
+
+The workflows on GitHub need these as [secrets](../README.md#secrets-for-github-actions). In `.env` you only need them to build
+from your computer.
+
+| Name | Where to find it |
+| --- | --- |
+| `EXPO_ASC_KEY_ID` | App Store Connect → Users and Access → Integrations. Create a key there, and download its `.p8` file. |
+| `EXPO_ASC_ISSUER_ID` | On the same page, above the keys. |
+| `EXPO_APPLE_TEAM_ID` | [Membership details](https://developer.apple.com/account#MembershipDetailsCard) |
+| `EXPO_APPLE_TEAM_TYPE` | `INDIVIDUAL` or `COMPANY_OR_ORGANIZATION` |
+| `EXPO_APPLE_ID` | Email address of your Apple Developer account |
+
+The app and its timer on the lock screen (`targets/cooking-timer`) are each signed. The workflows can't set that up, so do it
+once from your computer, and again after adding a target:
+
 ```bash
-yarn tunnel
+npx eas credentials:configure-build -p ios -e production
 ```
 
-Generate all model and contract types with:
+## Commands
+
+| Command | |
+| --- | --- |
+| `yarn start` | Starts the app for phones on the same Wi-Fi. |
+| `yarn tunnel` | Starts it for phones on another network. |
+| `yarn generate` | Makes the types again after a change in `services/shared`. |
+
+## Example data
+
+For screenshots, or to try things out without touching your own data. In `services`, start the services with files of their own
+(Windows only):
+
 ```bash
-yarn generate
+./run-demo.bat
+```
+
+Then fill them from the `app` folder. This also replaces the shopping list in the Firebase database for development.
+
+```bash
+node scripts/demo-data.js        # everything, once
+node scripts/demo-data.js list   # the list again
+node scripts/demo-data.js empty  # an empty list, which shows the suggestions
+node scripts/demo-data.js logs   # tidy logs again
 ```
 
 ## Structure
 
-All code lives in `src/`. How it looks and moves is described in [DESIGN.md](./DESIGN.md).
+The code lives in `src/`. How it looks and moves is described in [DESIGN.md](./DESIGN.md).
 
 ```
 src/
@@ -115,6 +96,12 @@ src/
 ├── theme/        Colors, themes and design tokens. Components read them with `useThemes()`. Hidden drawer screens get a new theme a moment later (`ScreenTheme`).
 └── types/        Shared types. `types/generated` comes from `yarn generate`: don't edit it by hand.
 ```
+
+Next to it:
+
+- `targets/cooking-timer`: the timer on the lock screen, in Swift. `modules/kitchen-timer` starts it from the app.
+- `plugins`: changes to the iOS project while building.
+- `assets/updates.json`: the release notes, and the version of the app.
 
 A feature holds everything it needs, and leaves out what it doesn't:
 

@@ -1,125 +1,112 @@
 # <img src="./assets/icon.png" width="40"> Shopping List
 
-A mobile app to manage your shopping list and recipes.
+An iPhone app for the shopping list and recipes of a family.
 
-The app is intended for **private use by a family or small group of users**.  
-It does not implement authentication and therefore is **not designed for public distribution on the App Store**.
-It is only tested and recommended for iOS.
+It is made for **private use by a small group**. There are no accounts or passwords: everybody picks their name. So it is **not
+meant for the App Store**. It is only tested on iOS.
+
+<table>
+  <tr>
+    <td align="center"><img src="./assets/app/list.webp" width="200" alt="Shopping list"><br>Shopping list</td>
+    <td align="center"><img src="./assets/app/recipes.webp" width="200" alt="My recipes"><br>My recipes</td>
+    <td align="center"><img src="./assets/app/recipe.webp" width="200" alt="A recipe"><br>A recipe</td>
+    <td align="center"><img src="./assets/app/online-recipes.webp" width="200" alt="Online recipes"><br>Online recipes</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./assets/app/weekly.webp" width="200" alt="Weekly list"><br>Weekly list</td>
+    <td align="center"><img src="./assets/app/assistant.webp" width="200" alt="Assistant"><br>Assistant</td>
+    <td align="center"><img src="./assets/app/list-dark.webp" width="200" alt="Dark theme"><br>Dark theme</td>
+    <td align="center"><img src="./assets/app/logs-dark.webp" width="200" alt="Logs, for admins"><br>Logs, for admins</td>
+  </tr>
+</table>
 
 ## Features
 
-### For All Users
+**Shopping list**
 
-- **Shopping List Management**
-  - Add, edit, and delete products from the shopping list
-  - Add images to the shopping list
-  - Products are automatically categorized using a prediction model
+- Shared with everybody, and updated on all phones right away
+- Add products as text or as a photo. The category is predicted for you
+- Suggestions of what you usually add around this day
+- Works without internet, and catches up later
+- Undo when you removed something by accident
 
-- **Recipes**
-  - Add, edit, and delete recipes
-  - Mark recipes as favorites
-  - Filter recipes for easier browsing
+**Weekly list**
 
-- **Product Search**
-  - Search for products to quickly add them to your list or recipes
+- Products that are added to the shopping list every week
 
-- **Weekly Products**
-  - Add products to a weekly list
-  - These products are automatically added to the shopping list every week
+**Recipes**
 
-- **Notifications**
-  - Receive notifications when someone adds or deletes products from the shopping list
-  - Receive notifications when an item from the weekly list is automatically added
+- Add your own recipes, save the ones you like, and search and filter them
+- Find recipes online, and save them
+- Put one ingredient or all of them on the shopping list
+- Cooking mode: one big step at a time, with timers that ring on the lock screen
 
-- **Customization**
-  - Customize the app appearance
-    - Dark mode
-    - Liquid glass
-    - Accent colors
-  - Adjust application settings
+**Search products**
 
----
+- Search the products of a store, and add them to the list or to a recipe
 
-### For Admin Users
+**Assistant**
 
-- **Logs Management**
-  - View all application logs
+- Ask it to change your list, weekly list, recipes or settings, and undo what it did
 
-- **Prediction Model Training**
-  - Review items where the predicted category was incorrect
-  - Correct the category to improve the prediction model
+**Your own style**
 
----
+- Light, dark and true dark, or your own theme. You can also ask the assistant for one
+- Your own accent color, text size and colors for each person
 
-#### Screenshots
+**Notifications**
 
-<div style="display: flex; flex-wrap: wrap; gap: 10px;">
-  <img src="./assets/app/img1.png" width="200">
-  <img src="./assets/app/img2.png" width="200">
-  <img src="./assets/app/img3.png" width="200">
-  <img src="./assets/app/img4.png" width="200">
-  <img src="./assets/app/img5.png" width="200">
-  <img src="./assets/app/img6.png" width="200">
-  <img src="./assets/app/img7.png" width="200">
-  <img src="./assets/app/img8.png" width="200">
-  <img src="./assets/app/img9.png" width="200">
-  <img src="./assets/app/img10.png" width="200">
-</div>
+- When somebody adds or removes a product, and when the weekly list is added
+- A reminder when products stay on the list
 
----
+**For admins**
+
+- Logs of all requests, with errors and slow ones
+- Correct the predicted categories, and train the model with them
 
 ## Architecture
 
-The application follows a **microservice-based architecture**.  
-The mobile app communicates with **Nginx**, which acts as a reverse proxy in front of the **API Gateway**.  
-The API Gateway then routes requests to the appropriate backend microservices.
+The app talks to one **API gateway**, which sends each request to the right service. Only the shopping list goes to Firebase
+directly, so all phones see a change right away.
 
-Each microservice manages its own responsibilities and storage.
+```mermaid
+flowchart LR
+    App(["App"]) --> Nginx --> Gateway["API gateway"]
+    App <-->|shopping list| Firebase[("Firebase")]
+    App -->|assistant| AI["Groq or OpenRouter"]
 
-### Reverse Proxy (Nginx)
+    subgraph Services
+        Gateway --> Products
+        Gateway --> Recipes
+        Gateway --> Storage
+        Gateway --> Notifications
+        Gateway --> Logs
+        Products -->|weekly list, reminder| Notifications
+    end
 
-**Nginx** is used as the entry point for all API requests and provides several infrastructure-level features:
-
-- **HTTPS termination** – Handles SSL/TLS so all client communication is secure.
-- **Domain routing** – Maps the public domain name to the backend services.
-- **Rate limiting** – Protects the API from abuse and excessive requests.
-- **Reverse proxying** – Forwards incoming requests to the API Gateway running inside the internal Docker network.
-
-### Data Storage
-
-The application uses multiple storage solutions depending on the type of data:
-
-- **Firebase Realtime Database** – Used to store and synchronize **shopping list products** in real time between users and devices.
-- **bbolt (embedded database)** – Each microservice manages its own local database for persistent service-specific data such as recipes, notifications, and weekly products.
-
-Using Firebase allows the shopping list to update instantly across devices, while the microservices maintain their own independent storage for backend functionality.
-
-### Shared Contracts and Models
-
-To ensure consistency across all services, the backend uses shared contracts and models.
-
-Contracts define the request and response structures exchanged between the mobile application and the backend services.
-Models define the shared domain entities used across the microservices.
-
-By sharing these definitions, all services use the same data structures, reducing duplication and preventing inconsistencies between services.
-
-For the mobile application, TypeScript types are automatically generated from the shared contracts and models with the following command:
-
-```bash
-yarn generate
+    Products -->|weekly list| Firebase
+    Recipes -->|online recipes| Website["Recipe website"]
+    Notifications --> Expo["Expo push"]
 ```
 
-### System Architecture
+All services also send their logs to the logs service.
 
-The following diagram shows the overall system architecture, including the mobile app, Nginx reverse proxy, API gateway, microservices, and external services.
+| Part | What it does |
+| --- | --- |
+| [App](app/README.md) | The iPhone app, made with Expo and React Native. |
+| [Services](services/README.md) | The API gateway and the services behind it, made with Go. |
+| [Nginx](nginx) | The entry from the internet: HTTPS, the domain and a limit on the number of requests. |
+| Firebase Realtime Database | Keeps the shopping list. |
+| bbolt | A database in a file. The products, recipes and notifications services each have their own. |
 
-![System Architecture](./assets/diagram.png)
+The requests, answers and models are written once, in [services/shared](services/shared/README.md). The TypeScript types of the
+app are made from them with `yarn generate`.
 
-### CI/CD Pipelines
+## CI/CD
 
-The project uses **GitHub Actions** to automate building and deployment.
+GitHub Actions builds and deploys everything.
 
-#### Mobile App Pipelines
+### App
 
 The app is built with **EAS Build** and sent to **TestFlight**. There are three ways to start that:
 
@@ -141,7 +128,7 @@ flowchart LR
     G(["Every two months"]) --> H["Take the latest<br/>release"] --> F
 ```
 
-**Who gets a build**
+#### Who gets a build
 
 TestFlight has two internal groups:
 
@@ -150,7 +137,7 @@ TestFlight has two internal groups:
 
 Apple only lets you choose automatic distribution while creating a group.
 
-**To release a version**
+#### To release a version
 
 1. Deploy the services that changed.
 2. Add the notes of the new version at the top of `app/assets/updates.json`. The app takes its version from there, and the
@@ -170,146 +157,106 @@ gh release delete v3.1.0 --cleanup-tag
 Expo counts the build numbers, so the workflows don't commit anything. The refresh is there because a TestFlight build stops
 working after 90 days.
 
-#### Microservices Pipeline
+### Services
 
-Overview of the automated deployment workflow for all microservices, including testing, image creation, publication to GHCR, server deployment, and image lifecycle management.
+| Workflow | Starts when | What it does |
+| --- | --- | --- |
+| **Services Tests** | you push a change in `services` | tests all services |
+| **Deploy Microservice** | you click _Run workflow_ | tests and deploys one service |
+
+For a deploy, you pick the service and how its version goes up: patch, minor, major or a version of your own.
 
 ```mermaid
 flowchart LR
-  A[Trigger Workflow] --> B[Checkout Repository]
-  B --> C[Run Tests]
-  C --> D{Tests Pass?}
-
-  D -->|No| E[Fail Workflow]
-
-  D -->|Yes| F[Read .version]
-
-  F --> G{Workflow Dispatch?}
-
-  G -->|No| J[Use Current Version]
-
-  G -->|Yes| H{Version Type}
-
-  H -->|Patch| H1[Increment Patch<br/>1.0.0 → 1.0.1]
-  H -->|Minor| H2[Increment Minor<br/>1.0.0 → 1.1.0]
-  H -->|Major| H3[Increment Major<br/>1.0.0 → 2.0.0]
-  H -->|Custom| H4[Use Custom Version Input]
-
-  H1 --> I[Update .version]
-  H2 --> I
-  H3 --> I
-  H4 --> I
-
-  I --> I1[Commit & Push .version]
-  I1 --> J
-
-  J --> K[Set VERSION]
-
-  K --> L[Check GHCR for Version]
-  L --> M{Image Exists?}
-
-  M -->|Yes| N[Skip Build & Deploy]
-
-  M -->|No| O[Build Docker Image]
-  O --> P[Push Image to GHCR]
-  P --> Q[SSH to Server]
-
-  Q --> R[Docker Login GHCR]
-  R --> S[docker compose pull]
-  S --> T[docker compose up -d]
-
-  T --> U{Previous Version Different?}
-
-  U -->|Yes| V[Delete Previous Image]
-  U -->|No| W[Skip Cleanup]
-
-  V --> X[Deployment Complete]
-  W --> X
-
-  N --> Y[Workflow Complete]
-  X --> Y
-
-  E --> Z[Workflow Failed]
+    A(["Deploy<br/>Microservice"]) --> B{"Tests pass?"}
+    B -->|No| X["Stop"]
+    B -->|Yes| C["Raise the<br/>version"]
+    C --> D["Build the image and<br/>push it to GHCR"]
+    D --> E["Start it on<br/>the server"]
+    E --> F(["Commit<br/>.version"])
 ```
 
----
+An image that already exists isn't built again. The images are made for ARM servers (`linux/arm64`).
 
 ## Installation
 
-### Requirements
+### What you need
 
-#### Development Environment
+For development:
 
-- [Node.js ≥ v22](https://nodejs.org/en)
-- [Yarn](https://classic.yarnpkg.com/lang/en/docs/install/#windows-stable)
-- [Go ≥ v1.25.0](https://go.dev/doc/install)
-- [Air](https://github.com/air-verse/air)
-- [Docker](https://docs.docker.com/)
-- [Docker Compose](https://docs.docker.com/compose/install/)
-- [Expo Go](https://expo.dev/go)
-- [Firebase](https://console.firebase.google.com/u/0/)
+- [Node.js 22](https://nodejs.org/en) or newer and [Yarn](https://classic.yarnpkg.com/lang/en/docs/install/)
+- [Go 1.25](https://go.dev/doc/install) or newer and [Air](https://github.com/air-verse/air)
+- [Expo Go](https://expo.dev/go) on your phone
+- A [Firebase](https://console.firebase.google.com) project
 
-#### Expo / App Store
+To put it on your phones and your server:
 
-- [Expo Access Token](https://docs.expo.dev/accounts/programmatic-access/)
-- App Store Connect API Key (`.p8`)
-- Apple Developer Team ID
-- Apple Developer Account
+- An [Expo](https://expo.dev) account and an Apple Developer account
+- A server with [Docker](https://docs.docker.com/) and Docker Compose
 
-### Setup
-
-Clone the repository and follow first the instructions for the API Gateway, all microservices and then the app.
+### Run it locally
 
 ```bash
 git clone https://github.com/BryanVanWinnendael/shopping-list
 ```
 
-#### CI/CD Pipelines
+1. Start the [services](services/README.md#run-locally).
+2. Start the [app](app/README.md), and open it with Expo Go.
 
-In your repository:
+### Prepare the server
 
-`Settings → Secrets and Variables → Actions → New repository secret`
+1. Create the network once: `docker network create shopping-list-network`.
+2. For each service, put its `docker-compose.yml` and `.env` in `~/projects/shopping-list/services/<service>`. The rest of the
+   repository isn't needed.
+3. Put the files that the [products service](services/products/README.md#files) needs in its folder.
+4. Set up Nginx, see below.
+5. Deploy each service with **Deploy Microservice**.
 
-### Expo
+### Nginx
 
-#### EXPO_TOKEN
+The [nginx](nginx) folder has a file for each domain:
 
-The Expo access token used by EAS CLI for authentication.
+| File | Domain | Sends to |
+| --- | --- | --- |
+| [api-gateway.conf](nginx/api-gateway.conf) | `shopping-list.example.com` | the API gateway, on port 8000 |
+| [storage.conf](nginx/storage.conf) | `storage.example.com` | the storage service, on port 8010 |
 
-#### EXPO_ASC_API_KEY
+1. Get a certificate for each domain, also for `www`:
 
-The App Store Connect API private key (`.p8` file contents).
+    ```bash
+    sudo certbot certonly --nginx -d shopping-list.example.com -d www.shopping-list.example.com
+    ```
 
-#### EXPO_ASC_KEY_ID
+2. Both files limit the number of requests with `api_limit`. Add it to the `http` part of `/etc/nginx/nginx.conf`, for example
+   with 10 requests per second for each visitor:
 
-The App Store Connect API Key ID.
+    ```nginx
+    limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
+    ```
 
-#### EXPO_ASC_ISSUER_ID
+3. Put your own domains in the files, and copy them to `/etc/nginx/sites-enabled`.
+4. Check the files and load them:
 
-The App Store Connect API Issuer ID.
+    ```bash
+    sudo nginx -t && sudo systemctl reload nginx
+    ```
 
-#### EXPO_APPLE_TEAM_ID
+### Secrets for GitHub Actions
 
-The Apple Developer Team ID.
+Add them in your repository, at _Settings → Secrets and variables → Actions_.
 
-#### EXPO_APPLE_TEAM_TYPE
+| Secret | |
+| --- | --- |
+| `EXPO_TOKEN` | [Access token](https://docs.expo.dev/accounts/programmatic-access/) of Expo |
+| `EXPO_ASC_API_KEY` | Content of the App Store Connect API key (`.p8`) |
+| `EXPO_ASC_KEY_ID` | ID of that key |
+| `EXPO_ASC_ISSUER_ID` | Issuer ID of App Store Connect |
+| `EXPO_APPLE_TEAM_ID` | ID of your Apple Developer team |
+| `EXPO_APPLE_TEAM_TYPE` | Type of that team, such as `INDIVIDUAL` |
+| `EXPO_APPLE_ID` | Email address of your Apple Developer account |
+| `SSH_HOST` | Address of your server |
+| `SSH_USER` | User on your server |
+| `SSH_PRIVATE_KEY` | Private SSH key of that user |
+| `GHCR_PAT` | GitHub token with `read:packages`, so the server can download the images |
 
-The Apple team type (for example: `INDIVIDUAL`).
-
-#### EXPO_APPLE_ID
-
-The Apple Developer account email address.
-
-### Server / Deployment
-
-#### SSH_HOST
-
-The host or IP address of your server.
-
-#### SSH_PRIVATE_KEY
-
-The private SSH key used to connect to your server.
-
-#### SSH_USER
-
-The username used for SSH access to your server.
+The [README of the app](app/README.md#apple) explains where to find the Apple ones.
