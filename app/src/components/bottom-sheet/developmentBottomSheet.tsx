@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import CommunityBottomSheet, { BottomSheetMethods } from "@expo/ui/community/bottom-sheet"
+import { VisibleContext } from "@/components/visibleContext"
 import { useSheetBackdrop } from "@/components/bottom-sheet/sheetBackdrop"
 import type { BottomSheetProps, BottomSheetRef } from "@/components/bottom-sheet/appBottomSheet"
 
@@ -44,7 +45,9 @@ const DevelopmentBottomSheet = forwardRef<BottomSheetRef, Props>(({ children, sn
             backgroundStyle={backgroundStyle}
         >
             <View style={styles.content}>
-                <View style={styles.children}>{children}</View>
+                <View style={styles.children}>
+                    <VisibleContext.Provider value={isOpen}>{children}</VisibleContext.Provider>
+                </View>
             </View>
         </CommunityBottomSheet>
     )

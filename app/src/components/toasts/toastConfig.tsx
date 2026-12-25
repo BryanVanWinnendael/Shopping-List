@@ -2,7 +2,7 @@ import { ActivityIndicator, StyleSheet, Text } from "react-native"
 import { PressableScale } from "pressto"
 import { Trash2 } from "lucide-react-native"
 import { ToastConfig } from "react-native-toast-message"
-import { MascotArt } from "@/components/mascotArt"
+import MiniMascot from "@/components/miniMascot"
 import ToastCard from "@/components/toasts/toastCard"
 import useThemes from "@/theme/useThemes"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/theme/tokens"
@@ -10,9 +10,10 @@ import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 type Props = {
     text1?: string
     text2?: string
+    isVisible: boolean
 }
 
-function SuccessToast(props: Props) {
+function SuccessToast({ isVisible, ...props }: Props) {
     const { vars } = useThemes()
     // "Saving Recipe..." is still busy.
     const isLoading = props.text1?.includes("...")
@@ -25,17 +26,23 @@ function SuccessToast(props: Props) {
                 isLoading ? (
                     <ActivityIndicator size="small" color={vars.dots.mint} />
                 ) : (
-                    <MascotArt mood="happy" size={32} />
+                    <MiniMascot mood="happy" size={32} active={isVisible} />
                 )
             }
         />
     )
 }
 
-function ErrorToast(props: Props) {
+function ErrorToast({ isVisible, ...props }: Props) {
     const { vars } = useThemes()
 
-    return <ToastCard {...props} backgroundColor={vars.dangerSoftColor} leading={<MascotArt mood="sad" size={32} />} />
+    return (
+        <ToastCard
+            {...props}
+            backgroundColor={vars.dangerSoftColor}
+            leading={<MiniMascot mood="sad" size={32} active={isVisible} />}
+        />
+    )
 }
 
 function UndoToast({ text1, onUndo }: { text1?: string; onUndo: () => void }) {
@@ -63,8 +70,8 @@ function UndoToast({ text1, onUndo }: { text1?: string; onUndo: () => void }) {
 
 /** The types that `Toast.show` takes. */
 export const TOAST_CONFIG: ToastConfig = {
-    success: ({ text1, text2 }) => <SuccessToast text1={text1} text2={text2} />,
-    error: ({ text1, text2 }) => <ErrorToast text1={text1} text2={text2} />,
+    success: ({ text1, text2, isVisible }) => <SuccessToast text1={text1} text2={text2} isVisible={isVisible} />,
+    error: ({ text1, text2, isVisible }) => <ErrorToast text1={text1} text2={text2} isVisible={isVisible} />,
     undo: ({ text1, props }) => <UndoToast text1={text1} onUndo={props.onUndo} />,
 }
 

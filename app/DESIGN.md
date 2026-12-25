@@ -72,7 +72,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 
 ## Mascot
 
-A round shopping bag with leek leaves and a baguette poking out. One mascot only. Moods map to state: `calm`, `happy`, `wave` (greetings, empty), `cheer` (rare celebrations: list emptied, recipe saved), `thinking` (assistant working), `sleepy` (nothing here), `sad` (something failed; gentle, never scolding). It breathes, blinks, sways and reacts to taps; all motion stops under Reduce Motion. Decorative to VoiceOver unless given a `label`.
+A round shopping bag with leek leaves and a baguette poking out. One mascot only. Moods map to state: `calm`, `happy`, `wave` (greetings, empty), `cheer` (rare celebrations: list emptied, recipe saved), `thinking` (assistant working), `sleepy` (nothing here), `sad` (something failed; gentle, never scolding). It breathes, blinks, sways and reacts to taps; all motion stops under Reduce Motion, and while its screen or sheet is out of sight (`VisibleContext`). Under 40 pt use `MiniMascot`, which moves as one drawing. Decorative to VoiceOver unless given a `label`.
 
 ## Motion
 

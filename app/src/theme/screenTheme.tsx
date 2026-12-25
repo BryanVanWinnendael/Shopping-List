@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useLayoutEffect, useState } from "react"
 import { useIsFocused } from "expo-router"
 import { createStore, StoreApi } from "zustand"
+import { VisibleContext } from "@/components/visibleContext"
 import { SettingsState, useSettingsStore } from "@/features/settings/useSettingsStore"
 
 type SettingsSource = Pick<StoreApi<SettingsState>, "getState" | "getInitialState" | "subscribe">
@@ -56,5 +57,9 @@ export function ScreenTheme({ children }: { children: ReactNode }) {
         }
     }, [focused, screen])
 
-    return <ThemeSourceContext.Provider value={screen}>{children}</ThemeSourceContext.Provider>
+    return (
+        <VisibleContext.Provider value={focused}>
+            <ThemeSourceContext.Provider value={screen}>{children}</ThemeSourceContext.Provider>
+        </VisibleContext.Provider>
+    )
 }

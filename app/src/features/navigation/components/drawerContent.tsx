@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated"
 import { PressableScale } from "pressto"
 import * as Haptics from "expo-haptics"
 import { ChevronsUpDown, Moon, Settings, Sun } from "lucide-react-native"
-import { MascotArt } from "@/components/mascotArt"
+import MiniMascot from "@/components/miniMascot"
 import { RoundButton, TintBadge } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
@@ -12,6 +12,7 @@ import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/th
 import { isAdminUser, VERSION } from "@/lib/constants"
 import { DRAWER_ENTRIES, DRAWER_SECTIONS } from "@/features/navigation/drawerEntries"
 import { useDrawerIndicator } from "@/features/navigation/useDrawerIndicator"
+import { useDrawerStatus } from "expo-router/drawer"
 import type { DrawerContentComponentProps } from "expo-router/drawer"
 
 type Props = Pick<DrawerContentComponentProps, "state" | "navigation"> & {
@@ -106,7 +107,7 @@ export default function DrawerContent({ openThemes, openUsers, openAssistant, st
                         accessibilityLabel="Ask the assistant"
                         style={[styles.assistant, { backgroundColor: vars.surfaceColor }, vars.floatShadow]}
                     >
-                        <MascotArt mood="happy" size={30} />
+                        <MenuMascot />
                         <Text style={[styles.assistantLabel, { color: vars.textColor }]}>Ask assistant</Text>
                     </PressableScale>
                 ) : (
@@ -121,6 +122,11 @@ export default function DrawerContent({ openThemes, openUsers, openAssistant, st
             </Text>
         </SafeAreaView>
     )
+}
+
+/** On its own, so opening the menu only draws this again. It says hello every time. */
+function MenuMascot() {
+    return <MiniMascot mood="happy" size={30} active={useDrawerStatus() === "open"} />
 }
 
 const styles = StyleSheet.create({
