@@ -1,60 +1,79 @@
-import { ReactNode } from "react"
-import { StyleSheet, View } from "react-native"
-import Animated, { FadeIn } from "react-native-reanimated"
+import { ReactNode, useEffect, useState } from "react"
+import { View } from "react-native"
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut } from "react-native-reanimated"
 import LoadError from "@/components/loadError"
-import Skeleton from "@/components/skeleton"
+import { RecipeBodySkeleton } from "@/components/recipeSkeleton"
 import { AppErrorCode } from "@/lib/errors"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, MOTION, SPACING } from "@/theme/tokens"
+import { MOTION } from "@/theme/tokens"
 
 const FADE_IN = FadeIn.duration(MOTION.enter)
+const FADE_OUT = FadeOut.duration(MOTION.state)
+
+const RISE = 12
+const STAGGER_MS = 50
+
+/** One part after the other, so the page fills from top to bottom. */
+const riseIn = (index: number) =>
+    FadeInDown.duration(MOTION.enter + 60)
+        .delay(index * STAGGER_MS)
+        .easing(Easing.bezier(0.23, 1, 0.32, 1))
+        .withInitialValues({ opacity: 0, transform: [{ translateY: RISE }] })
+
+/** Most recipes are there sooner than this. Then the grey shapes would only flash. */
+const SKELETON_AFTER_MS = 180
 
 type Props = {
     /** False while the page still opens: building this would take frames from it. */
     ready: boolean
+    isLoaded: boolean
     /** Why the recipe couldn't be loaded. */
     error: AppErrorCode | null
     onRetry: () => void
-    /** Empty until the recipe is loaded. */
-    children: ReactNode
+    /** From top to bottom, starting with the chips. What isn't known yet is left empty. */
+    sections: ReactNode[]
 }
 
 /** What is under the title of a recipe page. */
-export default function RecipeBody({ ready, error, onRetry, children }: Props) {
+export default function RecipeBody({ ready, isLoaded, error, onRetry, sections }: Props) {
     if (!ready) return null
-    if (children) return <Animated.View entering={FADE_IN}>{children}</Animated.View>
-    if (error) {
-        return (
-            <Animated.View entering={FADE_IN}>
-                <LoadError title="Couldn't load the recipe" error={error} onRetry={onRetry} />
-            </Animated.View>
-        )
-    }
 
     return (
-        <Animated.View entering={FADE_IN}>
-            <View style={styles.meta}>
-                <Skeleton delay={60} style={styles.pill} />
-                <Skeleton delay={120} style={styles.pill} />
-            </View>
-            <Skeleton delay={180} style={styles.card} />
-        </Animated.View>
+        <View>
+            {sections.map(
+                (section, index) =>
+                    !!section && (
+                        <Animated.View key={index} entering={riseIn(index)}>
+                            {section}
+                        </Animated.View>
+                    )
+            )}
+
+            {!isLoaded &&
+                (error ? (
+                    <Animated.View entering={FADE_IN}>
+                        <LoadError title="Couldn't load the recipe" error={error} onRetry={onRetry} />
+                    </Animated.View>
+                ) : (
+                    <LateSkeleton chips={!sections[0]} />
+                ))}
+        </View>
     )
 }
 
-const styles = StyleSheet.create({
-    meta: {
-        flexDirection: "row",
-        gap: SPACING.s,
-        marginBottom: SPACING.xl,
-    },
-    pill: {
-        width: 90,
-        height: 32,
-        borderRadius: BORDER_RADIUS_FULL,
-    },
-    card: {
-        height: 220,
-        borderRadius: BORDER_RADIUS_L,
-        borderCurve: "continuous",
-    },
-})
+function LateSkeleton({ chips }: { chips: boolean }) {
+    const [visible, setVisible] = useState(false)
+
+    useEffect(() => {
+        const timer = setTimeout(() => setVisible(true), SKELETON_AFTER_MS)
+        return () => clearTimeout(timer)
+    }, [])
+
+    if (!visible) return null
+
+    return (
+        // Fades away while the recipe comes in over it.
+        <Animated.View entering={FADE_IN} exiting={FADE_OUT}>
+            <RecipeBodySkeleton chips={chips} />
+        </Animated.View>
+    )
+}

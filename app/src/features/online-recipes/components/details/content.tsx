@@ -39,44 +39,38 @@ export default function Content({ title, titleHidden, recipe, error, onRetry, re
                     <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
                 </View>
 
-                <RecipeBody ready={ready} error={error} onRetry={onRetry}>
-                    {recipe && <Body recipe={recipe} open={open} />}
-                </RecipeBody>
+                <RecipeBody
+                    ready={ready}
+                    isLoaded={!!recipe}
+                    error={error}
+                    onRetry={onRetry}
+                    sections={[
+                        !!(recipe?.time || recipe?.persons) && <Info recipe={recipe} />,
+                        !!recipe?.ingredients?.length && <IngredientsList recipe={recipe} />,
+                        recipe?.instructions && <Instructions recipe={recipe} open={open} />,
+                        recipe?.source && (
+                            <PillButton
+                                label="View original recipe"
+                                variant="ghost"
+                                Icon={ExternalLink}
+                                onPress={() => Linking.openURL(recipe.source)}
+                                style={styles.source}
+                            />
+                        ),
+                    ]}
+                />
             </View>
         </Animated.ScrollView>
     )
 }
 
-function Body({ recipe, open }: { recipe: OnlineRecipeDetails; open: () => void }) {
-    const { source } = recipe
-    const hasTime = !!recipe.time && recipe.time !== 0
-    const hasIngredients = !!recipe.ingredients?.length
-
+/** The chips under the title. */
+function Info({ recipe: { time, persons } }: { recipe: OnlineRecipeDetails }) {
     return (
-        <>
-            {(hasTime || !!recipe.persons) && (
-                <View style={styles.info}>
-                    {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
-                    {!!recipe.persons && (
-                        <Meta Icon={Users} text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`} />
-                    )}
-                </View>
-            )}
-
-            {hasIngredients && <IngredientsList recipe={recipe} />}
-
-            {!!recipe.instructions && <Instructions recipe={recipe} open={open} />}
-
-            {!!source && (
-                <PillButton
-                    label="View original recipe"
-                    variant="ghost"
-                    Icon={ExternalLink}
-                    onPress={() => Linking.openURL(source)}
-                    style={styles.source}
-                />
-            )}
-        </>
+        <View style={styles.info}>
+            {!!time && <Meta Icon={Clock} text={`${time} min`} />}
+            {!!persons && <Meta Icon={Users} text={`${persons} ${persons === 1 ? "person" : "persons"}`} />}
+        </View>
     )
 }
 

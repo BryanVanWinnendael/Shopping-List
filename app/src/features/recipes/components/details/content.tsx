@@ -9,6 +9,7 @@ import RecipeBody from "@/components/recipeBody"
 import { AppErrorCode } from "@/lib/errors"
 import useThemes from "@/theme/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
+import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { BORDER_RADIUS_FULL, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 import { TintKey } from "@/theme/palettes"
 
@@ -18,6 +19,8 @@ type Props = {
     titleHidden: boolean
     /** Null until it is loaded. */
     recipe: Recipe | null
+    /** What the list knows about it, to show until then. */
+    summary: RecipeSummary | null
     /** Why the recipe isn't there. */
     error: AppErrorCode | null
     onRetry: () => void
@@ -27,7 +30,9 @@ type Props = {
     scrollY: SharedValue<number>
 }
 
-export default function Content({ title, titleHidden, recipe, error, onRetry, ready, open, scrollY }: Props) {
+export default function Content({ title, titleHidden, recipe, summary, error, onRetry, ready, open, scrollY }: Props) {
+    const known = recipe ?? summary
+
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
             scrollY.set(event.contentOffset.y)
@@ -41,43 +46,45 @@ export default function Content({ title, titleHidden, recipe, error, onRetry, re
                     <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
                 </View>
 
-                <RecipeBody ready={ready} error={error} onRetry={onRetry}>
-                    {recipe && (
-                        <>
-                            <View style={styles.info}>
-                                {recipe.mealType && recipe.mealType !== "Any" ? (
-                                    <Meta Icon={MEAL_ICONS[recipe.mealType]} text={recipe.mealType} tint="butter" />
-                                ) : null}
-
-                                {recipe.country ? <Meta Icon={MapPin} text={recipe.country} tint="sky" /> : null}
-
-                                {recipe.time && recipe.time != 0 ? (
-                                    <Meta Icon={Clock} text={`${recipe.time} min`} tint="mint" />
-                                ) : null}
-
-                                {recipe.persons ? (
-                                    <Meta Icon={Users} text={`${recipe.persons} persons`} tint="lilac" />
-                                ) : null}
-                            </View>
-
-                            {recipe.ingredients && recipe.ingredients.length > 0 && <IngredientsList recipe={recipe} />}
-
-                            {recipe.instructions && <Instructions recipe={recipe} open={open} />}
-
-                            {recipe.source && (
-                                <PillButton
-                                    label="View original recipe"
-                                    variant="ghost"
-                                    Icon={ExternalLink}
-                                    onPress={() => Linking.openURL(recipe.source!)}
-                                    style={styles.source}
-                                />
-                            )}
-                        </>
-                    )}
-                </RecipeBody>
+                <RecipeBody
+                    ready={ready}
+                    isLoaded={!!recipe}
+                    error={error}
+                    onRetry={onRetry}
+                    sections={[
+                        known && hasInfo(known) && <Info recipe={known} />,
+                        !!recipe?.ingredients?.length && <IngredientsList recipe={recipe} />,
+                        recipe?.instructions && <Instructions recipe={recipe} open={open} />,
+                        recipe?.source && (
+                            <PillButton
+                                label="View original recipe"
+                                variant="ghost"
+                                Icon={ExternalLink}
+                                onPress={() => Linking.openURL(recipe.source!)}
+                                style={styles.source}
+                            />
+                        ),
+                    ]}
+                />
             </View>
         </Animated.ScrollView>
+    )
+}
+
+const hasMeal = ({ mealType }: RecipeSummary) => !!mealType && mealType !== "Any"
+const hasInfo = (recipe: RecipeSummary) => hasMeal(recipe) || !!recipe.country || !!recipe.time || !!recipe.persons
+
+/** The chips under the title. */
+function Info({ recipe }: { recipe: RecipeSummary }) {
+    const { mealType, country, time, persons } = recipe
+
+    return (
+        <View style={styles.info}>
+            {mealType && hasMeal(recipe) ? <Meta Icon={MEAL_ICONS[mealType]} text={mealType} tint="butter" /> : null}
+            {country ? <Meta Icon={MapPin} text={country} tint="sky" /> : null}
+            {time ? <Meta Icon={Clock} text={`${time} min`} tint="mint" /> : null}
+            {persons ? <Meta Icon={Users} text={`${persons} persons`} tint="lilac" /> : null}
+        </View>
     )
 }
 
