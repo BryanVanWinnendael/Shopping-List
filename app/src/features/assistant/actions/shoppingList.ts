@@ -1,6 +1,5 @@
 import uuid from "react-native-uuid"
-import { createProduct, deleteProduct, updateCategory, updateProduct } from "@/features/shopping-list/firebase/products"
-import { pushNotification } from "@/features/notifications/useNotifications"
+import { changeCategory, changeProduct, insertProduct, removeProduct } from "@/features/shopping-list/productActions"
 import { useProductsListStore } from "@/features/shopping-list/useProductsListStore"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { useSuggestionsStore } from "@/features/suggestions/useSuggestionsStore"
@@ -60,7 +59,7 @@ type AddArgs = {
     toPersons?: number
 }
 
-type AddResult = { added: string[]; failed: string[]; error?: string; products: Product[] }
+type AddResult = { added: string[]; error?: string; products: Product[] }
 
 export const addToShoppingList: AiAction<AddArgs, AddResult> = {
     name: "add_to_shopping_list",
@@ -96,7 +95,7 @@ export const addToShoppingList: AiAction<AddArgs, AddResult> = {
 
     async run(args) {
         const user = useSettingsStore.getState().user
-        if (!user) return { added: [], failed: [], products: [], error: "No user is set, so nothing was added." }
+        if (!user) return { added: [], products: [], error: "No user is set, so nothing was added." }
 
         const items = (args.items ?? []).filter((item) => item?.name?.trim())
         const recipe = args.recipe?.title ? { id: args.recipe.id ?? args.recipe.title, title: args.recipe.title } : null
@@ -106,7 +105,6 @@ export const addToShoppingList: AiAction<AddArgs, AddResult> = {
         const factor = typeof from === "number" && typeof to === "number" && from > 0 && to > 0 ? to / from : null
 
         const added: string[] = []
-        const failed: string[] = []
         const products: Product[] = []
 
         for (const item of items) {
@@ -122,29 +120,23 @@ export const addToShoppingList: AiAction<AddArgs, AddResult> = {
                 recipe,
             }
 
-            if (await createProduct(product)) {
-                added.push(name)
-                products.push(product)
-                // Ingredients of a recipe say nothing about what the user usually buys.
-                if (!recipe) useSuggestionsStore.getState().learnProduct(name)
-            } else {
-                failed.push(name)
-            }
+            await insertProduct(product)
+            added.push(name)
+            products.push(product)
+            // Ingredients of a recipe say nothing about what the user usually buys.
+            if (!recipe) useSuggestionsStore.getState().learnProduct(name)
         }
 
-        if (added.length) void pushNotification("added")
-
-        return { added, failed, products }
+        return { added, products }
     },
 
-    receipt: ({ added, failed, error, products }) => {
+    receipt: ({ added, error, products }) => {
         if (error) return { ok: false, text: error }
-        if (!added.length && !failed.length) return null
-        const text = added.length === 1 ? `Added ${added[0]}` : `Added ${plural(added.length, "item")} to your list`
+        if (!added.length) return null
         return {
-            ok: failed.length === 0,
-            text: failed.length ? `${text} · ${failed.length} failed` : text,
-            undo: products.length ? () => Promise.all(products.map(deleteProduct)).then(() => {}) : undefined,
+            ok: true,
+            text: added.length === 1 ? `Added ${added[0]}` : `Added ${plural(added.length, "item")} to your list`,
+            undo: () => Promise.all(products.map(removeProduct)).then(() => {}),
         }
     },
 }
@@ -206,12 +198,9 @@ export const removeFromShoppingList: AiAction<RemoveArgs, RemoveResult> = {
             }
         }
 
-        const results = await Promise.all(found.map(deleteProduct))
-        const removed = found.filter((_, index) => results[index])
-        if (!removed.length) return { removed: [], notFound, products: [], error: "Removing it failed." }
-        void pushNotification("removed")
+        await Promise.all(found.map(removeProduct))
 
-        return { removed: removed.map((item) => item.name), notFound, products: removed }
+        return { removed: found.map((item) => item.name), notFound, products: found }
     },
 
     receipt: ({ removed, products }) => {
@@ -220,7 +209,7 @@ export const removeFromShoppingList: AiAction<RemoveArgs, RemoveResult> = {
         return {
             ok: true,
             text: removed.length === 1 ? `Removed ${removed[0]}` : `Removed ${plural(removed.length, "item")}`,
-            undo: () => Promise.all(products.map(createProduct)).then(() => {}),
+            undo: () => Promise.all(products.map((product) => insertProduct(product))).then(() => {}),
         }
     },
 }
@@ -254,13 +243,8 @@ export const updateListItem: AiAction<UpdateArgs, UpdateResult> = {
             args.category && (CATEGORY_ORDER as string[]).includes(args.category) ? (args.category as Category) : null
         if (!newName && !category) return { error: "Nothing to change: pass newName or a valid category." }
 
-        if (category && category !== item.category && !(await updateCategory(item, category))) {
-            return { error: "Changing the category failed." }
-        }
-        if (newName && newName !== item.name) {
-            const renamed = { ...item, name: newName, category: category ?? item.category }
-            if (!(await updateProduct(renamed))) return { error: "Changing the name failed." }
-        }
+        if (category && category !== item.category) await changeCategory(item, category)
+        if (newName && newName !== item.name) await changeProduct(item, { name: newName })
 
         return { updated: newName ?? item.name, before: item }
     },
@@ -270,7 +254,7 @@ export const updateListItem: AiAction<UpdateArgs, UpdateResult> = {
             ? {
                   ok: true,
                   text: before.name === updated ? `Moved ${updated}` : `Changed ${before.name} → ${updated}`,
-                  undo: () => updateProduct(before).then(() => {}),
+                  undo: () => changeProduct(before, { name: before.name, category: before.category }),
               }
             : null,
 }

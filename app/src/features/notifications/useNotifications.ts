@@ -9,13 +9,19 @@ import { NotificationType } from "@/types/generated/models/notification_type"
 
 const TYPES: NotificationType[] = ["added", "timed", "removed"]
 
+// Several products can change at the same moment.
+let pushing = false
+
 // Plain function (no hook) so callers like list rows don't subscribe to any store.
 export async function pushNotification(type: NotificationType) {
     const { user } = useSettingsStore.getState()
     const { notificationPushed, setNotificationPushed } = useNotificationsStore.getState()
 
-    if (!user || notificationPushed) return
+    if (!user || notificationPushed || pushing) return
+
+    pushing = true
     if (await notificationsClient.pushNotification(type, user)) setNotificationPushed(true)
+    pushing = false
 }
 
 /** Gives false when it failed, and tells the user. */

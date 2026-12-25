@@ -25,6 +25,16 @@ export const showError = (title: string, code: AppErrorCode) => {
     Toast.show({ type: "error", text1: title, text2: explainError(code) })
 }
 
+export const UNDO_MS = 6000
+
+/** Says what is gone, with a button to get it back. */
+export const showUndo = (title: string, onUndo: () => void) => {
+    lastError = null
+    Toast.show({ type: "undo", text1: title, visibilityTime: UNDO_MS, props: { onUndo } })
+}
+
+export const hideToast = () => Toast.hide()
+
 /** For what goes wrong on the phone itself. */
 export const showProblem = (title: string, explanation?: string) => {
     lastError = null

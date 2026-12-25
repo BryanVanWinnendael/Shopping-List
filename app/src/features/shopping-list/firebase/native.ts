@@ -19,6 +19,13 @@ export const database: ProductsDatabase = {
         await firebaseDatabase().ref(`products/${product.id}`).set(product)
     },
 
+    update: async (id, changes) => {
+        await ensureAuth()
+        await firebaseDatabase()
+            .ref(`products/${id}`)
+            .transaction((current) => current && { ...current, ...changes })
+    },
+
     remove: async (id) => {
         await ensureAuth()
         await firebaseDatabase().ref(`products/${id}`).remove()
@@ -29,5 +36,11 @@ export const database: ProductsDatabase = {
         firebaseDatabase()
             .ref("products")
             .on("value", (snapshot) => onChange(snapshot.val()), onError)
+    },
+
+    watchConnection: (onChange) => {
+        firebaseDatabase()
+            .ref(".info/connected")
+            .on("value", (snapshot) => onChange(snapshot.val() === true))
     },
 }

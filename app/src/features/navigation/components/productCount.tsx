@@ -3,21 +3,24 @@ import { useProductsListStore } from "@/features/shopping-list/useProductsListSt
 import useThemes from "@/theme/useThemes"
 import { DISPLAY_FONT } from "@/theme/tokens"
 
-/** Home header: the product count, with a small accent dot while there's something to buy. */
+/** Home header: the product count, with a small accent dot while there's something to buy. Also tells when the phone is offline. */
 export default function ProductCount() {
     const { vars } = useThemes()
     const totalProducts = useProductsListStore((state) => (state.products ? Object.keys(state.products).length : 0))
+
+    const isOffline = useProductsListStore((state) => state.isOffline)
+    const count = totalProducts === 0 ? "All done" : `${totalProducts} ${totalProducts === 1 ? "product" : "products"}`
 
     return (
         <View style={styles.row}>
             <View
                 style={[
                     styles.dot,
-                    { backgroundColor: totalProducts > 0 ? vars.accentColor : vars.secondaryBorderColor },
+                    { backgroundColor: totalProducts > 0 && !isOffline ? vars.accentColor : vars.secondaryBorderColor },
                 ]}
             />
             <Text numberOfLines={1} style={[styles.countText, { color: vars.textColor }]}>
-                {totalProducts === 0 ? "All done" : `${totalProducts} ${totalProducts === 1 ? "product" : "products"}`}
+                {isOffline ? `${count} · Offline` : count}
             </Text>
         </View>
     )

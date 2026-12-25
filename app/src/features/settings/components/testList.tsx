@@ -1,7 +1,8 @@
 import { View } from "react-native"
 import { FlaskConical, ListX } from "lucide-react-native"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
-import { createTestProduct, deleteProduct } from "@/features/shopping-list/firebase/products"
+import { database } from "@/features/shopping-list/firebase/database"
+import { removeProduct } from "@/features/shopping-list/productActions"
 import uuid from "react-native-uuid"
 import { useProductsListStore } from "@/features/shopping-list/useProductsListStore"
 import { RowDivider } from "@/components/ui"
@@ -17,7 +18,7 @@ export default function TestList() {
 
         await Promise.all(
             CATEGORY_ORDER.map((category) =>
-                createTestProduct({
+                database.save({
                     id: uuid.v4(),
                     name: category,
                     type: "text",
@@ -33,7 +34,7 @@ export default function TestList() {
         if (!products) return
 
         for (const item of Object.values(products)) {
-            await deleteProduct(item)
+            await removeProduct(item)
         }
     }
 

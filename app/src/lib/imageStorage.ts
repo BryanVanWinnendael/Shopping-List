@@ -1,5 +1,5 @@
 import { ImagePickerAsset } from "expo-image-picker"
-import { LONG_TIMEOUT_MS, request } from "@/lib/http"
+import { ErrorHandler, LONG_TIMEOUT_MS, request } from "@/lib/http"
 import {
     DeleteImageRequest,
     DeleteImageResponse,
@@ -10,7 +10,7 @@ import {
 const LIST_IMAGES_PATH = "storage/list/images"
 const RECIPE_IMAGES_PATH = "storage/recipes/images"
 
-const uploadImage = (url: string, file: ImagePickerAsset) => {
+const uploadImage = (url: string, file: ImagePickerAsset, onError: string | ErrorHandler) => {
     const body = new FormData()
     body.append("image", {
         uri: file.uri,
@@ -18,23 +18,23 @@ const uploadImage = (url: string, file: ImagePickerAsset) => {
         type: file.mimeType || "image/jpeg",
     } as any)
 
-    return request<UploadImageResponse>(
-        { url, method: "POST", body, timeout: LONG_TIMEOUT_MS },
-        "Couldn't upload the photo"
-    )
+    return request<UploadImageResponse>({ url, method: "POST", body, timeout: LONG_TIMEOUT_MS }, onError)
 }
 
 // Quiet: a photo that stays behind on the server is nothing for the user.
-const deleteImage = (url: string, body: DeleteImageRequest) =>
-    request<DeleteImageResponse>({ url, method: "DELETE", body })
+const deleteImage = (url: string, body: DeleteImageRequest, onError?: ErrorHandler) =>
+    request<DeleteImageResponse>({ url, method: "DELETE", body }, onError)
 
 /** The photos of products on the list and of recipes. */
 export const storageClient = {
-    uploadListImage: (file: ImagePickerAsset, id: string) => uploadImage(`${LIST_IMAGES_PATH}/${id}`, file),
+    uploadListImage: (file: ImagePickerAsset, id: string, onError: ErrorHandler) =>
+        uploadImage(`${LIST_IMAGES_PATH}/${id}`, file, onError),
 
-    deleteListImage: (id: string, body: DeleteImageRequest) => deleteImage(`${LIST_IMAGES_PATH}/${id}`, body),
+    deleteListImage: (id: string, body: DeleteImageRequest, onError?: ErrorHandler) =>
+        deleteImage(`${LIST_IMAGES_PATH}/${id}`, body, onError),
 
-    uploadRecipeImage: (file: ImagePickerAsset, id: string) => uploadImage(`${RECIPE_IMAGES_PATH}/${id}`, file),
+    uploadRecipeImage: (file: ImagePickerAsset, id: string) =>
+        uploadImage(`${RECIPE_IMAGES_PATH}/${id}`, file, "Couldn't upload the photo"),
 
     deleteRecipeImage: (id: string, body: DeleteImageRequest) => deleteImage(`${RECIPE_IMAGES_PATH}/${id}`, body),
 

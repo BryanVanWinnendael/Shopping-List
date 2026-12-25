@@ -109,7 +109,7 @@ export function useNetworkMonitor({ checkInterval = 5000, latencyThreshold = 150
 
                     switch (issue) {
                         case "offline":
-                            showProblem("No internet connection", "Check your network connection.")
+                            showProblem("No internet connection", "Your shopping list still works.")
                             break
 
                         case "slow":
