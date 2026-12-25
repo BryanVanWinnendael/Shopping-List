@@ -1,313 +1,112 @@
+// Package logger prints what a service does and sends it to the logs service.
 package logger
 
 import (
 	"context"
 	"fmt"
-	netHttp "net/http"
-	"shopping-list/shared/consts/trace"
+	"net/http"
 	"shopping-list/shared/contracts"
-	"shopping-list/shared/http"
+	"shopping-list/shared/httpclient"
+	"shopping-list/shared/trace"
 	"strings"
 	"time"
 )
 
-type Logger struct {
-	Client  *http.Client
-	LogURL  string
-	Service string
-}
-
-type LogOptions struct {
-	HttpMethod       string
-	DurationMs       int
-	StatusCode       int
-	RequestBody      string
-	RequestBodySize  float64
-	ResponseBody     string
-	ResponseBodySize float64
-	Path             string
-	SpanId           string
-	ParentSpanId     string
-	Phase            string
-}
-
-type Option func(*LogOptions)
+type Phase string
 
 const (
-	colorReset  = "\033[0m"
-	colorRed    = "\033[31m"
-	colorGreen  = "\033[32m"
-	colorYellow = "\033[33m"
-	colorBlue   = "\033[34m"
-	colorCyan   = "\033[36m"
+	Request  Phase = "REQUEST"
+	Response Phase = "RESPONSE"
 )
 
-func New(client *http.Client, logURL string, service string) *Logger {
-	return &Logger{
-		Client:  client,
-		LogURL:  logURL,
-		Service: service,
-	}
+// Entry is one log. What is left out is not saved.
+type Entry struct {
+	Text         string
+	Phase        Phase
+	Method       string
+	Path         string
+	Status       int
+	Duration     time.Duration
+	RequestBody  string
+	RequestSize  int64
+	ResponseBody string
+	ResponseSize int64
+	IsError      bool
 }
 
-func DefaultOptions() LogOptions {
-	return LogOptions{}
+type Logger struct {
+	client  *httpclient.Client
+	url     string
+	service string
 }
 
-func WithHTTPMethod(m string) Option {
-	return func(o *LogOptions) {
-		o.HttpMethod = m
-	}
+func New(client *httpclient.Client, url, service string) *Logger {
+	return &Logger{client: client, url: url, service: service}
 }
 
-func WithPath(p string) Option {
-	return func(o *LogOptions) {
-		o.Path = p
-	}
+// Saves tells whether requests to this path are saved. Logs about logs would never end, and backups are too large.
+func Saves(path string) bool {
+	return !strings.Contains(path, "/api/logs") && !strings.Contains(path, "backup")
 }
 
-func WithDuration(d time.Duration) Option {
-	return func(o *LogOptions) {
-		o.DurationMs = int(d.Milliseconds())
-	}
-}
+// Log prints the entry and sends it in the background, so the request doesn't wait for it.
+func (l *Logger) Log(ctx context.Context, entry Entry) {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	span := trace.FromContext(ctx)
+	l.print(entry, now, span.TraceID)
 
-func WithStatusCode(code int) Option {
-	return func(o *LogOptions) {
-		o.StatusCode = code
-	}
-}
-
-func WithRequestBody(body string) Option {
-	return func(o *LogOptions) {
-		o.RequestBody = body
-	}
-}
-
-func WithRequestBodySize(bodySize float64) Option {
-	return func(o *LogOptions) {
-		o.RequestBodySize = bodySize
-	}
-}
-
-func WithResponseBody(body string) Option {
-	return func(o *LogOptions) {
-		o.ResponseBody = body
-	}
-}
-
-func WithResponseBodySize(bodySize float64) Option {
-	return func(o *LogOptions) {
-		o.ResponseBodySize = bodySize
-	}
-}
-
-func WithPhase(p string) Option {
-	return func(o *LogOptions) {
-		o.Phase = p
-	}
-}
-
-func getSpan(ctx context.Context) (spanId string, parentSpanId string) {
-	v := ctx.Value(trace.SpanKey)
-	if v == nil {
-		return "-", "-"
+	if !Saves(entry.Path) {
+		return
 	}
 
-	span, ok := v.(*trace.SpanContext)
-	if !ok || span == nil {
-		return "-", "-"
+	phase := string(entry.Phase)
+	duration := int(entry.Duration.Milliseconds())
+	requestSize, responseSize := megabytes(entry.RequestSize), megabytes(entry.ResponseSize)
+	request := contracts.CreateLogRequest{
+		DateTime:         now,
+		Text:             entry.Text,
+		Service:          l.service,
+		TraceId:          span.TraceID,
+		SpanId:           &span.ID,
+		ParentSpanId:     &span.ParentID,
+		Phase:            &phase,
+		HttpMethod:       &entry.Method,
+		Path:             &entry.Path,
+		StatusCode:       &entry.Status,
+		DurationMs:       &duration,
+		RequestBody:      &entry.RequestBody,
+		RequestBodySize:  &requestSize,
+		ResponseBody:     &entry.ResponseBody,
+		ResponseBodySize: &responseSize,
+		Error:            &entry.IsError,
 	}
 
-	return span.SpanId, span.ParentSpanId
-}
-
-func (l *Logger) log(ctx context.Context, level string, msg string, opts ...Option) {
-	options := DefaultOptions()
-
-	for _, opt := range opts {
-		opt(&options)
-	}
-
-	traceID, _ := ctx.Value(trace.TraceIdKey).(string)
-	spanId, parentSpanId := getSpan(ctx)
-
-	isError := level == "ERROR"
-
-	payload := contracts.CreateLogRequest{
-		TraceId:          traceID,
-		SpanId:           &spanId,
-		ParentSpanId:     &parentSpanId,
-		Text:             msg,
-		DateTime:         time.Now().UTC().Format(time.RFC3339Nano),
-		Service:          l.Service,
-		Error:            &isError,
-		Phase:            &options.Phase,
-		HttpMethod:       &options.HttpMethod,
-		Path:             &options.Path,
-		StatusCode:       &options.StatusCode,
-		DurationMs:       &options.DurationMs,
-		RequestBody:      &options.RequestBody,
-		RequestBodySize:  &options.RequestBodySize,
-		ResponseBody:     &options.ResponseBody,
-		ResponseBodySize: &options.ResponseBodySize,
-	}
-
-	if spanId != "-" {
-		payload.SpanId = &spanId
-	}
-	if parentSpanId != "-" {
-		payload.ParentSpanId = &parentSpanId
-	}
-
-	if options.HttpMethod != "" {
-		payload.HttpMethod = &options.HttpMethod
-	}
-
-	if options.Path != "" {
-		payload.Path = &options.Path
-	}
-
-	if options.DurationMs != 0 {
-		v := options.DurationMs
-		payload.DurationMs = &v
-	}
-
-	if options.StatusCode != 0 {
-		v := options.StatusCode
-		payload.StatusCode = &v
-	}
-
-	if options.RequestBody != "" {
-		payload.RequestBody = &options.RequestBody
-	}
-
-	if options.Phase != "" {
-		payload.Phase = &options.Phase
-	} else {
-		def := "UNKNOWN"
-		payload.Phase = &def
-	}
-
-	printLog(payload)
-
-	go func(p contracts.CreateLogRequest) {
-		defer func() {
-			if r := recover(); r != nil {
-				fmt.Printf(
-					"%s[LOGGER PANIC]%s %v\n",
-					colorRed,
-					colorReset,
-					r,
-				)
-			}
-		}()
-
-		logCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 
-		if err := l.send(logCtx, p); err != nil {
-			fmt.Printf(
-				"%s[LOGGER ERROR]%s failed to send log: %v\n",
-				colorRed,
-				colorReset,
-				err,
-			)
+		if err := l.client.JSON(ctx, http.MethodPost, l.url, request, nil); err != nil {
+			fmt.Println(red("[LOGGER ERROR]"), "failed to send log:", err)
 		}
-	}(payload)
+	}()
 }
 
-func (l *Logger) Info(ctx context.Context, msg string, opts ...Option) {
-	l.log(ctx, "INFO", msg, opts...)
-}
-
-func (l *Logger) Error(ctx context.Context, msg string, opts ...Option) {
-	l.log(ctx, "ERROR", msg, opts...)
-}
-
-func printLog(log contracts.CreateLogRequest) {
-	levelColor := colorBlue
-	level := "INFO"
-
-	if log.Error != nil && *log.Error {
-		levelColor = colorRed
-		level = "ERROR"
-	}
-
-	method := "-"
-	if log.HttpMethod != nil {
-		method = *log.HttpMethod
-	}
-
-	path := "-"
-	if log.Path != nil {
-		path = *log.Path
+func (l *Logger) print(entry Entry, now, traceID string) {
+	level := blue("[INFO " + l.service + "]")
+	if entry.IsError {
+		level = red("[ERROR " + l.service + "]")
 	}
 
 	status := "-"
-	statusColor := colorGreen
-	if log.StatusCode != nil {
-		status = fmt.Sprintf("%d", *log.StatusCode)
-
-		switch {
-		case *log.StatusCode >= 500:
-			statusColor = colorRed
-		case *log.StatusCode >= 400:
-			statusColor = colorYellow
-		}
+	if entry.Status > 0 {
+		status = grade(entry.Status, 400, 500)(fmt.Sprint(entry.Status))
 	}
+	milliseconds := int(entry.Duration.Milliseconds())
+	duration := grade(milliseconds, 501, 1001)(fmt.Sprintf("%dms", milliseconds))
 
-	duration := "-"
-	durationColor := colorGreen
-	if log.DurationMs != nil {
-		duration = fmt.Sprintf("%dms", *log.DurationMs)
-
-		if *log.DurationMs > 1000 {
-			durationColor = colorRed
-		} else if *log.DurationMs > 500 {
-			durationColor = colorYellow
-		}
-	}
-
-	fmt.Printf(
-		"%s[%s %s]%s %s | %s%s%s %s | %s%s%s | %s%s%s | %s\n",
-		levelColor,
-		level,
-		log.Service,
-		colorReset,
-
-		log.DateTime,
-
-		colorCyan, method, colorReset, path,
-
-		statusColor, status, colorReset,
-
-		durationColor, duration, colorReset,
-
-		log.TraceId,
-	)
+	fmt.Printf("%s %s | %s %s | %s | %s | %s\n", level, now, cyan(entry.Method), entry.Path, status, duration, traceID)
 }
 
-func (l *Logger) send(ctx context.Context, request contracts.CreateLogRequest) error {
-	// don't log creating/deleting/getting logs and backups
-	if request.Path != nil && (strings.Contains(*request.Path, "/api/logs") || strings.Contains(*request.Path, "backup")) {
-		return nil
-	}
-
-	var response contracts.CreateLogResponse
-
-	_, err := l.Client.DoRequest(
-		ctx,
-		netHttp.MethodPost,
-		l.LogURL,
-		nil,
-		request,
-		&response,
-	)
-
-	if err != nil {
-		return err
-	}
-
-	return nil
+func megabytes(bytes int64) float64 {
+	return float64(bytes) / 1024 / 1024
 }

@@ -1,0 +1,110 @@
+// Package httpclient calls the other services and external APIs.
+package httpclient
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"shopping-list/shared/trace"
+	"time"
+)
+
+type Client struct {
+	http  *http.Client
+	token string
+}
+
+// New makes a client. The token is sent along with every request, unless it is empty.
+func New(timeout time.Duration, token string) *Client {
+	return &Client{http: &http.Client{Timeout: timeout}, token: token}
+}
+
+// JSON sends the body, if any, and reads the answer into result. Both may be nil.
+func (c *Client) JSON(ctx context.Context, method, url string, body, result any) error {
+	var reader io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return fmt.Errorf("failed to marshal request body: %w", err)
+		}
+		reader = bytes.NewReader(data)
+	}
+
+	return c.exchange(ctx, method, url, "application/json", reader, result)
+}
+
+// Upload sends the file as a form and reads the answer into result.
+func (c *Client) Upload(ctx context.Context, url, field string, header *multipart.FileHeader, result any) error {
+	file, err := header.Open()
+	if err != nil {
+		return fmt.Errorf("failed to open file: %w", err)
+	}
+	defer file.Close()
+
+	var form bytes.Buffer
+	writer := multipart.NewWriter(&form)
+	part, err := writer.CreateFormFile(field, header.Filename)
+	if err != nil {
+		return fmt.Errorf("failed to create form file: %w", err)
+	}
+	if _, err := io.Copy(part, file); err != nil {
+		return fmt.Errorf("failed to copy file: %w", err)
+	}
+	if err := writer.Close(); err != nil {
+		return fmt.Errorf("failed to close form: %w", err)
+	}
+
+	return c.exchange(ctx, http.MethodPost, url, writer.FormDataContentType(), &form, result)
+}
+
+// Download returns the body of the answer. The caller closes it.
+func (c *Client) Download(ctx context.Context, url string) (io.ReadCloser, error) {
+	return c.send(ctx, http.MethodGet, url, "application/json", nil)
+}
+
+func (c *Client) exchange(ctx context.Context, method, url, contentType string, body io.Reader, result any) error {
+	response, err := c.send(ctx, method, url, contentType, body)
+	if err != nil {
+		return err
+	}
+	defer response.Close()
+
+	if result == nil {
+		// Only a connection that is read to the end can be used again.
+		_, err := io.Copy(io.Discard, response)
+		return err
+	}
+	if err := json.NewDecoder(response).Decode(result); err != nil {
+		return fmt.Errorf("failed to read response: %w", err)
+	}
+	return nil
+}
+
+// send fails when the answer is an error.
+func (c *Client) send(ctx context.Context, method, url, contentType string, body io.Reader) (io.ReadCloser, error) {
+	request, err := http.NewRequestWithContext(ctx, method, url, body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	request.Header.Set("Content-Type", contentType)
+	if c.token != "" {
+		request.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	trace.FromContext(ctx).SetHeaders(request.Header)
+
+	response, err := c.http.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+
+	if response.StatusCode >= http.StatusBadRequest {
+		defer response.Body.Close()
+		message, _ := io.ReadAll(response.Body)
+		return nil, fmt.Errorf("error response: %s", message)
+	}
+	return response.Body, nil
+}

@@ -2,10 +2,10 @@
 
 import { Ingredient } from "../models/ingredient"
 import { MealType } from "../models/meal_type"
-import { Recipe } from "../models/recipe"
-import { RecipeSummary } from "../models/recipe_summary"
 import { OnlineRecipe } from "../models/online_recipe"
 import { OnlineRecipeDetails } from "../models/online_recipe_details"
+import { Recipe } from "../models/recipe"
+import { RecipeSummary } from "../models/recipe_summary"
 
 export interface CreateRecipeRequest {
   id?: string | null

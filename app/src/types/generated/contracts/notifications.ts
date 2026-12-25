@@ -1,7 +1,7 @@
 // THIS IS AN AUTO GENERATED FILE BY SHOPPING LIST CONTRACT GENERATOR. DO NOT EDIT.
 
-import { NotificationType } from "../models/notification_type"
 import { Notification } from "../models/notification"
+import { NotificationType } from "../models/notification_type"
 
 export interface CreateNotificationRequest {
   user: string

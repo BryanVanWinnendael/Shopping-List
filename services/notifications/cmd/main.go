@@ -1,37 +1,29 @@
 package main
 
 import (
-	"shopping-list/notifications/handlers"
-	"shopping-list/notifications/internal/config"
-	"shopping-list/notifications/services"
-	"shopping-list/shared/db"
-	httphelper "shopping-list/shared/http"
+	"shopping-list/notifications/internal/notifications"
+	"shopping-list/shared/backup"
+	"shopping-list/shared/database"
+	"shopping-list/shared/env"
+	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
-	"shopping-list/shared/middlewares"
+	"shopping-list/shared/server"
 	"time"
-
-	"github.com/labstack/echo/v4"
 )
 
 func main() {
-	config.LoadEnv()
+	env.Load()
+	dataDir := env.Get("DATA_DIR", "./data")
+	db := database.MustOpen(dataDir, env.Get("DB", "notifications.db"))
+	client := httpclient.New(60*time.Second, "")
+	log := logger.New(client, env.Get("LOGS_API_URL", env.LogsAPIURL), "Notifications µS")
 
-	bbolt := db.InitBbolt(config.Vars.DataDir, config.Vars.DB, config.Vars.Bucket)
+	e := server.New()
+	e.Use(server.Trace, server.Logging(log))
 
-	e := echo.New()
+	routes := e.Group("/api/notifications")
+	routes.GET("/backup", backup.Handler(dataDir, "notifications"))
+	notifications.Register(routes, db, env.Get("BUCKET", "notifications"), notifications.NewExpo(client))
 
-	httpClient := httphelper.NewClient(60*time.Second, "")
-	loggerClient := logger.New(httpClient, config.Vars.LogsAPIURL, "Notifications µS")
-
-	e.Use(middlewares.TraceMiddleware)
-	e.Use(middlewares.RequestLogger(loggerClient))
-	e.Use(middlewares.ResponseLogger(loggerClient))
-
-	expo := services.NewExpoPushService(httpClient)
-	ns := services.NewNotificationsService(bbolt, expo)
-	nh := handlers.NewNotificationsHandler(ns)
-
-	handlers.SetupRoutes(e, nh)
-
-	e.Logger.Fatal(e.Start(":" + config.Vars.Port))
+	server.Run(e)
 }

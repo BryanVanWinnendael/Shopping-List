@@ -1,37 +1,31 @@
 package main
 
 import (
-	"shopping-list/recipes/handlers"
-	"shopping-list/recipes/internal/config"
-	"shopping-list/recipes/services"
-	"shopping-list/shared/db"
-	httphelper "shopping-list/shared/http"
+	"shopping-list/recipes/internal/online"
+	"shopping-list/recipes/internal/recipes"
+	"shopping-list/shared/backup"
+	"shopping-list/shared/database"
+	"shopping-list/shared/env"
+	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
-	"shopping-list/shared/middlewares"
+	"shopping-list/shared/server"
 	"time"
-
-	"github.com/labstack/echo/v4"
 )
 
 func main() {
-	config.LoadEnv()
+	env.Load()
+	dataDir := env.Get("DATA_DIR", "./data")
+	db := database.MustOpen(dataDir, env.Get("DB", "recipes.db"))
+	log := logger.New(httpclient.New(60*time.Second, ""), env.Get("LOGS_API_URL", env.LogsAPIURL), "Recipes µS")
 
-	bbolt := db.InitBbolt(config.Vars.DataDir, config.Vars.DB, config.Vars.Bucket)
+	e := server.New()
+	e.Use(server.Trace, server.Logging(log))
 
-	httpClient := httphelper.NewClient(60*time.Second, "")
-	loggerClient := logger.New(httpClient, config.Vars.LogsAPIURL, "Recipes µS")
+	routes := e.Group("/api/recipes")
+	routes.GET("/backup", backup.Handler(dataDir, "recipes"))
+	recipes.Register(routes, recipes.NewStore(db, env.Get("BUCKET", "recipes")))
 
-	e := echo.New()
-	e.Use(middlewares.TraceMiddleware)
-	e.Use(middlewares.RequestLogger(loggerClient))
-	e.Use(middlewares.ResponseLogger(loggerClient))
+	online.Register(e.Group("/api/online-recipes"), online.NewSite(env.Get("ONLINE_RECIPES_API_URL", "")))
 
-	rs := services.NewRecipeService(bbolt)
-	rh := handlers.NewRecipeHandler(rs)
-	ors := services.NewOnlineRecipeService(httpClient, config.Vars.OnlineRecipesAPIUrl)
-	orh := handlers.NewOnlineRecipeHandler(ors)
-
-	handlers.SetupRoutes(e, rh, orh)
-
-	e.Logger.Fatal(e.Start(":" + config.Vars.Port))
+	server.Run(e)
 }

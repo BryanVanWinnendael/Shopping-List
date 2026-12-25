@@ -10,7 +10,7 @@
         "ios": "DARK_MODE=media expo start --ios",
         "web": "DARK_MODE=media expo start --web",
         "build": "EXPO_TOKEN=$EXPO_TOKEN node scripts/eas-release.js",
-        "generate": "cd ../services && go run ./shared/tools/contractgen"
+        "generate": "cd ../services && go run ./tools/contractgen"
     },
     "dependencies": {
         "@expo/metro-runtime": "~58.0.15",

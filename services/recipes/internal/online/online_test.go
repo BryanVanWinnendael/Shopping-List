@@ -1,0 +1,120 @@
+package online
+
+import (
+	"net/http"
+	"net/url"
+	"shopping-list/shared/contracts"
+	"shopping-list/shared/models"
+	"shopping-list/shared/testkit"
+	"testing"
+
+	"github.com/labstack/echo/v4"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	listPage = `<p class="search-total">50 recepten gevonden</p>
+		<div>
+			<div class="image"><img src="soup.jpg"></div>
+			<div class="info clearfix"><h2><a href="/recipe/1"> Tomato
+				soup </a></h2></div>
+		</div>
+		<div><div class="info clearfix"><h2><a>No link</a></h2></div></div>`
+
+	recipePage = `<h1 itemprop="name"> Tomato  soup </h1>
+		<img class="recipe-image" src="soup.jpg">
+		<li itemprop="recipeIngredient">2 tomatoes</li><li itemprop="recipeIngredient"> </li>
+		<li itemprop="recipeInstructions">Cook</li>
+		<span itemprop="calories">100 kcal</span><span itemprop="fiberContent"> 2 g </span>
+		<div class="duration-container"><span class="duration">45 min</span></div>
+		<div class="yield-container"><span class="yield">4 personen</span></div>`
+)
+
+func setup(t *testing.T, status int, page string) (testkit.API, *testkit.Fake) {
+	website := testkit.NewFake(t, status, page)
+	return testkit.NewAPI(func(routes *echo.Group) { Register(routes, NewSite(website.URL+"/recepten")) }), website
+}
+
+func TestRequests(t *testing.T) {
+	for path, expected := range map[string]string{
+		"/":                                       "/recepten?page=1",
+		"/?page=2":                                "/recepten?page=3",
+		"/?page=2&kitchen=frans":                  "/recepten/search?kitchen[]=frans&page=3&q=",
+		"/?dish[]=soep&special[]=snel":            "/recepten/search?dish[]=soep&page=1&q=&special[]=snel",
+		"/search?query=kip+%26+rijst":             "/recepten/search?page=1&q=kip+%26+rijst",
+		"/search?course=a&course=%20&page=2":      "/recepten/search?course[]=a&page=2&q=",
+		"/search?query=x&kitchen[]=a&kitchen[]=b": "/recepten/search?kitchen[]=a&kitchen[]=b&page=1&q=x",
+	} {
+		t.Run(path, func(t *testing.T) {
+			api, website := setup(t, http.StatusOK, listPage)
+			testkit.OK[contracts.GetOnlineRecipesResponse](t, api, http.MethodGet, path, "")
+
+			require.Len(t, website.Requests, 1)
+			want, err := url.Parse(expected)
+			require.NoError(t, err)
+			assert.Equal(t, want.Path, website.Requests[0].URL.Path)
+			assert.Equal(t, want.Query(), website.Requests[0].URL.Query())
+		})
+	}
+}
+
+func TestList(t *testing.T) {
+	soup := models.OnlineRecipe{Title: "Tomato soup", URL: "/recipe/1", Image: "soup.jpg"}
+	withoutTotal := listPage[len(`<p class="search-total">50 recepten gevonden</p>`):]
+
+	for name, tc := range map[string]struct {
+		status   int
+		page     string
+		expected contracts.GetOnlineRecipesResponse
+	}{
+		"Given recipes, Then they are read": {http.StatusOK, listPage,
+			contracts.GetOnlineRecipesResponse{Page: 1, MaxPages: 3, TotalRecipes: 50, Recipes: []models.OnlineRecipe{soup}}},
+		"Given no total, Then the recipes are counted": {http.StatusOK, withoutTotal,
+			contracts.GetOnlineRecipesResponse{Page: 1, MaxPages: 1, TotalRecipes: 1, Recipes: []models.OnlineRecipe{soup}}},
+		"Given no results, Then the list is empty": {http.StatusOK, `<div class="noresult"></div>`,
+			contracts.GetOnlineRecipesResponse{Page: 1, Recipes: []models.OnlineRecipe{}}},
+		"Given an error page after the last one, Then there are no recipes": {http.StatusInternalServerError, `Oops`,
+			contracts.GetOnlineRecipesResponse{Page: 1}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			api, _ := setup(t, tc.status, tc.page)
+			assert.Equal(t, tc.expected, testkit.OK[contracts.GetOnlineRecipesResponse](t, api, http.MethodGet, "/search?query=x", ""))
+		})
+	}
+}
+
+func TestDetails(t *testing.T) {
+	t.Run("Given a recipe, Then all of it is read", func(t *testing.T) {
+		api, website := setup(t, http.StatusOK, recipePage)
+		assert.Equal(t, models.OnlineRecipeDetails{
+			Title:        "Tomato soup",
+			Image:        "soup.jpg",
+			Ingredients:  []string{"2 tomatoes"},
+			Instructions: []string{"Cook"},
+			Nutrition:    models.Nutrition{Calories: "100 kcal", Fiber: "2 g"},
+			Source:       website.URL,
+			Time:         45,
+			Persons:      4,
+		}, testkit.OK[models.OnlineRecipeDetails](t, api, http.MethodGet, "/details?url="+website.URL, ""))
+	})
+
+	t.Run("Given a time and persons without a number, Then they are 0", func(t *testing.T) {
+		api, website := setup(t, http.StatusOK, `<div class="duration-container"><i class="duration">lang min</i></div><div class="yield-container"><i class="yield">veel</i></div>`)
+		recipe := testkit.OK[models.OnlineRecipeDetails](t, api, http.MethodGet, "/details?url="+website.URL, "")
+		assert.Zero(t, recipe.Time)
+		assert.Zero(t, recipe.Persons)
+	})
+}
+
+func TestErrors(t *testing.T) {
+	api, website := setup(t, http.StatusNotFound, "")
+	api.Check(t, "Given no query or filter, Then 400", http.MethodGet, "/search", "", 400, `{"error":"query query parameter is required"}`)
+	api.Check(t, "Given no url, Then 400", http.MethodGet, "/details", "", 400, `{"error":"url query parameter is required"}`)
+	api.Check(t, "Given a page that doesn't exist, Then return an error", http.MethodGet, "/details?url="+website.URL, "", 500, `{"error":"unexpected status code: 404"}`)
+	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodGet, "/details?url=nothing", "").Code)
+	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodGet, "/details?url=:", "").Code)
+
+	offline := testkit.NewAPI(func(routes *echo.Group) { Register(routes, NewSite("")) })
+	assert.Equal(t, http.StatusInternalServerError, offline.Call(http.MethodGet, "/", "").Code)
+}

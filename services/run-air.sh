@@ -1,22 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-folders=(
-  api-gateway
-  logs
-  notifications
-  products
-  recipes
-  storage
-)
-
-for folder in "${folders[@]}"; do
-  echo "Starting $folder..."
-  (
-    cd "$folder" || exit
-    air -c .air.unix.toml
-  ) &
+for service in api-gateway logs notifications products recipes storage; do
+  echo "Starting $service..."
+  (cd "$service" && air -c ../.air.toml) &
 done
 
 echo "All services started in this terminal."
-
 wait

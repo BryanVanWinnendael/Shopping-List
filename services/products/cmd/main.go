@@ -2,58 +2,52 @@ package main
 
 import (
 	"log"
-	"shopping-list/products/handlers"
-	"shopping-list/products/internal/config"
-	"shopping-list/products/jobs"
-	"shopping-list/products/services"
-	"shopping-list/shared/db"
-	httphelper "shopping-list/shared/http"
+	"path/filepath"
+	"shopping-list/products/internal/categories"
+	"shopping-list/products/internal/search"
+	"shopping-list/products/internal/suggestions"
+	"shopping-list/products/internal/weekly"
+	"shopping-list/shared/backup"
+	"shopping-list/shared/database"
+	"shopping-list/shared/env"
+	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
-	"shopping-list/shared/middlewares"
+	"shopping-list/shared/server"
 	"time"
-
-	"github.com/labstack/echo/v4"
 )
 
 func main() {
-	config.LoadEnv()
+	env.Load()
+	dataDir := env.Get("DATA_DIR", "./data")
+	db := database.MustOpen(dataDir, env.Get("DB", "products.db"))
+	client := httpclient.New(60*time.Second, "")
 
-	bbolt := db.InitBbolt(config.Vars.DataDir, config.Vars.DB, config.Vars.Bucket)
-	firebase := db.InitFirebase(config.Vars.GoogleApplicationCred, config.Vars.FireBaseUrl)
+	e := server.New()
+	e.Use(server.Trace, server.Logging(logger.New(client, env.Get("LOGS_API_URL", env.LogsAPIURL), "Products µS")))
 
-	e := echo.New()
+	routes := e.Group("/api/products")
+	routes.GET("/backup", backup.Handler(dataDir, "products"))
+	search.Register(routes.Group("/search"), search.NewCatalog(filepath.Join(dataDir, env.Get("PRODUCTS_FILE", "products.csv"))))
+	suggestions.Register(routes.Group("/suggestions"), suggestions.NewHistory(db))
 
-	httpClient := httphelper.NewClient(60*time.Second, "")
-	loggerClient := logger.New(httpClient, config.Vars.LogsAPIURL, "Products µS")
-
-	e.Use(middlewares.TraceMiddleware)
-	e.Use(middlewares.RequestLogger(loggerClient))
-	e.Use(middlewares.ResponseLogger(loggerClient))
-
-	ps := services.NewProductsService()
-	ph := handlers.NewProductsHandler(ps)
-
-	ns := services.NewNotificationService(httpClient, config.Vars.NotificationsAPIUrl)
-	firebaseClient := services.NewFirebaseClient(firebase)
-	ws := services.NewWeeklyProductsService(firebaseClient, bbolt, ns)
-	wh := handlers.NewWeeklyProductsHandler(ws)
-
-	ms := services.NewModelService(services.NewNaiveBayes())
-	mh := handlers.NewModelHandler(ms)
-
-	cs, err := services.NewCategoryService(ms)
+	model, err := categories.LoadModel(
+		filepath.Join(dataDir, env.Get("CATEGORIES_FILE", "categories.csv")),
+		filepath.Join(dataDir, env.Get("MODEL_FILE", "model.pkl")),
+	)
 	if err != nil {
-		log.Fatal("Failed to initialize CategoryService: " + err.Error())
+		log.Fatalf("Failed to load the model: %v", err)
 	}
-	ch := handlers.NewCategoryHandler(cs)
+	categories.Register(routes.Group("/categories"), model)
 
-	ss := services.NewSuggestionsService(bbolt)
-	sh := handlers.NewSuggestionsHandler(ss)
+	products := weekly.NewProducts(db, env.Get("BUCKET", "cron"))
+	weekly.Register(routes.Group("/weekly"), products)
 
-	handlers.SetupRoutes(e, ph, wh, ch, mh, sh)
+	jobs := weekly.Jobs{
+		Products: products,
+		List:     weekly.MustConnect(env.Get("GOOGLE_APPLICATION_CREDENTIALS", ""), env.Get("FIREBASE_URL", "")),
+		Notifier: weekly.NewNotifier(client, env.Get("NOTIFICATIONS_API_URL", "http://shopping-list-notifications:3000/api/notifications")),
+	}
+	jobs.MustSchedule(env.Get("CRON_TIME", ""), env.Get("CRON_TIME_REMINDER", ""))
 
-	c := jobs.StartJobs(ws)
-	defer c.Stop()
-
-	e.Logger.Fatal(e.Start(":" + config.Vars.Port))
+	server.Run(e)
 }

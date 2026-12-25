@@ -1,7 +1,7 @@
 // THIS IS AN AUTO GENERATED FILE BY SHOPPING LIST CONTRACT GENERATOR. DO NOT EDIT.
 
-import { Trace } from "../models/trace"
 import { Log } from "../models/log"
+import { Trace } from "../models/trace"
 
 export interface LogsResponse {
   page: number
