@@ -104,6 +104,7 @@ Models define the shared domain entities used across the microservices.
 By sharing these definitions, all services use the same data structures, reducing duplication and preventing inconsistencies between services.
 
 For the mobile application, TypeScript types are automatically generated from the shared contracts and models with the following command:
+
 ```bash
 yarn generate
 ```
@@ -118,118 +119,49 @@ The following diagram shows the overall system architecture, including the mobil
 
 The project uses **GitHub Actions** to automate building and deployment.
 
-#### Mobile App Pipeline
+#### Mobile App Pipelines
 
-The mobile application pipeline builds the app using **EAS Build** and publishes it to **TestFlight**.
+The app is built with **EAS Build** and sent to **TestFlight**. There are three ways to start that:
 
-```mermaid
-flowchart LR
-
-    A([Trigger Workflow]) --> B{Validate inputs}
-
-    B -->|Invalid| C["Stop workflow"]
-    B -->|Valid| D["Checkout repository"]
-
-    D --> E["Setup Node.js 20<br/>Enable Yarn cache"]
-
-    E --> F["Install dependencies"]
-
-    F --> G["Create App Store Connect API key<br/>auth.p8"]
-
-    G --> H["Build & Submit"]
-
-    H --> I{Inputs}
-
-    I -->|Version + Build| J["yarn build<br/>--v=VERSION<br/>--build=BUILD_NUMBER"]
-
-    I -->|Version only| K["yarn build<br/>--v=VERSION"]
-
-    I -->|Build only| L["yarn build<br/>--build=BUILD_NUMBER"]
-
-
-    J --> M["eas-release.js"]
-    K --> M
-    L --> M
-
-
-    M --> N{Update app.config.js}
-
-
-    N -->|New version| O["Set version<br/>Reset buildNumber = 0"]
-
-    N -->|Same version| P["Keep version<br/>Increment buildNumber +1"]
-
-    N -->|Build only| Q["Keep version<br/>Replace buildNumber"]
-
-    N -->|Version + Build| R["Set version<br/>Set buildNumber"]
-
-
-    O --> S["EAS iOS Build"]
-
-    P --> S
-
-    Q --> S
-
-    R --> S
-
-
-    S --> T["Submit to App Store Connect"]
-
-    T --> U["Cleanup<br/>Remove auth.p8"]
-
-    U --> V([Workflow complete])
-
-
-    S --> ERR1["Build failed"]
-
-    T --> ERR2["Submit failed"]
-```
-
-#### Cron Mobile App Pipeline
-
-The CI/CD cron workflow runs every two months to ensure the app remains active and does not expire. The TestFlight provisioning profile, however, has a validity period of 90 days.
+| Workflow           | Starts when                              | Builds              | Tag and release |
+| ------------------ | ---------------------------------------- | ------------------- | --------------- |
+| **Release App**    | you create a branch like `release/3.1.0` | that branch         | yes, `v3.1.0`   |
+| **Deploy App Dev** | you click _Run workflow_                 | the branch you pick | no              |
+| **Refresh App**    | every two months, or _Run workflow_      | the latest release  | no              |
 
 ```mermaid
 flowchart LR
 
-    A([Cron Trigger<br/>Every 2 months<br/>1st day at 00:00 UTC])
+    A(["Create branch<br/>release/3.1.0"]) --> B{"Release notes<br/>of 3.1.0?"}
+    B -->|No| X["Stop"]
+    B -->|Yes| C["Build and send<br/>to TestFlight"]
+    C --> D(["Tag v3.1.0 and<br/>GitHub release"])
 
-    A --> B["Checkout repository"]
-
-    B --> C["Setup Node.js 20<br/>Enable Yarn cache"]
-
-    C --> D["Install dependencies<br/>yarn install --frozen-lockfile"]
-
-    D --> E["Create App Store Connect API key<br/>Generate auth.p8"]
-
-    E --> F["Run next build script<br/>node scripts/eas-build.js"]
-
-
-    F --> G["Read app.config.js"]
-
-    G --> H["Get current version"]
-
-    G --> I["Get current App buildNumber"]
-
-    I --> J["Increment buildNumber +1"]
-
-    J --> K["Update app.config.js<br/>Save new buildNumber"]
-
-
-    K --> L["Run EAS iOS Build"]
-
-    L --> M["Submit build to App Store Connect"]
-
-
-    M --> N["Cleanup<br/>Remove auth.p8"]
-
-    N --> O([Workflow complete])
-
-
-    L --> X["Build failed"]
-
-    M --> Y["Submit failed"]
+    E(["Deploy App Dev"]) --> F["Build and send<br/>to TestFlight"]
+    G(["Every two months"]) --> H["Take the latest<br/>release"] --> F
 ```
+
+**Who gets a build**
+
+TestFlight has two internal groups:
+
+- **PRD** (the family) has automatic distribution off. Releases and refreshes are added to it, with `groups` in `app/eas.json`.
+- The developer's own group has automatic distribution on, so it gets every build.
+
+Apple only lets you choose automatic distribution while creating a group.
+
+**To release a version**
+
+1. Deploy the services that changed.
+2. Add the notes of the new version at the top of `app/assets/updates.json`. The app takes its version from there, and the
+   GitHub release shows the same notes.
+3. Create the branch `release/x.y.z` from `main`.
+
+The tag and the release only come when the build is on TestFlight. When something fails, push the fix to the same branch, or
+use _Re-run failed jobs_ when the code was fine. After the release, new commits on the branch do nothing.
+
+Expo counts the build numbers, so the workflows don't commit anything. The refresh is there because a TestFlight build stops
+working after 90 days.
 
 #### Microservices Pipeline
 
@@ -255,41 +187,41 @@ flowchart LR
   H -->|Minor| H2[Increment Minor<br/>1.0.0 → 1.1.0]
   H -->|Major| H3[Increment Major<br/>1.0.0 → 2.0.0]
   H -->|Custom| H4[Use Custom Version Input]
-  
+
   H1 --> I[Update .version]
   H2 --> I
   H3 --> I
   H4 --> I
-  
+
   I --> I1[Commit & Push .version]
   I1 --> J
-  
+
   J --> K[Set VERSION]
-  
+
   K --> L[Check GHCR for Version]
   L --> M{Image Exists?}
-  
+
   M -->|Yes| N[Skip Build & Deploy]
-  
+
   M -->|No| O[Build Docker Image]
   O --> P[Push Image to GHCR]
   P --> Q[SSH to Server]
-  
+
   Q --> R[Docker Login GHCR]
   R --> S[docker compose pull]
   S --> T[docker compose up -d]
-  
+
   T --> U{Previous Version Different?}
-  
+
   U -->|Yes| V[Delete Previous Image]
   U -->|No| W[Skip Cleanup]
-  
+
   V --> X[Deployment Complete]
   W --> X
-  
+
   N --> Y[Workflow Complete]
   X --> Y
-  
+
   E --> Z[Workflow Failed]
 ```
 
@@ -334,34 +266,43 @@ In your repository:
 ### Expo
 
 #### EXPO_TOKEN
+
 The Expo access token used by EAS CLI for authentication.
 
 #### EXPO_ASC_API_KEY
+
 The App Store Connect API private key (`.p8` file contents).
 
 #### EXPO_ASC_KEY_ID
+
 The App Store Connect API Key ID.
 
 #### EXPO_ASC_ISSUER_ID
+
 The App Store Connect API Issuer ID.
 
 #### EXPO_APPLE_TEAM_ID
+
 The Apple Developer Team ID.
 
 #### EXPO_APPLE_TEAM_TYPE
+
 The Apple team type (for example: `INDIVIDUAL`).
 
 #### EXPO_APPLE_ID
-The Apple Developer account email address.
 
+The Apple Developer account email address.
 
 ### Server / Deployment
 
 #### SSH_HOST
+
 The host or IP address of your server.
 
 #### SSH_PRIVATE_KEY
+
 The private SSH key used to connect to your server.
 
 #### SSH_USER
+
 The username used for SSH access to your server.

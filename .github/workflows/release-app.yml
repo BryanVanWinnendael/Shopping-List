@@ -1,0 +1,80 @@
+# Creating a branch like release/3.1.0 releases that version: it goes to TestFlight, and gets a tag and a GitHub release.
+# When that fails, push the fix to the same branch. Once a version is released, later commits do nothing.
+name: Release App
+
+on:
+  push:
+    branches:
+      - "release/[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      released: ${{ steps.version.outputs.released }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Before the build, because that takes long.
+      - name: Check the version and its release notes
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#release/}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::notice::Version $VERSION is released already, so there is nothing to do"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "released=false" >> "$GITHUB_OUTPUT"
+          node app/scripts/release-notes.js "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: check
+    if: needs.check.outputs.released == 'false'
+    uses: ./.github/workflows/app-build.yml
+    with:
+      ref: ${{ github.sha }}
+      submit-profile: production
+    secrets: inherit
+
+  release:
+    name: Create the tag and the release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # The notes of the app come first, below them GitHub lists the pull requests.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          node app/scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/notes.md"
+          PREVIOUS=$(gh release view --json tagName --jq .tagName)
+
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes \
+            --notes-start-tag "$PREVIOUS" \
+            --latest

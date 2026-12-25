@@ -1,0 +1,45 @@
+# A TestFlight build stops working after 90 days, so every two months the latest release is built again.
+name: Refresh App
+
+on:
+  schedule:
+    - cron: "0 0 1 */2 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build
+
+jobs:
+  find:
+    name: Find the latest release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.latest.outputs.tag }}
+
+    steps:
+      - name: Find the latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG=$(gh release view --json tagName --jq .tagName)
+
+          # Releases from before this pipeline count their build numbers in another way.
+          if [[ "$TAG" != v* ]]; then
+            echo "::error::$TAG is too old to build again. Release a new version first."
+            exit 1
+          fi
+          echo "Building $TAG again" >> "$GITHUB_STEP_SUMMARY"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: find
+    uses: ./.github/workflows/app-build.yml
+    with:
+      ref: ${{ needs.find.outputs.tag }}
+      submit-profile: production
+    secrets: inherit

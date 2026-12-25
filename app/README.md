@@ -153,7 +153,7 @@ there. The tools, the prompt and the progress texts follow from it.
 **A category**: add it to the products service and run `yarn generate`. TypeScript then points to the icon and the tint that
 are missing.
 
-**Release notes**: add them to `assets/updates.json`.
+**Release notes**: add them to `assets/updates.json`. The version of the app is the one at the top.
 
 ## Checks
 

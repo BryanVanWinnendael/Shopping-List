@@ -1,9 +1,12 @@
+const [latest] = require("./assets/updates.json")
+
 export default {
     expo: {
         name: "Shopping List",
         slug: "shopping-list",
         scheme: "shopping-list-scheme",
-        version: "3.0.0",
+        // The newest release notes decide it.
+        version: latest.version,
         orientation: "portrait",
         icon: "./assets/icon.png",
         userInterfaceStyle: "automatic",
@@ -35,6 +38,7 @@ export default {
             config: {
                 usesNonExemptEncryption: false,
             },
+            // Only where Expo started counting, see autoIncrement in eas.json.
             buildNumber: "18",
         },
 
