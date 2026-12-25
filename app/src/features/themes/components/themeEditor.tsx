@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import Animated, { SharedValue, useAnimatedStyle, useDerivedValue } from "react-native-reanimated"
+import Animated, { FadeIn, SharedValue, useAnimatedStyle, useDerivedValue } from "react-native-reanimated"
 import * as Haptics from "expo-haptics"
 import uuid from "react-native-uuid"
 import ColorPicker from "@/components/color-picker/colorPicker"
@@ -26,6 +26,7 @@ import {
     COLOR_PRESETS,
     DISPLAY_FONT,
     GROUND_PRESETS,
+    MOTION,
     SPACING,
 } from "@/theme/tokens"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
@@ -43,6 +44,7 @@ const PARTS: { key: keyof ThemeColors; label: string }[] = [
     { key: "surface", label: "Cards" },
     { key: "accent", label: "Accent" },
 ]
+const PART_FADE_IN = FadeIn.duration(MOTION.state)
 const PART_LABELS = PARTS.map((part) => part.label)
 
 /** Makes or changes a theme: a name and up to three colors. A new one starts from the current look. */
@@ -135,13 +137,14 @@ export default function ThemeEditor({ visible, onClose, editing }: Props) {
                 />
 
                 {/* Each part has a picker of its own, so its color never glides through the preview. */}
-                <ColorPicker
-                    key={part}
-                    value={colors[part] ?? buildCustomPalette(colors).surface}
-                    onChange={(hex) => setColors((current) => withThemeColor(current, part, hex))}
-                    presets={part === "accent" ? COLOR_PRESETS : GROUND_PRESETS}
-                    renderPreview={(color) => <EditorPreview colors={colors} part={part} color={color} />}
-                />
+                <Animated.View key={part} entering={PART_FADE_IN}>
+                    <ColorPicker
+                        value={colors[part] ?? buildCustomPalette(colors).surface}
+                        onChange={(hex) => setColors((current) => withThemeColor(current, part, hex))}
+                        presets={part === "accent" ? COLOR_PRESETS : GROUND_PRESETS}
+                        renderPreview={(color) => <EditorPreview colors={colors} part={part} color={color} />}
+                    />
+                </Animated.View>
             </ScrollView>
         </SettingsModal>
     )

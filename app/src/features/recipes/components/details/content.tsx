@@ -5,19 +5,25 @@ import IngredientsList from "@/features/recipes/components/details/ingredientsLi
 import Instructions from "@/features/recipes/components/details/instructions"
 import { MEAL_ICONS } from "@/features/recipes/components/mealIcon"
 import { DisplayText, PillButton } from "@/components/ui"
-import { PHOTO_HEIGHT } from "@/components/parallaxPhoto"
+import RecipeBody from "@/components/recipeBody"
 import useThemes from "@/theme/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
-import { BORDER_RADIUS_FULL, SPACING } from "@/theme/tokens"
+import { BORDER_RADIUS_FULL, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 import { TintKey } from "@/theme/palettes"
 
 type Props = {
-    recipe: Recipe
+    title: string
+    /** While PhotoFlight draws the title. */
+    titleHidden: boolean
+    /** Null until it is loaded. */
+    recipe: Recipe | null
+    /** The rest comes in once the page has opened. */
+    ready: boolean
     open: () => void
     scrollY: SharedValue<number>
 }
 
-export default function Content({ recipe, open, scrollY }: Props) {
+export default function Content({ title, titleHidden, recipe, ready, open, scrollY }: Props) {
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
             scrollY.set(event.contentOffset.y)
@@ -27,35 +33,45 @@ export default function Content({ recipe, open, scrollY }: Props) {
     return (
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <DisplayText style={styles.title}>{recipe.title}</DisplayText>
-
-                <View style={styles.info}>
-                    {recipe.mealType && recipe.mealType !== "Any" ? (
-                        <Meta Icon={MEAL_ICONS[recipe.mealType]} text={recipe.mealType} tint="butter" />
-                    ) : null}
-
-                    {recipe.country ? <Meta Icon={MapPin} text={recipe.country} tint="sky" /> : null}
-
-                    {recipe.time && recipe.time != 0 ? (
-                        <Meta Icon={Clock} text={`${recipe.time} min`} tint="mint" />
-                    ) : null}
-
-                    {recipe.persons ? <Meta Icon={Users} text={`${recipe.persons} persons`} tint="lilac" /> : null}
+                <View style={[styles.title, titleHidden && styles.hidden]}>
+                    <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
                 </View>
 
-                {recipe.ingredients && recipe.ingredients.length > 0 && <IngredientsList recipe={recipe} />}
+                <RecipeBody ready={ready}>
+                    {recipe && (
+                        <>
+                            <View style={styles.info}>
+                                {recipe.mealType && recipe.mealType !== "Any" ? (
+                                    <Meta Icon={MEAL_ICONS[recipe.mealType]} text={recipe.mealType} tint="butter" />
+                                ) : null}
 
-                {recipe.instructions && <Instructions recipe={recipe} open={open} />}
+                                {recipe.country ? <Meta Icon={MapPin} text={recipe.country} tint="sky" /> : null}
 
-                {recipe.source && (
-                    <PillButton
-                        label="View original recipe"
-                        variant="ghost"
-                        Icon={ExternalLink}
-                        onPress={() => Linking.openURL(recipe.source!)}
-                        style={styles.source}
-                    />
-                )}
+                                {recipe.time && recipe.time != 0 ? (
+                                    <Meta Icon={Clock} text={`${recipe.time} min`} tint="mint" />
+                                ) : null}
+
+                                {recipe.persons ? (
+                                    <Meta Icon={Users} text={`${recipe.persons} persons`} tint="lilac" />
+                                ) : null}
+                            </View>
+
+                            {recipe.ingredients && recipe.ingredients.length > 0 && <IngredientsList recipe={recipe} />}
+
+                            {recipe.instructions && <Instructions recipe={recipe} open={open} />}
+
+                            {recipe.source && (
+                                <PillButton
+                                    label="View original recipe"
+                                    variant="ghost"
+                                    Icon={ExternalLink}
+                                    onPress={() => Linking.openURL(recipe.source!)}
+                                    style={styles.source}
+                                />
+                            )}
+                        </>
+                    )}
+                </RecipeBody>
             </View>
         </Animated.ScrollView>
     )
@@ -80,11 +96,10 @@ const styles = StyleSheet.create({
         paddingBottom: 80,
     },
     title: {
-        fontSize: 30,
-        lineHeight: 36,
-        fontWeight: "800",
-        letterSpacing: -0.6,
         marginBottom: SPACING.m,
+    },
+    hidden: {
+        opacity: 0,
     },
     info: {
         flexDirection: "row",

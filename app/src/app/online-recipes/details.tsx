@@ -16,7 +16,7 @@ export default function OnlineRecipeDetailsScreen() {
 
     return (
         <>
-            <DetailsScreen recipe={recipe} openInstructions={open} />
+            <DetailsScreen url={url} recipe={recipe} openInstructions={open} />
             <InstructionsSheet sheetRef={sheetRef} instructions={recipe?.instructions ?? []} />
         </>
     )

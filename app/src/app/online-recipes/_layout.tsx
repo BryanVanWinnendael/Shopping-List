@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { Stack } from "expo-router"
+import { recipePageOptions } from "@/components/photo-flight/usePhotoFlight"
 import { useViewLaterStore } from "@/features/online-recipes/useViewLaterStore"
 
 export default function OnlineRecipesLayout() {
@@ -16,7 +17,10 @@ export default function OnlineRecipesLayout() {
             }}
         >
             <Stack.Screen name="index" />
-            <Stack.Screen name="details" />
+            <Stack.Screen
+                name="details"
+                options={({ route }) => recipePageOptions((route.params as { url?: string } | undefined)?.url)}
+            />
         </Stack>
     )
 }

@@ -16,7 +16,7 @@ export default function RecipeDetailsScreen() {
 
     return (
         <>
-            <DetailsScreen recipe={recipe} setRecipe={setRecipe} openInstructions={open} />
+            <DetailsScreen id={id} recipe={recipe} setRecipe={setRecipe} openInstructions={open} />
             <InstructionsSheet sheetRef={sheetRef} instructions={recipe?.instructions ?? []} />
         </>
     )

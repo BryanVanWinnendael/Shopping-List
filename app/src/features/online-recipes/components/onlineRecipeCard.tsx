@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics"
 import { Image } from "expo-image"
 import { Pin } from "lucide-react-native"
 import { DisplayText } from "@/components/ui"
+import { useFlightSource } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
 import { useViewLaterStore } from "@/features/online-recipes/useViewLaterStore"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, SPACING } from "@/theme/tokens"
@@ -16,12 +17,20 @@ type Props = {
 }
 
 const PIN_SIZE = 34
+const LIST_TITLE = { fontSize: 17, lineHeight: 22, letterSpacing: -0.2 }
+const GRID_TITLE = { fontSize: 15, lineHeight: 20, letterSpacing: -0.2 }
 
 function OnlineRecipeCard({ recipe, variant = "list" }: Props) {
     const { vars } = useThemes()
     const toggleViewLater = useViewLaterStore((state) => state.toggleViewLater)
     const isPinned = useViewLaterStore((state) => state.recipes.some(({ url }) => url === recipe.url))
     const isGrid = variant === "grid"
+    const flight = useFlightSource(recipe.url, {
+        photo: recipe.image,
+        title: recipe.title,
+        titleStyle: isGrid ? GRID_TITLE : LIST_TITLE,
+        colors: [vars.tints.sky, vars.tints.sky],
+    })
 
     return (
         <Link
@@ -30,6 +39,7 @@ function OnlineRecipeCard({ recipe, variant = "list" }: Props) {
                 params: { url: recipe.url },
             }}
             style={styles.link}
+            onPress={flight.onPress}
         >
             <Link.Trigger>
                 {/* Link.Trigger renders its child through a Slot, which rejects style arrays. */}
@@ -41,11 +51,17 @@ function OnlineRecipeCard({ recipe, variant = "list" }: Props) {
                         vars.cardShadow,
                     ])}
                 >
-                    <View style={[styles.imageTile, { backgroundColor: vars.tints.sky }]}>
+                    <View
+                        ref={flight.photoRef}
+                        collapsable={false}
+                        style={[styles.imageTile, { backgroundColor: vars.tints.sky }, flight.hidden && styles.hidden]}
+                    >
                         <Image
                             source={recipe.image}
                             style={[styles.image, isGrid ? styles.gridImage : styles.listImage]}
                             contentFit="cover"
+                            cachePolicy="memory-disk"
+                            onLoad={flight.onPhotoLoad}
                             transition={250}
                         />
 
@@ -60,12 +76,15 @@ function OnlineRecipeCard({ recipe, variant = "list" }: Props) {
                         )}
                     </View>
 
-                    <DisplayText
-                        numberOfLines={2}
-                        style={[styles.title, isGrid && styles.gridTitle, { color: vars.textColor }]}
+                    <View
+                        ref={flight.titleRef}
+                        collapsable={false}
+                        style={[styles.title, flight.hidden && styles.hidden]}
                     >
-                        {recipe.title}
-                    </DisplayText>
+                        <DisplayText numberOfLines={2} style={isGrid ? GRID_TITLE : LIST_TITLE}>
+                            {recipe.title}
+                        </DisplayText>
+                    </View>
                 </View>
             </Link.Trigger>
 
@@ -128,16 +147,12 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     title: {
-        fontSize: 17,
-        lineHeight: 22,
-        letterSpacing: -0.2,
-        paddingHorizontal: SPACING.s,
-        paddingTop: SPACING.m,
-        paddingBottom: SPACING.s,
+        marginHorizontal: SPACING.s,
+        marginTop: SPACING.m,
+        marginBottom: SPACING.s,
     },
-    gridTitle: {
-        fontSize: 15,
-        lineHeight: 20,
+    hidden: {
+        opacity: 0,
     },
     preview: {
         width: 300,

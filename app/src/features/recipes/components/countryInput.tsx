@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import { FlatList, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import { ChevronDown, Globe, Search } from "lucide-react-native"
 import { Country } from "@/features/recipes/types"
 import useThemes from "@/theme/useThemes"
@@ -46,7 +46,14 @@ export default function CountryInput({ value, onChange }: Props) {
                 <ChevronDown size={18} strokeWidth={2.3} color={vars.secondaryTextColor} />
             </PressableScale>
 
-            <Modal visible={visible} animationType="slide">
+            {/* A sheet on iOS, so the form stays in view behind it. */}
+            <Modal
+                visible={visible}
+                animationType="slide"
+                presentationStyle="pageSheet"
+                allowSwipeDismissal
+                onRequestClose={() => setVisible(false)}
+            >
                 <View style={[styles.modal, { backgroundColor: vars.backgroundColor }]}>
                     <ScreenTitle title="Country" style={styles.modalTitle} />
 
@@ -151,7 +158,7 @@ const styles = StyleSheet.create({
         flex: 1,
         paddingHorizontal: SPACING.l,
         paddingBottom: SPACING.xl,
-        paddingTop: HEADER_HEIGHT - 40,
+        paddingTop: Platform.OS === "ios" ? SPACING.xl : HEADER_HEIGHT - 40,
     },
     modalTitle: {
         marginBottom: SPACING.l,

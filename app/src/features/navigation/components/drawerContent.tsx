@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
+import Animated from "react-native-reanimated"
 import { PressableScale } from "pressto"
 import * as Haptics from "expo-haptics"
 import { ChevronsUpDown, Moon, Settings, Sun } from "lucide-react-native"
@@ -10,6 +11,7 @@ import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 import { isAdminUser, VERSION } from "@/lib/constants"
 import { DRAWER_ENTRIES, DRAWER_SECTIONS } from "@/features/navigation/drawerEntries"
+import { useDrawerIndicator } from "@/features/navigation/useDrawerIndicator"
 import type { DrawerContentComponentProps } from "expo-router/drawer"
 
 type Props = Pick<DrawerContentComponentProps, "state" | "navigation"> & {
@@ -24,6 +26,8 @@ export default function DrawerContent({ openThemes, openUsers, openAssistant, st
     const user = useSettingsStore((s) => s.user)
     const sections = DRAWER_SECTIONS.filter((section) => section !== "Admin" || isAdminUser(user))
     const activeName = state.routes[state.index]?.name
+
+    const { indicatorStyle, onSectionLayout, onItemLayout } = useDrawerIndicator(activeName)
 
     const go = (name: string) => {
         void Haptics.selectionAsync()
@@ -56,36 +60,38 @@ export default function DrawerContent({ openThemes, openUsers, openAssistant, st
             </View>
 
             <ScrollView style={styles.scroll} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+                <Animated.View
+                    pointerEvents="none"
+                    style={[styles.indicator, { backgroundColor: vars.surfaceColor }, vars.cardShadow, indicatorStyle]}
+                />
+
                 {sections.map((section) => (
-                    <View key={section} style={styles.section}>
+                    <View key={section} onLayout={onSectionLayout(section)} style={styles.section}>
                         <Text style={[styles.sectionLabel, { color: vars.secondaryTextColor }]}>{section}</Text>
 
                         {DRAWER_ENTRIES.filter((item) => item.section === section).map((item) => {
                             const active = item.name === activeName
 
                             return (
-                                <PressableScale
-                                    key={item.name}
-                                    onPress={() => go(item.name)}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ selected: active }}
-                                    style={[
-                                        styles.item,
-                                        active && { backgroundColor: vars.surfaceColor },
-                                        active && vars.cardShadow,
-                                    ]}
-                                >
-                                    <TintBadge Icon={item.Icon} tint={item.tint} size={34} />
-                                    <Text
-                                        numberOfLines={1}
-                                        style={[
-                                            styles.itemLabel,
-                                            { color: vars.textColor, fontWeight: active ? "700" : "500" },
-                                        ]}
+                                <View key={item.name} onLayout={onItemLayout(section, item.name)}>
+                                    <PressableScale
+                                        onPress={() => go(item.name)}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: active }}
+                                        style={styles.item}
                                     >
-                                        {item.label}
-                                    </Text>
-                                </PressableScale>
+                                        <TintBadge Icon={item.Icon} tint={item.tint} size={34} />
+                                        <Text
+                                            numberOfLines={1}
+                                            style={[
+                                                styles.itemLabel,
+                                                { color: vars.textColor, fontWeight: active ? "700" : "500" },
+                                            ]}
+                                        >
+                                            {item.label}
+                                        </Text>
+                                    </PressableScale>
+                                </View>
                             )
                         })}
                     </View>
@@ -159,6 +165,14 @@ const styles = StyleSheet.create({
         fontWeight: "600",
         marginLeft: 6,
         marginBottom: 4,
+    },
+    indicator: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        borderRadius: BORDER_RADIUS_M,
+        borderCurve: "continuous",
     },
     item: {
         flexDirection: "row",

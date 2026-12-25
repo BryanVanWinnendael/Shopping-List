@@ -9,6 +9,7 @@ import {
     presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers"
 import type { BottomSheetProps, BottomSheetRef } from "@/components/bottom-sheet/appBottomSheet"
+import { useSheetBackdrop } from "@/components/bottom-sheet/sheetBackdrop"
 import { BORDER_RADIUS_XL } from "@/theme/tokens"
 
 type Props = BottomSheetProps & { backgroundColor: string }
@@ -18,6 +19,7 @@ const toFraction = (snapPoint: string) => parseFloat(snapPoint) / 100
 const ProductionBottomSheet = forwardRef<BottomSheetRef, Props>(({ children, snapPoints, backgroundColor }, ref) => {
     const [isPresented, setIsPresented] = useState(false)
     const [index, setIndex] = useState(0)
+    useSheetBackdrop(isPresented)
 
     const detents = useMemo(() => snapPoints.map((point) => ({ fraction: toFraction(point) })), [snapPoints])
     const lastIndex = detents.length - 1

@@ -1,11 +1,13 @@
 import { useCallback, useEffect } from "react"
-import { StatusBar, StyleSheet, View } from "react-native"
+import { StatusBar, StyleSheet } from "react-native"
 import { usePathname } from "expo-router"
 import * as Haptics from "expo-haptics"
 import { PressablesConfig } from "pressto"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import Toast from "react-native-toast-message"
+import SheetBackdrop from "@/components/bottom-sheet/sheetBackdrop"
 import { useBottomSheet } from "@/components/bottom-sheet/useBottomSheet"
+import PhotoFlight from "@/components/photo-flight/photoFlight"
 import { TOAST_CONFIG } from "@/components/toasts/toastConfig"
 import AssistantSheet from "@/features/assistant/components/assistantSheet"
 import { registerAssistantSheet } from "@/features/assistant/lib/assistantUi"
@@ -89,13 +91,14 @@ export default function RootLayout() {
                     <StatusBar barStyle={isLight ? "dark-content" : "light-content"} animated />
 
                     {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
-                    <View style={styles.fill}>
+                    <SheetBackdrop>
                         <AppDrawer
                             openThemes={themesSheet.open}
                             openUsers={usersSheet.open}
                             openAssistant={assistantEnabled ? openAssistant : undefined}
                         />
-                    </View>
+                        <PhotoFlight />
+                    </SheetBackdrop>
 
                     <ThemesSheet sheetRef={themesSheet.sheetRef} />
                     <UsersSheet sheetRef={usersSheet.sheetRef} />

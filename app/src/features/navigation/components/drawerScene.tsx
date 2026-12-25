@@ -1,6 +1,6 @@
-import { ReactNode } from "react"
+import { ReactNode, useEffect, useRef } from "react"
 import { StyleSheet, View } from "react-native"
-import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated"
+import Animated, { FadeIn, FadeOut, interpolate, useAnimatedStyle } from "react-native-reanimated"
 import { useDrawerProgress } from "expo-router/drawer"
 import { usePathname } from "expo-router"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -8,14 +8,18 @@ import { LinearGradient } from "expo-linear-gradient"
 import NavButton from "@/features/navigation/components/navButton"
 import Header from "@/features/navigation/components/header"
 import HeaderGradient from "@/features/navigation/components/headerGradient"
+import SceneFade from "@/features/navigation/components/sceneFade"
 import useThemes from "@/theme/useThemes"
-import { HEADER_ROW_HEIGHT, HEADER_ROW_TOP } from "@/theme/tokens"
+import { HEADER_ROW_HEIGHT, HEADER_ROW_TOP, MOTION } from "@/theme/tokens"
 
 // Matches /recipes/[id] and /online-recipes/[id]: detail pages draw their own chrome.
 const RECIPE_DETAIL_REGEX = /^\/(online-)?recipes\/[^/]+$/
 
 // Close to the iPhone's own display corner, so the pushed screen looks like a card of the device.
 const OPEN_RADIUS = 44
+
+const FADE_IN = FadeIn.duration(MOTION.enter)
+const FADE_OUT = FadeOut.duration(MOTION.press)
 
 type Props = {
     children: ReactNode
@@ -34,6 +38,12 @@ export default function DrawerScene({ children, openDrawer }: Props) {
     const pathname = usePathname()
     const progress = useDrawerProgress()
 
+    // A new screen has its header at once; coming back from a detail page it fades in.
+    const mounted = useRef(false)
+    useEffect(() => {
+        mounted.current = true
+    }, [])
+
     const showHeader = !RECIPE_DETAIL_REGEX.test(pathname)
     const dimTo = isLight ? 0.14 : 0.45
 
@@ -51,7 +61,12 @@ export default function DrawerScene({ children, openDrawer }: Props) {
                 {children}
 
                 {showHeader && (
-                    <>
+                    <Animated.View
+                        pointerEvents="box-none"
+                        entering={mounted.current ? FADE_IN : undefined}
+                        exiting={FADE_OUT}
+                        style={StyleSheet.absoluteFill}
+                    >
                         {/* Soft fade under the status bar so floating controls never sit on busy rows. */}
                         <LinearGradient
                             pointerEvents="none"
@@ -64,8 +79,10 @@ export default function DrawerScene({ children, openDrawer }: Props) {
                             <NavButton open={openDrawer} />
                             <Header />
                         </View>
-                    </>
+                    </Animated.View>
                 )}
+
+                <SceneFade />
 
                 <Animated.View
                     pointerEvents="none"

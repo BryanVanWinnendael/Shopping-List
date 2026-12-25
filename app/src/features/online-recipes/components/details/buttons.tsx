@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import FadeInView from "@/components/fadeInView"
 import BackButton from "@/components/backButton"
 import AddToRecipesButton from "@/features/online-recipes/components/details/addToRecipesButton"
 import ViewLaterButton from "@/features/online-recipes/components/details/viewLaterButton"
@@ -8,14 +9,18 @@ import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_deta
 
 type Props = {
     recipe: OnlineRecipeDetails | null
+    /** They fade in once the photo is there; they already work before that. */
+    visible: boolean
+    /** Runs right before going back. */
+    onLeave: () => void
 }
 
-export default function Buttons({ recipe }: Props) {
+export default function Buttons({ recipe, visible, onLeave }: Props) {
     const insets = useSafeAreaInsets()
 
     return (
-        <View pointerEvents="box-none" style={[styles.topBar, { top: insets.top + 8 }]}>
-            <BackButton />
+        <FadeInView visible={visible} style={[styles.topBar, { top: insets.top + 8 }]}>
+            <BackButton onLeave={onLeave} />
 
             {recipe && (
                 <View style={styles.actions}>
@@ -23,7 +28,7 @@ export default function Buttons({ recipe }: Props) {
                     <AddToRecipesButton recipe={recipe} />
                 </View>
             )}
-        </View>
+        </FadeInView>
     )
 }
 

@@ -3,65 +3,74 @@ import Animated, { SharedValue, useAnimatedScrollHandler } from "react-native-re
 import { Clock, ExternalLink, LucideIcon, Users } from "lucide-react-native"
 import IngredientsList from "@/features/online-recipes/components/details/ingredientsList"
 import Instructions from "@/features/online-recipes/components/details/instructions"
-import { PillButton } from "@/components/ui"
-import { PHOTO_HEIGHT } from "@/components/parallaxPhoto"
+import { DisplayText, PillButton } from "@/components/ui"
+import RecipeBody from "@/components/recipeBody"
 import useThemes from "@/theme/useThemes"
-import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/theme/tokens"
+import { BORDER_RADIUS_FULL, DISPLAY_FONT, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
-    recipe: OnlineRecipeDetails
+    title: string
+    /** While PhotoFlight draws the title. */
+    titleHidden: boolean
+    /** Null until it is loaded. */
+    recipe: OnlineRecipeDetails | null
+    /** The rest comes in once the page has opened. */
+    ready: boolean
     open: () => void
     scrollY: SharedValue<number>
 }
 
-export default function Content({ recipe, open, scrollY }: Props) {
-    const { vars } = useThemes()
-
+export default function Content({ title, titleHidden, recipe, ready, open, scrollY }: Props) {
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
             scrollY.set(event.contentOffset.y)
         },
     })
 
+    return (
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
+            <View style={styles.content}>
+                <View accessibilityRole="header" style={[styles.title, titleHidden && styles.hidden]}>
+                    <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
+                </View>
+
+                <RecipeBody ready={ready}>{recipe && <Body recipe={recipe} open={open} />}</RecipeBody>
+            </View>
+        </Animated.ScrollView>
+    )
+}
+
+function Body({ recipe, open }: { recipe: OnlineRecipeDetails; open: () => void }) {
     const { source } = recipe
     const hasTime = !!recipe.time && recipe.time !== 0
     const hasIngredients = !!recipe.ingredients?.length
 
     return (
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
-                <Text accessibilityRole="header" style={[styles.title, { color: vars.textColor }]}>
-                    {recipe.title}
-                </Text>
+        <>
+            {(hasTime || !!recipe.persons) && (
+                <View style={styles.info}>
+                    {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
+                    {!!recipe.persons && (
+                        <Meta Icon={Users} text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`} />
+                    )}
+                </View>
+            )}
 
-                {(hasTime || !!recipe.persons) && (
-                    <View style={styles.info}>
-                        {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
-                        {!!recipe.persons && (
-                            <Meta
-                                Icon={Users}
-                                text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`}
-                            />
-                        )}
-                    </View>
-                )}
+            {hasIngredients && <IngredientsList recipe={recipe} />}
 
-                {hasIngredients && <IngredientsList recipe={recipe} />}
+            {!!recipe.instructions && <Instructions recipe={recipe} open={open} />}
 
-                {!!recipe.instructions && <Instructions recipe={recipe} open={open} />}
-
-                {!!source && (
-                    <PillButton
-                        label="View original recipe"
-                        variant="ghost"
-                        Icon={ExternalLink}
-                        onPress={() => Linking.openURL(source)}
-                        style={styles.source}
-                    />
-                )}
-            </View>
-        </Animated.ScrollView>
+            {!!source && (
+                <PillButton
+                    label="View original recipe"
+                    variant="ghost"
+                    Icon={ExternalLink}
+                    onPress={() => Linking.openURL(source)}
+                    style={styles.source}
+                />
+            )}
+        </>
     )
 }
 
@@ -84,12 +93,10 @@ const styles = StyleSheet.create({
         paddingBottom: 80,
     },
     title: {
-        fontFamily: DISPLAY_FONT,
-        fontSize: 30,
-        lineHeight: 36,
-        fontWeight: "800",
-        letterSpacing: -0.6,
         marginBottom: SPACING.m,
+    },
+    hidden: {
+        opacity: 0,
     },
     info: {
         flexDirection: "row",

@@ -31,6 +31,7 @@ export default function CustomImage({ url, height, width, style }: Props) {
                     placeholder={url.replace("large-", "small-")}
                     placeholderContentFit="cover"
                     contentFit="cover"
+                    cachePolicy="memory-disk"
                     transition={250}
                 />
             </PressableScale>

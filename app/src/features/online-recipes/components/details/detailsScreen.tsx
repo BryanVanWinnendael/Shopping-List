@@ -2,34 +2,58 @@ import { StyleSheet, View } from "react-native"
 import { useSharedValue } from "react-native-reanimated"
 import Buttons from "@/features/online-recipes/components/details/buttons"
 import Content from "@/features/online-recipes/components/details/content"
-import ParallaxPhoto, { PHOTO_HEIGHT } from "@/components/parallaxPhoto"
+import ParallaxPhoto from "@/components/parallaxPhoto"
+import { useFlightTarget } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
 import Skeleton from "@/components/skeleton"
-import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, BORDER_RADIUS_M, BORDER_RADIUS_XL, SPACING } from "@/theme/tokens"
+import {
+    BORDER_RADIUS_FULL,
+    BORDER_RADIUS_L,
+    BORDER_RADIUS_M,
+    BORDER_RADIUS_XL,
+    PHOTO_HEIGHT,
+    SPACING,
+} from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
+    url?: string
     recipe: OnlineRecipeDetails | null
     openInstructions: () => void
 }
 
-export default function DetailsScreen({ recipe, openInstructions }: Props) {
+export default function DetailsScreen({ url, recipe, openInstructions }: Props) {
     const { vars } = useThemes()
 
     const scrollY = useSharedValue(0)
+    // The card already knows the photo and the title, so those are there at once.
+    const { preview, hidden, arrived, flyBack } = useFlightTarget(url)
+    const title = recipe?.title ?? preview?.title
 
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
-            {recipe ? (
+            {title !== undefined ? (
                 <>
-                    <ParallaxPhoto url={recipe?.image} color={vars.tints.sky} scrollY={scrollY} />
-                    <Content recipe={recipe} open={openInstructions} scrollY={scrollY} />
+                    <ParallaxPhoto
+                        url={recipe ? recipe.image : preview?.photo}
+                        color={vars.tints.sky}
+                        scrollY={scrollY}
+                        hidden={hidden}
+                    />
+                    <Content
+                        title={title}
+                        titleHidden={hidden}
+                        recipe={recipe}
+                        ready={arrived}
+                        open={openInstructions}
+                        scrollY={scrollY}
+                    />
                 </>
             ) : (
                 <DetailsSkeleton />
             )}
 
-            <Buttons recipe={recipe} />
+            <Buttons recipe={recipe} visible={arrived} onLeave={() => flyBack(scrollY.get())} />
         </View>
     )
 }

@@ -83,6 +83,15 @@ export const MOTION = {
     enter: 260,
 } as const
 
+// The top of a recipe page. PhotoFlight lands on it, so both use these.
+export const PHOTO_HEIGHT = 280
+export const PAGE_TITLE = {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: "800",
+    letterSpacing: -0.6,
+} as const
+
 // Shared dock metrics: floating search bars, composer inputs and FABs sit on
 // the same grid on every screen (home, recipes, online recipes, search,
 // weekly, logs) so they look identical across pages.

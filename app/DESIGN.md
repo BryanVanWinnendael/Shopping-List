@@ -72,7 +72,7 @@ A round shopping bag with leek leaves and a baguette poking out. One mascot only
 
 ## Motion
 
-Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, dampingRatio: 1 }` / `{ duration: 300, dampingRatio: 0.8 }`; ease-out `Easing.bezier(0.23, 1, 0.32, 1)`. Press feedback is global through pressto (scale 0.95, soft haptic). No `Easing.in` on UI. Use `.get()` / `.set()` on shared values.
+Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, dampingRatio: 1 }` / `{ duration: 300, dampingRatio: 0.8 }`; ease-out `Easing.bezier(0.23, 1, 0.32, 1)`. Press feedback is global through pressto (scale 0.95, soft haptic). No `Easing.in` on UI. Use `.get()` / `.set()` on shared values. Opening a recipe is the one shared transition: its photo and title fly from the card to the page and back (`components/photo-flight`), the rest fades. Pages that open from elsewhere slide in and out like the system does. Content under tabs (menu, segments, list styles) fades in `MOTION.state` and only the indicator slides. Behind a sheet the page steps back to 92% (`SheetBackdrop`).
 
 ## Don'ts
 

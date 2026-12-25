@@ -1,12 +1,13 @@
 import { useCallback } from "react"
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
+import Animated, { FadeIn } from "react-native-reanimated"
 import OnlineRecipeCard from "@/features/online-recipes/components/onlineRecipeCard"
 import ListRefreshControl from "@/components/listRefreshControl"
 import OnlineRecipeListSkeleton from "@/features/online-recipes/components/onlineRecipeListSkeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
-import { SPACING, HEADER_HEIGHT } from "@/theme/tokens"
+import { HEADER_HEIGHT, MOTION, SPACING } from "@/theme/tokens"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
 
 // About what fits on a screen; the rest follows in small batches.
 const INITIAL_ROWS = 5
+const STYLE_FADE_IN = FadeIn.duration(MOTION.state)
 const NO_RECIPES: OnlineRecipe[] = []
 
 // Keyed by url so pinning a recipe (which reorders the list) reuses the same rows.
@@ -82,28 +84,30 @@ export function List({
 
     return (
         <View style={styles.container}>
-            <FlatList
-                key={variant}
-                data={ready ? results : NO_RECIPES}
-                keyExtractor={keyExtractor}
-                initialNumToRender={INITIAL_ROWS}
-                maxToRenderPerBatch={INITIAL_ROWS}
-                renderItem={renderItem}
-                numColumns={isGrid ? 2 : 1}
-                columnWrapperStyle={isGrid ? styles.gridRow : undefined}
-                showsVerticalScrollIndicator={false}
-                automaticallyAdjustKeyboardInsets
-                contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
-                onEndReached={ready ? onEndReached : undefined}
-                onEndReachedThreshold={0.5}
-                refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-                ListEmptyComponent={empty}
-                ListFooterComponent={
-                    loading && results.length > 0 ? (
-                        <ActivityIndicator color={vars.secondaryTextColor} style={styles.loader} />
-                    ) : undefined
-                }
-            />
+            {/* Keyed, because a FlatList can't change its columns: the other style fades in. */}
+            <Animated.View key={variant} entering={STYLE_FADE_IN} style={styles.container}>
+                <FlatList
+                    data={ready ? results : NO_RECIPES}
+                    keyExtractor={keyExtractor}
+                    initialNumToRender={INITIAL_ROWS}
+                    maxToRenderPerBatch={INITIAL_ROWS}
+                    renderItem={renderItem}
+                    numColumns={isGrid ? 2 : 1}
+                    columnWrapperStyle={isGrid ? styles.gridRow : undefined}
+                    showsVerticalScrollIndicator={false}
+                    automaticallyAdjustKeyboardInsets
+                    contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
+                    onEndReached={ready ? onEndReached : undefined}
+                    onEndReachedThreshold={0.5}
+                    refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                    ListEmptyComponent={empty}
+                    ListFooterComponent={
+                        loading && results.length > 0 ? (
+                            <ActivityIndicator color={vars.secondaryTextColor} style={styles.loader} />
+                        ) : undefined
+                    }
+                />
+            </Animated.View>
 
             {(isInitialLoading || !ready) && <OnlineRecipeListSkeleton top={headerInset} />}
         </View>

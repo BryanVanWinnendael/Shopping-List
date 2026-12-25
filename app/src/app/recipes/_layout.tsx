@@ -1,4 +1,5 @@
 import { Stack } from "expo-router"
+import { recipePageOptions } from "@/components/photo-flight/usePhotoFlight"
 
 export default function RecipesLayout() {
     return (
@@ -9,7 +10,10 @@ export default function RecipesLayout() {
         >
             <Stack.Screen name="index" />
 
-            <Stack.Screen name="[id]" />
+            <Stack.Screen
+                name="[id]"
+                options={({ route }) => recipePageOptions((route.params as { id?: string } | undefined)?.id)}
+            />
         </Stack>
     )
 }

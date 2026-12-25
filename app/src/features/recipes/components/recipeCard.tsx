@@ -4,6 +4,7 @@ import { Link } from "expo-router"
 import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
+import { useFlightSource } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
 import { Image } from "expo-image"
 import { Clock, EyeOff, Globe, LucideIcon, MapPin, Users } from "lucide-react-native"
@@ -24,6 +25,13 @@ export default memo(function RecipeCard({ recipe }: Props) {
     const isFavorite = useRecipesStore((state) => state.favoriteRecipes.some(({ id }) => id === recipe.id))
     const canEdit = useSettingsStore((state) => state.user === recipe.user)
 
+    const flight = useFlightSource(recipe.id, {
+        photo: recipe.banner,
+        title: recipe.title,
+        titleStyle: styles.recipeTitle,
+        colors: [vars.secondaryBackgroundColor, vars.tints.peach],
+    })
+
     const hasMeal = !!recipe.mealType && recipe.mealType !== "Any"
     const hasTime = Number(recipe.time) > 0
     const hasPersons = Number(recipe.persons) > 0
@@ -38,11 +46,20 @@ export default memo(function RecipeCard({ recipe }: Props) {
                 },
             }}
             key={recipe.id}
+            onPress={flight.onPress}
             style={styles.link}
         >
             <Link.Trigger>
                 <Card style={styles.card}>
-                    <View style={[styles.imageWrapper, { backgroundColor: vars.secondaryBackgroundColor }]}>
+                    <View
+                        ref={flight.photoRef}
+                        collapsable={false}
+                        style={[
+                            styles.imageWrapper,
+                            { backgroundColor: vars.secondaryBackgroundColor },
+                            flight.hidden && styles.hidden,
+                        ]}
+                    >
                         {recipe.banner ? (
                             <Image
                                 source={recipe.banner}
@@ -50,6 +67,8 @@ export default memo(function RecipeCard({ recipe }: Props) {
                                 placeholder={recipe.banner.replace("large-", "small-")}
                                 placeholderContentFit="cover"
                                 contentFit="cover"
+                                cachePolicy="memory-disk"
+                                onLoad={flight.onPhotoLoad}
                                 transition={250}
                             />
                         ) : (
@@ -74,9 +93,11 @@ export default memo(function RecipeCard({ recipe }: Props) {
                     </View>
 
                     <View style={styles.body}>
-                        <DisplayText style={styles.recipeTitle} numberOfLines={2}>
-                            {recipe.title}
-                        </DisplayText>
+                        <View ref={flight.titleRef} collapsable={false} style={flight.hidden && styles.hidden}>
+                            <DisplayText style={styles.recipeTitle} numberOfLines={2}>
+                                {recipe.title}
+                            </DisplayText>
+                        </View>
 
                         {hasMeta && (
                             <View style={styles.metaRow}>
@@ -170,6 +191,9 @@ function Meta({ Icon, text }: { Icon: LucideIcon; text: string }) {
 }
 
 const styles = StyleSheet.create({
+    hidden: {
+        opacity: 0,
+    },
     link: {
         marginBottom: SPACING.l,
     },
