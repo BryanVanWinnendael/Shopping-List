@@ -13,7 +13,7 @@ import (
 const (
 	modelsDir     = "./shared/models"
 	contractsDir  = "./shared/contracts"
-	generatedDir  = "../app/types/generated"
+	generatedDir  = "../app/src/types/generated"
 	generatedText = "// THIS IS AN AUTO GENERATED FILE BY SHOPPING LIST CONTRACT GENERATOR. DO NOT EDIT.\n\n"
 )
 

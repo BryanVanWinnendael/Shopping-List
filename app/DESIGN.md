@@ -4,10 +4,12 @@ The shopping list shares its visual language with Plouto: soft, warm and rounded
 
 ## Where values live
 
-- Colors: `useThemes().vars` (`hooks/themes/useThemes.ts`). Never hardcode hex in components, except the mascot drawing and pure white/black on photos.
-- Tokens: `lib/theme.ts` (`DISPLAY_FONT`, `SPACING`, `BORDER_RADIUS_*`, `CARD_SHADOW`, `FLOAT_SHADOW`, `MOTION`, dock metrics).
+All paths are inside `src/`.
+
+- Colors: `useThemes().vars` (`theme/useThemes.ts`). Never hardcode hex in components, except the mascot drawing and pure white/black on photos.
+- Tokens: `theme/tokens.ts` (`DISPLAY_FONT`, `SPACING`, `BORDER_RADIUS_*`, `CARD_SHADOW`, `FLOAT_SHADOW`, `MOTION`, dock metrics).
 - Primitives: `components/ui.tsx` (`Card`, `ScreenTitle`, `SectionTitle`, `DisplayText`, `PillButton`, `RoundButton`, `TintBadge`, `Chip`, `EmptyState`, `RowDivider`).
-- Mascot: `components/mascot.tsx` (`Mascot` animated, `MascotArt` static).
+- Mascot: `components/mascot.tsx` (`Mascot`, animated) and `components/mascotArt.tsx` (`MascotArt`, static).
 
 ## Colors (`vars`)
 
@@ -45,8 +47,8 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 ## Layout
 
 - One column, 16 px side padding, 24 px between sections. Group rows inside one card with inset hairlines, not one card per row (product rows on the home list are the exception: they're the content).
-- Every drawer screen has a floating header (menu button left, title pill right) drawn by `components/drawer/drawerScene.tsx`. Content starts below it via `useHeaderInset()`.
-- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent. Wrap it in `KeyboardDock` so it rides up with the keyboard, and give the list `automaticallyAdjustKeyboardInsets`. Inputs in sheets and modals use `KeyboardPadding`; don't use `KeyboardAvoidingView` (it lands after the keyboard). A sheet form with a floating button at the bottom uses `useRevealInput`, because the button rides up with the keyboard and would cover the input.
+- Every drawer screen has a floating header (menu button left, title pill right) drawn by `features/navigation/components/drawerScene.tsx`. Content starts below it via `useHeaderInset()`.
+- The bottom dock (search bar / composer + round FABs) floats on solid surfaces with `floatShadow`; FABs are round, primary ones filled with the accent. Use `SearchBar` (`components/searchBar.tsx`) and `FloatingButton` (`components/floatingButton.tsx`) for them. Wrap it in `KeyboardDock` so it rides up with the keyboard, and give the list `automaticallyAdjustKeyboardInsets`. Inputs in sheets and modals use `KeyboardPadding`; don't use `KeyboardAvoidingView` (it lands after the keyboard). A sheet form with a floating button at the bottom uses `useRevealInput`, because the button rides up with the keyboard and would cover the input.
 
 ## Components
 
@@ -56,12 +58,12 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
-- Product suggestions: `SuggestionPill` (`components/suggestions`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.
+- Product suggestions: `SuggestionPill` (`features/suggestions/components`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.
 - Color picking: `ColorPicker` (`components/color-picker`): a live preview, ready-made colors (`COLOR_PRESETS`), then a shade area and hue bar.
-- Custom themes: `lib/customTheme.ts` makes a whole palette from a background, an accent and optionally a card color, and keeps text and buttons readable. Use `isLight`/`appearance` from `useThemes()`, never compare `theme` with `"light"`.
+- Custom themes: `theme/customTheme.ts` makes a whole palette from a background, an accent and optionally a card color, and keeps text and buttons readable. Use `isLight`/`appearance` from `useThemes()`, never compare `theme` with `"light"`.
 - Settings dialogs: `SettingsModal`, a floating card that slides up from the bottom edge and can be dragged down. No fades.
-- Recipe filters: `FilterSheet` (`components/recipes/filter`). One tap per choice, nothing to type; long lists swipe sideways (`OptionRows`), picked choices turn ink, and the button counts the recipes that are left.
-- Bottom sheets: cream background, 32 corners, a rounded title at the top.
+- Recipe filters: `FilterSheet` (`features/recipes/components/filter`). One tap per choice, nothing to type; long lists swipe sideways (`OptionRows`), picked choices turn ink, and the button counts the recipes that are left.
+- Bottom sheets: `AppBottomSheet` with `useBottomSheet()` (`components/bottom-sheet`), cream background, 32 corners, a rounded title at the top.
 - Icons: lucide at strokeWidth ~2.2, or SF Symbols via `expo-symbols`. Never emoji or unicode glyphs as icons.
 
 ## Mascot

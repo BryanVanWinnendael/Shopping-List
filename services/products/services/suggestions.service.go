@@ -36,7 +36,7 @@ var (
 	ErrInvalidDate    = errors.New("date must be YYYY-MM-DD")
 	ErrInvalidProduct = errors.New("product and user cannot be empty")
 
-	// "2 kg apples" and "apples" are the same habit. The app does the same in lib/suggestions.ts.
+	// "2 kg apples" and "apples" are the same habit. The app does the same in features/suggestions/productKey.ts.
 	amountPattern = regexp.MustCompile(`(?i)^\d+(?:[.,/]\d+)?(?:\s*(?:x|kg|g|gr|l|dl|cl|ml|st|stuks?|pcs)\s+|\s+)(\p{L}.*)$`)
 )
 
