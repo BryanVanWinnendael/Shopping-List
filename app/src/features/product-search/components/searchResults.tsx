@@ -13,6 +13,8 @@ import { SPACING } from "@/theme/tokens"
 type Props = {
     results: ProductsSearchResponse
     loading: boolean
+    /** Other results are on their way: the placeholder shows until they are there. */
+    replacing: boolean
     /** Why there is nothing to show. */
     error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
@@ -29,6 +31,7 @@ const NO_PRODUCTS: ProductsSearchResponse["products"] = []
 export default function SearchResults({
     results,
     loading,
+    replacing,
     error,
     ready,
     refreshing,
@@ -38,46 +41,45 @@ export default function SearchResults({
 }: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
-    const isInitialLoading = loading && !refreshing && results.products.length === 0
+    const showPlaceholder = !ready || replacing
 
-    const empty =
-        isInitialLoading || !ready ? undefined : error ? (
-            <LoadError
-                title="Couldn't load the products"
-                error={error}
-                onRetry={onRefresh}
-                tint="lilac"
-                style={styles.empty}
-            />
-        ) : searching ? (
-            <EmptyState
-                mood="sleepy"
-                title="No products found"
-                body="Try another name or clear the filters."
-                tint="lilac"
-                style={styles.empty}
-            />
-        ) : (
-            <EmptyState
-                mood="wave"
-                title="Search for products"
-                body="Type a product name to see what the stores have."
-                tint="lilac"
-                style={styles.empty}
-            />
-        )
+    const empty = showPlaceholder ? undefined : error ? (
+        <LoadError
+            title="Couldn't load the products"
+            error={error}
+            onRetry={onRefresh}
+            tint="lilac"
+            style={styles.empty}
+        />
+    ) : searching ? (
+        <EmptyState
+            mood="sleepy"
+            title="No products found"
+            body="Try another name or clear the filters."
+            tint="lilac"
+            style={styles.empty}
+        />
+    ) : (
+        <EmptyState
+            mood="wave"
+            title="Search for products"
+            body="Type a product name to see what the stores have."
+            tint="lilac"
+            style={styles.empty}
+        />
+    )
 
     return (
         <View style={styles.container}>
             <FlatList
-                data={ready ? results.products : NO_PRODUCTS}
+                data={showPlaceholder ? NO_PRODUCTS : results.products}
                 keyExtractor={(product, index) => product.name + index}
                 renderItem={({ item }) => <SearchResult product={item} />}
-                onEndReached={ready ? getNextPage : undefined}
+                onEndReached={showPlaceholder ? undefined : getNextPage}
                 onEndReachedThreshold={0.5}
                 refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 ListFooterComponent={
-                    loading && results.products.length > 0 ? (
+                    !showPlaceholder && loading && results.products.length > 0 ? (
                         <ActivityIndicator color={vars.secondaryTextColor} style={styles.footerLoader} />
                     ) : undefined
                 }
@@ -88,7 +90,7 @@ export default function SearchResults({
                 contentContainerStyle={styles.content}
             />
 
-            {(isInitialLoading || !ready) && <SearchResultsSkeleton top={headerInset} />}
+            {showPlaceholder && <SearchResultsSkeleton top={headerInset} />}
         </View>
     )
 }

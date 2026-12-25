@@ -7,6 +7,7 @@ import { DOCK_GAP, DOCK_SIDE, SEARCH_BAR_RIGHT } from "@/theme/tokens"
 type Props = {
     value: string
     onChange: (text: string) => void
+    loading: boolean
     focused: boolean
     onFocus: () => void
     onBlur: () => void

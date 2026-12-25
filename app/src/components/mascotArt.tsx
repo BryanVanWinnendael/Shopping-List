@@ -309,7 +309,7 @@ export function Layer({ w, h, children }: { w: number; h: number; children: Reac
     )
 }
 
-/** Static drawing, no motion: for small inline spots (list rows, buttons). */
+/** The drawing without motion. MiniMascot and Mascot bring it to life. */
 export function MascotArt({
     mood = "calm",
     size = 40,

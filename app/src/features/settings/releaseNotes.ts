@@ -13,6 +13,8 @@ import {
     Sparkles,
     SunMoon,
     TrendingUp,
+    Undo2,
+    WifiOff,
     Zap,
     ZoomIn,
 } from "lucide-react-native"
@@ -33,6 +35,8 @@ const ICONS = {
     color: Pipette,
     speed: Zap,
     suggestion: Lightbulb,
+    offline: WifiOff,
+    undo: Undo2,
 } satisfies Record<string, LucideIcon>
 
 export const NOTE_TYPES = {

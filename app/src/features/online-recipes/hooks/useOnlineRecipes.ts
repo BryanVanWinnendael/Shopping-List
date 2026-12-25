@@ -37,6 +37,8 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
 
     // The first load starts right after the first render.
     const [loading, setLoading] = useState(true)
+    /** Other results are on their way, so what the list has now no longer fits. */
+    const [replacing, setReplacing] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [style, setStyle] = useState<"list" | "grid">("list")
 
@@ -107,7 +109,10 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
                 setHeaderText("online-recipes", `${response.totalRecipes} Recipes`)
                 setRecipes((previous) => (isFirst ? response.recipes : [...previous, ...response.recipes]))
             } finally {
-                if (isLatest()) setLoadingState(false)
+                if (isLatest()) {
+                    setLoadingState(false)
+                    setReplacing(false)
+                }
             }
         },
         [setHeaderText, setLoadingState, onError, clearError]
@@ -117,6 +122,10 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
     const reloadSoon = useCallback(() => {
         requestRef.current++
         setLoadingState(true)
+        setReplacing(true)
+        // Without the old results a failed search shows its error, not recipes for another word.
+        setRecipes([])
+        setMaxPages(0)
         setTotalRecipes(null)
 
         if (reloadTimer.current) clearTimeout(reloadTimer.current)
@@ -178,6 +187,7 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
             setFilter(NO_FILTER)
             queryRef.current = requested
             setQuery(requested)
+            setReplacing(true)
         }
         void load()
     }, [requestedQuery, requestId, load])
@@ -191,6 +201,7 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
             maxPages,
             totalRecipes,
             loading,
+            replacing,
             error,
             refreshing,
             style,

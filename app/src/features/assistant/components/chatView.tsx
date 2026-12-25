@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
 import Composer from "@/components/inputs/composer"
-import { MascotArt } from "@/components/mascotArt"
+import MiniMascot from "@/components/miniMascot"
 import { Chip, DisplayText } from "@/components/ui"
 import KeyboardPadding from "@/components/keyboardPadding"
 import useThemes from "@/theme/useThemes"
@@ -126,7 +126,7 @@ export default function ChatView({ pathname, provider }: Props) {
                                 <View
                                     style={[styles.thinking, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}
                                 >
-                                    <MascotArt mood="thinking" size={24} />
+                                    <MiniMascot mood="thinking" size={24} />
                                     <Text style={[styles.thinkingText, { color: vars.secondaryTextColor }]}>
                                         {status}
                                     </Text>

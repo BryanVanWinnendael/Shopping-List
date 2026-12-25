@@ -7,6 +7,7 @@ import { BAR_PADDING_H, DOCK_SIDE, FAB_ICON_SIZE, FAB_SIZE, SEARCH_BAR_RIGHT_DOU
 type Props = {
     value: string
     onChange: (text: string) => void
+    loading: boolean
     /** While the filter bar next to it is open, only the magnifier is left. */
     collapsed: boolean
     onExpand: () => void

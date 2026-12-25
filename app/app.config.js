@@ -1,9 +1,12 @@
+const [latest] = require("./assets/updates.json")
+
 export default {
     expo: {
         name: "Shopping List",
         slug: "shopping-list",
         scheme: "shopping-list-scheme",
-        version: "3.0.0",
+        // The newest release notes decide it.
+        version: latest.version,
         orientation: "portrait",
         icon: "./assets/icon.png",
         userInterfaceStyle: "automatic",
@@ -19,12 +22,15 @@ export default {
         ios: {
             supportsTablet: true,
             bundleIdentifier: "com.bryanvw.shoppinglist",
+            appleTeamId: process.env.EXPO_APPLE_TEAM_ID,
             entitlements: {
                 "aps-environment": "production",
             },
             infoPlist: {
                 ITSAppUsesNonExemptEncryption: false,
                 CFBundleDisplayName: "Shopping List",
+                NSAlarmKitUsageDescription: "Cooking timers ring when they are done, also on silent.",
+                NSSupportsLiveActivities: true,
                 // Let animations run at 120fps on ProMotion iPhones instead of the 60fps cap.
                 CADisableMinimumFrameDurationOnPhone: true,
             },
@@ -32,6 +38,7 @@ export default {
             config: {
                 usesNonExemptEncryption: false,
             },
+            // Only where Expo started counting, see autoIncrement in eas.json.
             buildNumber: "18",
         },
 
@@ -85,6 +92,8 @@ export default {
                 },
             ],
             ["expo-ai-kit", { llm: true }],
+            // Builds the targets folder: the countdown on the lock screen.
+            "@bacons/apple-targets",
         ],
 
         extra: {

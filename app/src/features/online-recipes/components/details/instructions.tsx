@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native"
 import { Expand } from "lucide-react-native"
 import { Card, RoundButton, SectionTitle } from "@/components/ui"
+import StartCooking from "@/features/cooking/components/startCooking"
 import useThemes from "@/theme/useThemes"
 import { DISPLAY_FONT, SPACING } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
@@ -22,6 +23,16 @@ export default function Instructions({ recipe, open }: Props) {
 
                 <RoundButton Icon={Expand} label="Expand instructions" onPress={open} size={36} />
             </View>
+
+            {!!recipe.instructions?.length && (
+                <StartCooking
+                    recipe={{
+                        title: recipe.title,
+                        steps: recipe.instructions,
+                        ingredients: (recipe.ingredients ?? []).map((name) => ({ name })),
+                    }}
+                />
+            )}
 
             {!!recipe.instructions?.length && (
                 <Card style={styles.card}>

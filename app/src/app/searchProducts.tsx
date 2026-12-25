@@ -40,6 +40,7 @@ export default function SearchProductsScreen() {
                 <SearchResults
                     results={states.results}
                     loading={states.loading}
+                    replacing={states.replacing}
                     error={states.error}
                     ready={settled}
                     refreshing={states.refreshing}
@@ -49,7 +50,12 @@ export default function SearchProductsScreen() {
                 />
 
                 <KeyboardDock>
-                    <SearchBar value={states.query} onChange={actions.updateQuery} placeholder="Search products" />
+                    <SearchBar
+                        value={states.query}
+                        onChange={actions.updateQuery}
+                        placeholder="Search products"
+                        loading={states.replacing}
+                    />
                     <FloatingButton Icon={ListFilter} label="Filter products" count={filterCount} onPress={open} />
                 </KeyboardDock>
             </View>

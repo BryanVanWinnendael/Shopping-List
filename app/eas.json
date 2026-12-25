@@ -1,6 +1,6 @@
 {
     "cli": {
-        "appVersionSource": "local"
+        "appVersionSource": "remote"
     },
     "build": {
         "development": {
@@ -11,13 +11,19 @@
             "distribution": "internal"
         },
         "production": {
-            "autoIncrement": false
+            "autoIncrement": true
         }
     },
     "submit": {
-        "production": {
+        "dev": {
             "ios": {
                 "ascAppId": "6748582334"
+            }
+        },
+        "production": {
+            "ios": {
+                "ascAppId": "6748582334",
+                "groups": ["PRD"]
             }
         }
     }

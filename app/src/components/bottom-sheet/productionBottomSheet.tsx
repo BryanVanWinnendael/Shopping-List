@@ -9,6 +9,7 @@ import {
     presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers"
 import type { BottomSheetProps, BottomSheetRef } from "@/components/bottom-sheet/appBottomSheet"
+import { VisibleContext } from "@/components/visibleContext"
 import { useSheetBackdrop } from "@/components/bottom-sheet/sheetBackdrop"
 import { BORDER_RADIUS_XL } from "@/theme/tokens"
 
@@ -65,7 +66,9 @@ const ProductionBottomSheet = forwardRef<BottomSheetRef, Props>(({ children, sna
                 <Group modifiers={modifiers}>
                     <RNHostView>
                         <View style={styles.content}>
-                            <View style={styles.children}>{children}</View>
+                            <View style={styles.children}>
+                                <VisibleContext.Provider value={isPresented}>{children}</VisibleContext.Provider>
+                            </View>
                         </View>
                     </RNHostView>
                 </Group>

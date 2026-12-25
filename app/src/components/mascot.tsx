@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Pressable, StyleProp, View, ViewStyle } from "react-native"
 import { Ellipse } from "react-native-svg"
+import { useVisible } from "@/components/visibleContext"
 import * as Haptics from "expo-haptics"
 import Animated, {
     cancelAnimation,
@@ -63,10 +64,12 @@ type Props = {
  * The mascot, alive: breathing, random blinks and glances, groceries that
  * sway, a waving arm, Z's when sleepy, sparkles on cheer and bobbing dots
  * while thinking. Tapping cycles through a jump, a wiggle, a grocery rustle
- * and a little dance.
+ * and a little dance. Out of sight it rests, and it greets again when it comes back.
  */
 export default function Mascot({ mood = "calm", size = 96, style, label, ground = true, interactive = true }: Props) {
     const reduce = useReducedMotion()
+    const visible = useVisible()
+    const still = reduce || !visible
     const w = size
     const h = (size * VB_H) / VB_W
     const u = size / VB_W // one viewBox unit in points
@@ -89,7 +92,7 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
 
     // Breath: slow, small, always on.
     useEffect(() => {
-        if (reduce) {
+        if (still) {
             cancelAnimation(breath)
             breath.set(1)
             return
@@ -98,11 +101,11 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
         breath.set(
             withRepeat(withTiming(slow ? 1.035 : 1.02, { duration: slow ? 2200 : 1700, easing: SWAY }), -1, true)
         )
-    }, [reduce, mood, breath])
+    }, [still, mood, breath])
 
     // Groceries sway like they're being carried.
     useEffect(() => {
-        if (reduce) {
+        if (still) {
             cancelAnimation(sway)
             sway.set(0)
             return
@@ -118,11 +121,11 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
                 true
             )
         )
-    }, [reduce, mood, sway])
+    }, [still, mood, sway])
 
     // Z's drift up, sparkles twinkle, the tear rolls down: one 0→1 loop drives all three.
     useEffect(() => {
-        if (reduce || (mood !== "sleepy" && mood !== "cheer" && mood !== "sad")) {
+        if (still || (mood !== "sleepy" && mood !== "cheer" && mood !== "sad")) {
             cancelAnimation(float)
             float.set(0)
             return
@@ -130,11 +133,11 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
         float.set(0)
         const duration = mood === "sleepy" ? 2400 : mood === "sad" ? 1700 : 900
         float.set(withRepeat(withTiming(1, { duration, easing: SWAY }), -1, mood === "cheer"))
-    }, [reduce, mood, float])
+    }, [still, mood, float])
 
     // Thinking: a slow, steady bob with the head tilted.
     useEffect(() => {
-        if (reduce || mood !== "thinking") return
+        if (still || mood !== "thinking") return
         tilt.set(withTiming(-5, { duration: 300, easing: OUT }))
         hop.set(
             withRepeat(
@@ -149,13 +152,13 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
             tilt.set(withTiming(0, { duration: 250, easing: OUT }))
             hop.set(withTiming(0, { duration: 250, easing: OUT }))
         }
-    }, [reduce, mood, size, tilt, hop])
+    }, [still, mood, size, tilt, hop])
 
     // Sad arrival: a little slump, like a sigh.
     useEffect(() => {
-        if (reduce || mood !== "sad") return
+        if (still || mood !== "sad") return
         squash.set(withSequence(withTiming(0.88, { duration: 380, easing: OUT }), withSpring(1, SETTLE)))
-    }, [mood, reduce, squash])
+    }, [mood, still, squash])
 
     const dance = useCallback(() => {
         const beat = 170
@@ -192,14 +195,14 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
 
     // Celebrations open with the dance.
     useEffect(() => {
-        if (reduce || mood !== "cheer") return
+        if (still || mood !== "cheer") return
         const timer = setTimeout(dance, 150)
         return () => clearTimeout(timer)
-    }, [mood, reduce, dance])
+    }, [mood, still, dance])
 
     // Waving: three waves on arrival, then again every few seconds, with a hop hello.
     useEffect(() => {
-        if (reduce || mood !== "wave") return
+        if (still || mood !== "wave") return
         const doWave = () =>
             wave.set(
                 withSequence(
@@ -214,12 +217,12 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
         doWave()
         const id = setInterval(doWave, 6000)
         return () => clearInterval(id)
-    }, [reduce, mood, size, wave, hop])
+    }, [still, mood, size, wave, hop])
 
     // Blinks on their own random rhythm, sometimes a double blink.
     const eyesOpen = hasOpenEyes(face)
     useEffect(() => {
-        if (reduce || !eyesOpen) return
+        if (still || !eyesOpen) return
         let timer: ReturnType<typeof setTimeout>
         const tick = () => {
             const close = () => [withTiming(0.08, { duration: 65 }), withTiming(1, { duration: 105 })]
@@ -235,11 +238,11 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
         }
         timer = setTimeout(tick, rand(400, 1800))
         return () => clearTimeout(timer)
-    }, [reduce, eyesOpen, blink])
+    }, [still, eyesOpen, blink])
 
     // Idle fidgets: every few seconds one small, random thing.
     useEffect(() => {
-        if (reduce || mood === "cheer" || mood === "thinking") return
+        if (still || mood === "cheer" || mood === "thinking") return
         const tt = (v: number, d: number) => withTiming(v, { duration: d, easing: EASE })
         const awake = [
             () => {
@@ -300,7 +303,7 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
         }
         timer = setTimeout(tick, rand(1200, 3000))
         return () => clearTimeout(timer)
-    }, [reduce, mood, size, u, glance, tilt, squash, hop, rustle, wave])
+    }, [still, mood, size, u, glance, tilt, squash, hop, rustle, wave])
 
     const reactionIndex = useRef(0)
     const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -460,9 +463,9 @@ export default function Mascot({ mood = "calm", size = 96, style, label, ground 
                 )}
                 {face === "thinking" && (
                     <>
-                        <ThinkingDot x={90 * u} y={34 * u} size={5 * u} delay={0} reduce={reduce} />
-                        <ThinkingDot x={100 * u} y={26 * u} size={6 * u} delay={160} reduce={reduce} />
-                        <ThinkingDot x={110 * u} y={16 * u} size={7 * u} delay={320} reduce={reduce} />
+                        <ThinkingDot x={90 * u} y={34 * u} size={5 * u} delay={0} reduce={still} />
+                        <ThinkingDot x={100 * u} y={26 * u} size={6 * u} delay={160} reduce={still} />
+                        <ThinkingDot x={110 * u} y={16 * u} size={7 * u} delay={320} reduce={still} />
                     </>
                 )}
             </Animated.View>

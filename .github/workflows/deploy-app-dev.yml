@@ -1,0 +1,20 @@
+# A test build of any branch: pick it at "Use workflow from". Only the build number goes up, there is no
+# release and the PRD group in TestFlight doesn't get it.
+name: Deploy App Dev
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build
+
+jobs:
+  build:
+    uses: ./.github/workflows/app-build.yml
+    with:
+      ref: ${{ github.sha }}
+      submit-profile: dev
+    secrets: inherit

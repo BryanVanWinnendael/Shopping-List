@@ -57,7 +57,11 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Errors: a title that says what failed ("Couldn't save the recipe") and an explanation from `lib/errors.ts`. An empty screen shows `LoadError` with "Try again" (`useLoadError`), a form shows `FormError`, everything else gets `showError` from `lib/toast.ts`.
-- Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
+- Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot. `showUndo` (butter, 6 seconds) for what one tap can bring back.
+- Searching and filtering show it from the first letter: the magnifier in `SearchBar` becomes a spinner (`loading`) and skeletons replace the old results. Never leave old results under a new search.
+- Never wait on purpose. A button is busy only while the server is, the sheet closes as soon as it is done, and deleting happens at once with an undo.
+- Offline: the list keeps working (`features/shopping-list/sync`). No warnings while someone uses it, only a quiet "Offline" next to the product count.
+- Cooking mode: `StartCooking` (`features/cooking`) on every recipe with steps. One big step per page, the times in the text wear the accent and start a timer. Running timers are mint, done ones butter. From iOS 26 they are real iPhone timers (`modules/kitchen-timer`, with the lock screen countdown in `targets/cooking-timer`); everywhere else a notification rings.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
 - Product suggestions: `SuggestionPill` (`features/suggestions/components`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.
 - Color picking: `ColorPicker` (`components/color-picker`): a live preview, ready-made colors (`COLOR_PRESETS`), then a shade area and hue bar.
@@ -69,11 +73,11 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 
 ## Mascot
 
-A round shopping bag with leek leaves and a baguette poking out. One mascot only. Moods map to state: `calm`, `happy`, `wave` (greetings, empty), `cheer` (rare celebrations: list emptied, recipe saved), `thinking` (assistant working), `sleepy` (nothing here), `sad` (something failed; gentle, never scolding). It breathes, blinks, sways and reacts to taps; all motion stops under Reduce Motion. Decorative to VoiceOver unless given a `label`.
+A round shopping bag with leek leaves and a baguette poking out. One mascot only. Moods map to state: `calm`, `happy`, `wave` (greetings, empty), `cheer` (rare celebrations: list emptied, recipe saved), `thinking` (assistant working), `sleepy` (nothing here), `sad` (something failed; gentle, never scolding). It breathes, blinks, sways and reacts to taps; all motion stops under Reduce Motion, and while its screen or sheet is out of sight (`VisibleContext`). Under 40 pt use `MiniMascot`, which moves as one drawing. Decorative to VoiceOver unless given a `label`.
 
 ## Motion
 
-Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, dampingRatio: 1 }` / `{ duration: 300, dampingRatio: 0.8 }`; ease-out `Easing.bezier(0.23, 1, 0.32, 1)`. Press feedback is global through pressto (scale 0.95, soft haptic). No `Easing.in` on UI. Use `.get()` / `.set()` on shared values. Opening a recipe is the one shared transition: its photo and title fly from the card to the page and back (`components/photo-flight`), the rest fades. Pages that open from elsewhere slide in and out like the system does. Content under tabs (menu, segments, list styles) fades in `MOTION.state` and only the indicator slides. Behind a sheet the page steps back to 92% (`SheetBackdrop`).
+Reanimated only; animate `transform` and `opacity`. Springs `{ duration: 400, dampingRatio: 1 }` / `{ duration: 300, dampingRatio: 0.8 }`; ease-out `Easing.bezier(0.23, 1, 0.32, 1)`. Press feedback is global through pressto (scale 0.95, soft haptic). No `Easing.in` on UI. Use `.get()` / `.set()` on shared values. Opening a recipe is the one shared transition: its photo and title fly from the card to the page and back (`components/photo-flight`), the rest fades. Pages that open from elsewhere slide in and out like the system does. A recipe page shows what the list knows at once; the rest rises in from top to bottom (`RecipeBody`), and grey shapes only show when it takes longer. Content under tabs (menu, segments, list styles) fades in `MOTION.state` and only the indicator slides. Behind a sheet the page steps back to 92% (`SheetBackdrop`).
 
 ## Don'ts
 

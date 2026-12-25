@@ -45,11 +45,6 @@ export default memo(function ProductRow({ product, scrollRef, onEdit }: Props) {
         )
     }
 
-    // A swipe already moved the row away. It comes back when the product is still there.
-    const deleteSwiped = async () => {
-        if (!(await deleteProduct(product))) offsetX.set(withSpring(0, SNAP_SPRING))
-    }
-
     const panGesture = Gesture.Pan()
         .activeOffsetX([-10, 10])
         .failOffsetY([-10, 10])
@@ -71,7 +66,7 @@ export default memo(function ProductRow({ product, scrollRef, onEdit }: Props) {
             if (offsetX.get() < SWIPE_DISTANCE - OVER_SWIPE_DISTANCE) {
                 offsetX.set(
                     withTiming(-500, { duration: 180, easing: EASE_OUT }, (finished) => {
-                        if (finished) scheduleOnRN(deleteSwiped)
+                        if (finished) scheduleOnRN(deleteProduct, product)
                     })
                 )
                 return

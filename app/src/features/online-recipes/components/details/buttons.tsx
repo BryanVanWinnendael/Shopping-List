@@ -1,10 +1,11 @@
-import { StyleSheet, View } from "react-native"
+import { StyleSheet } from "react-native"
+import Animated, { FadeIn } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import FadeInView from "@/components/fadeInView"
 import BackButton from "@/components/backButton"
 import AddToRecipesButton from "@/features/online-recipes/components/details/addToRecipesButton"
 import ViewLaterButton from "@/features/online-recipes/components/details/viewLaterButton"
-import { SPACING } from "@/theme/tokens"
+import { MOTION, SPACING } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 type Props = {
@@ -23,10 +24,10 @@ export default function Buttons({ recipe, visible, onLeave }: Props) {
             <BackButton onLeave={onLeave} />
 
             {recipe && (
-                <View style={styles.actions}>
+                <Animated.View entering={FadeIn.duration(MOTION.enter)} style={styles.actions}>
                     <ViewLaterButton recipe={recipe} />
                     <AddToRecipesButton recipe={recipe} />
-                </View>
+                </Animated.View>
             )}
         </FadeInView>
     )

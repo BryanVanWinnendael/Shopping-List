@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react"
 import { useBottomSheet } from "@/components/bottom-sheet/useBottomSheet"
 import { categoryClient } from "@/features/categories/api"
-import { updateCategory as saveCategory } from "@/features/shopping-list/firebase/products"
+import { changeCategory } from "@/features/shopping-list/productActions"
 import { Product } from "@/features/shopping-list/types"
 import { Category } from "@/types/generated/models/category"
 
@@ -23,7 +23,7 @@ export function useProductCategories() {
 
     const updateCategory = async (category: Category) => {
         if (!selected) return
-        await saveCategory(selected, category)
+        await changeCategory(selected, category)
         close()
     }
 

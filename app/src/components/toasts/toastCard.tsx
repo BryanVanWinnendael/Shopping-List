@@ -10,10 +10,12 @@ type Props = {
     backgroundColor: string
     /** The small mascot, or a spinner while something is still in progress. */
     leading: ReactNode
+    /** A button at the end. */
+    action?: ReactNode
 }
 
 /** Shared toast shape: a tinted card with the small mascot, a rounded title and a muted line. */
-export default function ToastCard({ text1, text2, backgroundColor, leading }: Props) {
+export default function ToastCard({ text1, text2, backgroundColor, leading, action }: Props) {
     const { vars } = useThemes()
 
     return (
@@ -33,6 +35,7 @@ export default function ToastCard({ text1, text2, backgroundColor, leading }: Pr
                     </Text>
                 )}
             </View>
+            {action}
         </View>
     )
 }

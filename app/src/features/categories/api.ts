@@ -9,7 +9,7 @@ import {
 const CATEGORIES_PATH = "products/categories"
 
 // Adding a product waits for its category, so not for long.
-const PREDICT_TIMEOUT_MS = 5_000
+const PREDICT_TIMEOUT_MS = 3_000
 
 export const categoryClient = {
     /** The category the model expects for a product. The user isn't told when it fails: "remaining" will do too. */
