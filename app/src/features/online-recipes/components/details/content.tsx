@@ -6,6 +6,7 @@ import Instructions from "@/features/online-recipes/components/details/instructi
 import { DisplayText, PillButton } from "@/components/ui"
 import RecipeBody from "@/components/recipeBody"
 import { AppErrorCode } from "@/lib/errors"
+import { plural } from "@/lib/utils"
 import useThemes from "@/theme/useThemes"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
@@ -69,7 +70,7 @@ function Info({ recipe: { time, persons } }: { recipe: OnlineRecipeDetails }) {
     return (
         <View style={styles.info}>
             {!!time && <Meta Icon={Clock} text={`${time} min`} />}
-            {!!persons && <Meta Icon={Users} text={`${persons} ${persons === 1 ? "person" : "persons"}`} />}
+            {!!persons && <Meta Icon={Users} text={plural(persons, "person")} />}
         </View>
     )
 }

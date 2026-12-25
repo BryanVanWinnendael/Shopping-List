@@ -7,6 +7,7 @@ import { MEAL_ICONS } from "@/features/recipes/components/mealIcon"
 import { DisplayText, PillButton } from "@/components/ui"
 import RecipeBody from "@/components/recipeBody"
 import { AppErrorCode } from "@/lib/errors"
+import { plural } from "@/lib/utils"
 import useThemes from "@/theme/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
@@ -83,7 +84,7 @@ function Info({ recipe }: { recipe: RecipeSummary }) {
             {mealType && hasMeal(recipe) ? <Meta Icon={MEAL_ICONS[mealType]} text={mealType} tint="butter" /> : null}
             {country ? <Meta Icon={MapPin} text={country} tint="sky" /> : null}
             {time ? <Meta Icon={Clock} text={`${time} min`} tint="mint" /> : null}
-            {persons ? <Meta Icon={Users} text={`${persons} persons`} tint="lilac" /> : null}
+            {persons ? <Meta Icon={Users} text={plural(persons, "person")} tint="lilac" /> : null}
         </View>
     )
 }

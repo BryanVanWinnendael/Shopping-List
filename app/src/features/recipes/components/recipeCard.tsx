@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { useFlightSource } from "@/components/photo-flight/usePhotoFlight"
+import { plural } from "@/lib/utils"
 import useThemes from "@/theme/useThemes"
 import { Image } from "expo-image"
 import { Clock, EyeOff, Globe, LucideIcon, MapPin, Users } from "lucide-react-native"
@@ -106,7 +107,7 @@ export default memo(function RecipeCard({ recipe }: Props) {
                                 )}
                                 {!!recipe.country && <Meta Icon={MapPin} text={recipe.country} />}
                                 {hasTime && <Meta Icon={Clock} text={`${recipe.time} min`} />}
-                                {hasPersons && <Meta Icon={Users} text={`${recipe.persons} persons`} />}
+                                {hasPersons && <Meta Icon={Users} text={plural(Number(recipe.persons), "person")} />}
                             </View>
                         )}
                     </View>

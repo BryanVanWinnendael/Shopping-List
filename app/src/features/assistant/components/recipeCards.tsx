@@ -15,6 +15,7 @@ import {
     Users,
 } from "lucide-react-native"
 import { DisplayText } from "@/components/ui"
+import { plural } from "@/lib/utils"
 import useThemes from "@/theme/useThemes"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 import { RecipeCardData } from "@/features/assistant/actions"
@@ -82,12 +83,7 @@ export const RecipeCard = memo(function RecipeCard({
                 {(!!recipe.time || !!recipe.persons) && (
                     <View style={styles.metaRow}>
                         {!!recipe.time && <Meta Icon={Clock} text={`${recipe.time} min`} />}
-                        {!!recipe.persons && (
-                            <Meta
-                                Icon={Users}
-                                text={`${recipe.persons} ${recipe.persons === 1 ? "person" : "persons"}`}
-                            />
-                        )}
+                        {!!recipe.persons && <Meta Icon={Users} text={plural(recipe.persons, "person")} />}
                     </View>
                 )}
 
