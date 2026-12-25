@@ -4,14 +4,14 @@ import { Play, Plus, Timer as TimerIcon, X } from "lucide-react-native"
 import { DisplayText, RoundButton, TintBadge } from "@/components/ui"
 import { formatCountdown, formatDuration } from "@/features/cooking/durations"
 import { useTimeLeft } from "@/features/cooking/useTimeLeft"
-import { Timer, useTimersStore } from "@/features/cooking/useTimersStore"
+import { NewTimer, Timer, useTimersStore } from "@/features/cooking/useTimersStore"
 import { BORDER_RADIUS_L, SPACING } from "@/theme/tokens"
 import useThemes from "@/theme/useThemes"
 
 const MORE_SECONDS = 60
 
 /** One of the times in a step: a tap starts it. */
-export default function StepTimer({ timer }: { timer: Omit<Timer, "endsAt"> }) {
+export default function StepTimer({ timer }: { timer: NewTimer }) {
     const { vars } = useThemes()
     const running = useTimersStore((state) => state.timers[timer.id])
     const startTimer = useTimersStore((state) => state.startTimer)

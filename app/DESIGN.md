@@ -61,7 +61,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Searching and filtering show it from the first letter: the magnifier in `SearchBar` becomes a spinner (`loading`) and skeletons replace the old results. Never leave old results under a new search.
 - Never wait on purpose. A button is busy only while the server is, the sheet closes as soon as it is done, and deleting happens at once with an undo.
 - Offline: the list keeps working (`features/shopping-list/sync`). No warnings while someone uses it, only a quiet "Offline" next to the product count.
-- Cooking mode: `StartCooking` (`features/cooking`) on every recipe with steps. One big step per page, the times in the text wear the accent and start a timer. Running timers are mint, done ones butter.
+- Cooking mode: `StartCooking` (`features/cooking`) on every recipe with steps. One big step per page, the times in the text wear the accent and start a timer. Running timers are mint, done ones butter. From iOS 26 they are real iPhone timers (`modules/kitchen-timer`, with the lock screen countdown in `targets/cooking-timer`); everywhere else a notification rings.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
 - Product suggestions: `SuggestionPill` (`features/suggestions/components`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.
 - Color picking: `ColorPicker` (`components/color-picker`): a live preview, ready-made colors (`COLOR_PRESETS`), then a shade area and hue bar.

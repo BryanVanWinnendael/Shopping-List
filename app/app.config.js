@@ -19,12 +19,15 @@ export default {
         ios: {
             supportsTablet: true,
             bundleIdentifier: "com.bryanvw.shoppinglist",
+            appleTeamId: process.env.EXPO_APPLE_TEAM_ID,
             entitlements: {
                 "aps-environment": "production",
             },
             infoPlist: {
                 ITSAppUsesNonExemptEncryption: false,
                 CFBundleDisplayName: "Shopping List",
+                NSAlarmKitUsageDescription: "Cooking timers ring when they are done, also on silent.",
+                NSSupportsLiveActivities: true,
                 // Let animations run at 120fps on ProMotion iPhones instead of the 60fps cap.
                 CADisableMinimumFrameDurationOnPhone: true,
             },
@@ -85,6 +88,8 @@ export default {
                 },
             ],
             ["expo-ai-kit", { llm: true }],
+            // Builds the targets folder: the countdown on the lock screen.
+            "@bacons/apple-targets",
         ],
 
         extra: {
