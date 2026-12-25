@@ -146,8 +146,8 @@ func TestCreate(t *testing.T) {
 	})
 
 	api, _ := setup(t)
-	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
-	api.Check(t, "Given no text, Then 400", http.MethodPost, "/", `{"text":" "}`, 400, `{"error":"text is required"}`)
+	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
+	api.Check(t, "Given no text, Then 400", http.MethodPost, "/", `{"text":" "}`, 400, `{"error":"text is required","code":"invalid_request"}`)
 }
 
 func TestClear(t *testing.T) {

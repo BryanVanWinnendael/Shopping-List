@@ -3,7 +3,7 @@ package gateway
 import (
 	"fmt"
 	"reflect"
-	"shopping-list/shared/server"
+	"shopping-list/shared/apierror"
 	"strings"
 
 	"github.com/labstack/echo/v4"
@@ -16,7 +16,7 @@ type check func(c echo.Context) error
 func needs(param string) check {
 	return func(c echo.Context) error {
 		if strings.TrimSpace(c.QueryParam(param)) == "" {
-			return server.BadRequest("Missing required query parameter(s)", param)
+			return apierror.BadRequest("Missing required query parameter(s)", param)
 		}
 		return nil
 	}
@@ -30,7 +30,7 @@ func optionalParam[T any](param string, parse func(string) (T, error)) check {
 			return nil
 		}
 		if _, err := parse(value); err != nil {
-			return server.BadRequest("invalid " + param + " query parameter")
+			return apierror.BadRequest("invalid " + param + " query parameter")
 		}
 		return nil
 	}

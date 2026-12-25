@@ -45,11 +45,11 @@ func TestSubscriptions(t *testing.T) {
 	assert.Len(t, getAll(t, api, "/users/Jan%20%26%20Piet"), 1)
 	assert.Empty(t, getAll(t, api, "/users/Bob"))
 
-	api.Check(t, "Given an invalid body, When subscribing, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
+	api.Check(t, "Given an invalid body, When subscribing, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 	api.Check(t, "Given a subscription, When unsubscribing, Then 200", http.MethodDelete, "/Ann/added", "", 200,
 		`{"message":"notification unsubscribed","type":"added","user":"Ann"}`)
 	api.Check(t, "Given no subscription, When unsubscribing, Then 404", http.MethodDelete, "/Ann/added", "", 404,
-		`{"error":"record not found"}`)
+		`{"error":"record not found","code":"not_found"}`)
 	assert.Len(t, getAll(t, api, "/"), 2)
 }
 

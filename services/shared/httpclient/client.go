@@ -9,6 +9,8 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"shopping-list/shared/apierror"
+	"shopping-list/shared/contracts"
 	"shopping-list/shared/trace"
 	"time"
 )
@@ -98,13 +100,24 @@ func (c *Client) send(ctx context.Context, method, url, contentType string, body
 
 	response, err := c.http.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("request failed: %w", err)
+		return nil, apierror.NoAnswer(err)
 	}
 
 	if response.StatusCode >= http.StatusBadRequest {
 		defer response.Body.Close()
-		message, _ := io.ReadAll(response.Body)
-		return nil, fmt.Errorf("error response: %s", message)
+		return nil, readError(response)
 	}
 	return response.Body, nil
+}
+
+// readError returns the error that one of our services answered with, to answer with it again. Only those have a code:
+// without one the answer comes from somewhere else, so the service itself can't be reached.
+func readError(response *http.Response) error {
+	text, _ := io.ReadAll(response.Body)
+
+	var answer contracts.ErrorResponse
+	if err := json.Unmarshal(text, &answer); err != nil || answer.Code == "" {
+		return apierror.Unavailable(fmt.Sprintf("error response: %d %s", response.StatusCode, text))
+	}
+	return &apierror.Error{Status: response.StatusCode, Answer: answer}
 }

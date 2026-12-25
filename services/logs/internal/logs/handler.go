@@ -2,6 +2,7 @@
 package logs
 
 import (
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 	"shopping-list/shared/optional"
@@ -44,7 +45,7 @@ func (h handler) create(c echo.Context) error {
 		return err
 	}
 	if strings.TrimSpace(request.Text) == "" {
-		return server.BadRequest("text is required")
+		return apierror.BadRequest("text is required")
 	}
 
 	log := models.Log{

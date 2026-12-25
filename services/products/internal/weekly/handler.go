@@ -2,6 +2,7 @@
 package weekly
 
 import (
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/database"
 	"shopping-list/shared/models"
@@ -65,7 +66,7 @@ func (h handler) updateCategory(c echo.Context) error {
 		return err
 	}
 	if request.Category == "" {
-		return server.BadRequest("category cannot be empty")
+		return apierror.BadRequest("category cannot be empty")
 	}
 
 	product, err := h.products.Update(server.Param(c, "id"), func(product *models.WeeklyProduct) {

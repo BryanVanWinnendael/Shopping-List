@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 	"strconv"
@@ -31,20 +32,20 @@ func NewSite(url string) *Site {
 func (s *Site) Browse(ctx context.Context, filter models.OnlineRecipeFilter, page int) (*contracts.GetOnlineRecipesResponse, error) {
 	params := url.Values{"page": {strconv.Itoa(page + 1)}}
 	if !filter.Active() {
-		return s.list(ctx, s.url+"?"+params.Encode(), page)
+		return s.list(ctx, s.url+"?"+params.Encode(), page, page <= 0)
 	}
 
 	// The website only filters when searching, so search for nothing.
 	params.Set("q", "")
 	addFilter(params, filter)
-	return s.list(ctx, s.url+"/search?"+params.Encode(), page)
+	return s.list(ctx, s.url+"/search?"+params.Encode(), page, page <= 0)
 }
 
 // Search returns a page of the recipes that match. The first page is 1.
 func (s *Site) Search(ctx context.Context, query string, filter models.OnlineRecipeFilter, page int) (*contracts.GetOnlineRecipesResponse, error) {
 	params := url.Values{"q": {query}, "page": {strconv.Itoa(page)}}
 	addFilter(params, filter)
-	return s.list(ctx, s.url+"/search?"+params.Encode(), page)
+	return s.list(ctx, s.url+"/search?"+params.Encode(), page, page <= 1)
 }
 
 func addFilter(params url.Values, filter models.OnlineRecipeFilter) {
@@ -62,12 +63,15 @@ func addFilter(params url.Values, filter models.OnlineRecipeFilter) {
 	}
 }
 
-func (s *Site) list(ctx context.Context, url string, page int) (*contracts.GetOnlineRecipesResponse, error) {
-	// The website answers with an error for a page after the last one. That is just a page without recipes.
-	document, _, err := s.load(ctx, url)
+func (s *Site) list(ctx context.Context, url string, page int, isFirst bool) (*contracts.GetOnlineRecipesResponse, error) {
+	document, status, err := s.load(ctx, url)
 	if err != nil {
 		return nil, err
 	}
+	if isFirst && status >= http.StatusBadRequest && status != http.StatusNotFound {
+		return nil, unavailable(status)
+	}
+	// The website also answers with an error for a page after the last one. That is just a page without recipes.
 	if document.Find("div.noresult").Length() > 0 {
 		return &contracts.GetOnlineRecipesResponse{Page: page, Recipes: []models.OnlineRecipe{}}, nil
 	}
@@ -103,8 +107,11 @@ func (s *Site) Details(ctx context.Context, url string) (*contracts.GetOnlineRec
 	if err != nil {
 		return nil, err
 	}
+	if status == http.StatusNotFound || status == http.StatusGone {
+		return nil, apierror.NotFound("online recipe not found")
+	}
 	if status != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status code: %d", status)
+		return nil, unavailable(status)
 	}
 
 	property := func(name string) string {
@@ -150,16 +157,20 @@ func (s *Site) Details(ctx context.Context, url string) (*contracts.GetOnlineRec
 func (s *Site) load(ctx context.Context, url string) (*goquery.Document, int, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, apierror.BadRequest(err.Error(), "url")
 	}
 	response, err := s.client.Do(request)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, apierror.WebsiteUnavailable(err.Error())
 	}
 	defer response.Body.Close()
 
 	document, err := goquery.NewDocumentFromReader(response.Body)
 	return document, response.StatusCode, err
+}
+
+func unavailable(status int) error {
+	return apierror.WebsiteUnavailable(fmt.Sprintf("the website answered with status %d", status))
 }
 
 // text returns the text on the page without the extra spaces and line breaks.

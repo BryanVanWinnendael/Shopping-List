@@ -2,6 +2,7 @@
 package online
 
 import (
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/models"
 	"shopping-list/shared/server"
 	"strconv"
@@ -30,7 +31,7 @@ func (h handler) browse(c echo.Context) error {
 func (h handler) search(c echo.Context) error {
 	query, filter := c.QueryParam("query"), readFilter(c)
 	if query == "" && !filter.Active() {
-		return server.BadRequest("query query parameter is required")
+		return apierror.BadRequest("query query parameter is required")
 	}
 	recipes, err := h.site.Search(c.Request().Context(), query, filter, readPage(c, 1))
 	return server.Reply(c, recipes, err)
@@ -39,7 +40,7 @@ func (h handler) search(c echo.Context) error {
 func (h handler) details(c echo.Context) error {
 	url := c.QueryParam("url")
 	if url == "" {
-		return server.BadRequest("url query parameter is required")
+		return apierror.BadRequest("url query parameter is required")
 	}
 	recipe, err := h.site.Details(c.Request().Context(), url)
 	return server.Reply(c, recipe, err)

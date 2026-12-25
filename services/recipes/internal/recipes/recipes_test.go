@@ -44,8 +44,8 @@ func TestCreate(t *testing.T) {
 	api.Check(t, "Given empty parts, Then they are left out", http.MethodPost, "/", `{"id":"1","user":"Ann","title":"Soup","country":" Belgium ","source":" ",
 			"ingredients":[{"type":"text","product":" onion "},{"type":"text","product":" "}],"instructions":[" Cut ",""]}`, 200, saved)
 	api.Check(t, "When it is opened, Then it is the same", http.MethodGet, "/1", "", 200, saved)
-	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
-	api.Check(t, "Given an unknown recipe, Then 404", http.MethodGet, "/2", "", 404, `{"error":"recipe not found"}`)
+	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
+	api.Check(t, "Given an unknown recipe, Then 404", http.MethodGet, "/2", "", 404, `{"error":"recipe not found","code":"not_found"}`)
 
 	t.Run("Given no ID, Then it gets one", func(t *testing.T) {
 		recipe := testkit.OK[models.Recipe](t, api, http.MethodPost, "/", `{"id":"","title":"Soup"}`)
@@ -70,8 +70,8 @@ func TestUpdate(t *testing.T) {
 		{"Given empty values, Then the old ones are cleared", http.MethodPut, "/1",
 			`{"banner":"","country":" ","mealType":"","source":"","ingredients":[],"instructions":[]}`, 200,
 			`{"id":"1","user":"Ann","title":"Soup","public":true,"time":10,"persons":2,"isSaved":true}`},
-		{"Given an unknown recipe, Then 404", http.MethodPut, "/2", `{}`, 404, `{"error":"recipe not found"}`},
-		{"Given an invalid body, Then 400", http.MethodPut, "/1", `{`, 400, `{"error":"Invalid body"}`},
+		{"Given an unknown recipe, Then 404", http.MethodPut, "/2", `{}`, 404, `{"error":"recipe not found","code":"not_found"}`},
+		{"Given an invalid body, Then 400", http.MethodPut, "/1", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`},
 	} {
 		api, _ := setup(t, recipe)
 		api.Check(t, tc.name, tc.method, tc.path, tc.body, tc.status, tc.answer)
@@ -81,7 +81,7 @@ func TestUpdate(t *testing.T) {
 func TestDelete(t *testing.T) {
 	api, _ := setup(t, `{"id":"1","title":"Soup"}`)
 	api.Check(t, "Given a recipe, Then it is deleted", http.MethodDelete, "/1", "", 200, `{"id":"1","message":"recipe deleted"}`)
-	api.Check(t, "Given it is already deleted, Then 404", http.MethodDelete, "/1", "", 404, `{"error":"recipe not found"}`)
+	api.Check(t, "Given it is already deleted, Then 404", http.MethodDelete, "/1", "", 404, `{"error":"recipe not found","code":"not_found"}`)
 }
 
 func TestList(t *testing.T) {

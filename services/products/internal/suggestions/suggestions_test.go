@@ -139,8 +139,8 @@ func TestRecord(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	api, db := setup(t)
-	invalidDate, invalidProduct := `{"error":"date must be YYYY-MM-DD"}`, `{"error":"product and user cannot be empty"}`
-	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
+	invalidDate, invalidProduct := `{"error":"date must be YYYY-MM-DD","code":"invalid_request"}`, `{"error":"product and user cannot be empty","code":"invalid_request"}`
+	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 	api.Check(t, "Given an invalid date, When recording, Then 400", http.MethodPost, "/", `{"user":"Ann","product":"milk","date":"21/12/2026"}`, 400, invalidDate)
 	api.Check(t, "Given an invalid date, When suggesting, Then 400", http.MethodGet, "/users/Ann?date=today", "", 400, invalidDate)
 	api.Check(t, "Given no product, Then 400", http.MethodPost, "/", `{"user":"Ann","product":" ","date":"2026-12-21"}`, 400, invalidProduct)

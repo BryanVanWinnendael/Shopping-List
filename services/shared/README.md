@@ -7,6 +7,7 @@ Code that more than one service uses.
 | `contracts` | The requests and answers of the endpoints. |
 | `models` | What the services save and return, such as a recipe. |
 | `server` | Starts a service, reads requests, answers errors, checks the token and logs the requests. |
+| `apierror` | The errors that the services answer with. |
 | `httpclient` | Sends requests to other services. |
 | `database` | Saves values in a bbolt database. |
 | `logger` | Sends logs to the logs service. |

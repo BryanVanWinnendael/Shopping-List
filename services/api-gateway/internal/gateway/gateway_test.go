@@ -126,32 +126,39 @@ func TestImages(t *testing.T) {
 
 func TestInvalidRequests(t *testing.T) {
 	missing := func(kind, field string) string {
-		return `{"error":"Missing required ` + kind + `(s)","fields":["` + field + `"]}`
+		return `{"error":"Missing required ` + kind + `(s)","code":"invalid_request","fields":["` + field + `"]}`
 	}
 
 	api, fake := setup(t, http.StatusOK, `{}`)
-	api.Check(t, "Given no ID", "GET", "/api/recipes/", "", 404, `{"message":"Not Found"}`)
+	api.Check(t, "Given no ID", "GET", "/api/recipes/", "", 404, `{"error":"Not Found","code":"not_found"}`)
 	api.Check(t, "Given no query", "GET", "/api/logs/search?query=%20", "", 400, missing("query parameter", "query"))
 	api.Check(t, "Given no query or filter", "GET", "/api/recipes/online/search", "", 400, missing("query parameter", "query"))
 	api.Check(t, "Given no date", "GET", "/api/products/suggestions/users/Ann", "", 400, missing("query parameter", "date"))
 	api.Check(t, "Given an empty field", "PUT", "/api/products/weekly/1/category", `{"category":" "}`, 400, missing("body field", "category"))
 	api.Check(t, "Given an empty field in a list", "POST", "/api/recipes", `{"user":"a","title":"b","ingredients":[{"type":"x"},{}]}`, 400, missing("body field", "ingredients[1].type"))
-	api.Check(t, "Given several empty fields", "POST", "/api/notifications", `{"type":"added"}`, 400, `{"error":"Missing required body field(s)","fields":["user","token"]}`)
-	api.Check(t, "Given an invalid body", "POST", "/api/recipes", `{`, 400, `{"error":"Invalid body"}`)
-	api.Check(t, "Given an invalid filter", "GET", "/api/recipes?public=maybe", "", 400, `{"error":"invalid public query parameter"}`)
-	api.Check(t, "Given an invalid time", "GET", "/api/recipes/search?query=x&time=soon", "", 400, `{"error":"invalid time query parameter"}`)
-	api.Check(t, "Given an invalid page", "GET", "/api/recipes/online?page=first", "", 400, `{"error":"invalid page query parameter"}`)
-	api.Check(t, "Given no image", "POST", "/api/storage/recipes/images/1", "", 400, `{"error":"Missing or invalid image file","fields":["image"]}`)
+	api.Check(t, "Given several empty fields", "POST", "/api/notifications", `{"type":"added"}`, 400, `{"error":"Missing required body field(s)","code":"invalid_request","fields":["user","token"]}`)
+	api.Check(t, "Given an invalid body", "POST", "/api/recipes", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid filter", "GET", "/api/recipes?public=maybe", "", 400, `{"error":"invalid public query parameter","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid time", "GET", "/api/recipes/search?query=x&time=soon", "", 400, `{"error":"invalid time query parameter","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid page", "GET", "/api/recipes/online?page=first", "", 400, `{"error":"invalid page query parameter","code":"invalid_request"}`)
+	api.Check(t, "Given no image", "POST", "/api/storage/recipes/images/1", "", 400, `{"error":"Missing or invalid image file","code":"invalid_request","fields":["image"]}`)
 	assert.Empty(t, fake.Requests, "nothing should reach the services")
 }
 
 func TestAnswers(t *testing.T) {
-	t.Run("Given a service that fails, Then its error is shown", func(t *testing.T) {
-		api, _ := setup(t, http.StatusNotFound, `oops`)
-		api.Check(t, "request", "GET", "/api/recipes/1", "", 500, `{"error":"error response: oops"}`)
+	t.Run("Given a service that answers with an error, Then the app gets the same one", func(t *testing.T) {
+		invalid := `{"error":"date must be YYYY-MM-DD","code":"invalid_request","fields":["date"]}`
+		api, _ := setup(t, http.StatusBadRequest, invalid)
+		api.Check(t, "request", "GET", "/api/recipes/1", "", 400, invalid)
 
 		upload := api.Do(testkit.UploadRequest(t, "/api/storage/list/images/1", "image", "a.jpg", nil))
-		assert.Equal(t, http.StatusInternalServerError, upload.Code)
+		assert.Equal(t, http.StatusBadRequest, upload.Code)
+		assert.JSONEq(t, invalid, upload.Body.String())
+	})
+
+	t.Run("Given a service that is down, Then 503", func(t *testing.T) {
+		api, _ := setup(t, http.StatusBadGateway, "<html>")
+		api.Check(t, "request", "GET", "/api/recipes/1", "", 503, `{"error":"error response: 502 <html>","code":"unavailable"}`)
 	})
 
 	t.Run("Given an empty list, Then the data is null", func(t *testing.T) {
@@ -186,8 +193,8 @@ func TestBackups(t *testing.T) {
 		assert.Equal(t, []string{"/logs/backup", "/notifications/backup", "/products/backup", "/recipes/backup", "/storage/recipes/backup"}, asked)
 	})
 
-	t.Run("Given a service that fails, Then 400", func(t *testing.T) {
+	t.Run("Given a service that fails, Then 503", func(t *testing.T) {
 		api, _ := setup(t, http.StatusInternalServerError, "oops")
-		api.Check(t, "request", "GET", "/admin/backups", "", 400, `{"error":"error response: oops"}`)
+		api.Check(t, "request", "GET", "/admin/backups", "", 503, `{"error":"error response: 500 oops","code":"unavailable"}`)
 	})
 }

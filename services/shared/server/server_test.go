@@ -2,11 +2,10 @@ package server_test
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
-	"shopping-list/shared/database"
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
 	"shopping-list/shared/server"
@@ -24,8 +23,9 @@ func TestAnswers(t *testing.T) {
 	api := testkit.NewAPI(func(routes *echo.Group) {
 		routes.GET("/ok", func(c echo.Context) error { return server.Reply(c, []int{1}, nil) })
 		routes.GET("/broken", func(c echo.Context) error { return server.Reply(c, []int{1}, errors.New("oops")) })
-		routes.GET("/missing", func(c echo.Context) error { return fmt.Errorf("recipe %w", database.ErrNotFound) })
-		routes.GET("/fields", func(c echo.Context) error { return server.BadRequest("Missing", "a", "b") })
+		routes.GET("/missing", func(c echo.Context) error { return apierror.NotFound("recipe not found") })
+		routes.GET("/panic", func(c echo.Context) error { panic("oops") })
+		routes.GET("/fields", func(c echo.Context) error { return apierror.BadRequest("Missing", "a", "b") })
 		routes.GET("/page", func(c echo.Context) error { return server.Reply(c, server.Page(c), nil) })
 		routes.GET("/users/:user", func(c echo.Context) error { return server.Reply(c, server.Param(c, "user"), nil) })
 		routes.POST("/body", func(c echo.Context) error {
@@ -35,12 +35,14 @@ func TestAnswers(t *testing.T) {
 	})
 
 	api.Check(t, "Given a result, Then 200", http.MethodGet, "/ok", "", 200, `[1]`)
-	api.Check(t, "Given an error, Then 500", http.MethodGet, "/broken", "", 500, `{"error":"oops"}`)
-	api.Check(t, "Given something that is not found, Then 404", http.MethodGet, "/missing", "", 404, `{"error":"recipe not found"}`)
-	api.Check(t, "Given missing fields, Then 400", http.MethodGet, "/fields", "", 400, `{"error":"Missing","fields":["a","b"]}`)
-	api.Check(t, "Given an unknown path, Then 404", http.MethodGet, "/nothing", "", 404, `{"message":"Not Found"}`)
+	api.Check(t, "Given an error, Then 500", http.MethodGet, "/broken", "", 500, `{"error":"oops","code":"internal"}`)
+	api.Check(t, "Given something that is not found, Then 404", http.MethodGet, "/missing", "", 404, `{"error":"recipe not found","code":"not_found"}`)
+	api.Check(t, "Given missing fields, Then 400", http.MethodGet, "/fields", "", 400, `{"error":"Missing","code":"invalid_request","fields":["a","b"]}`)
+	api.Check(t, "Given an unknown path, Then 404", http.MethodGet, "/nothing", "", 404, `{"error":"Not Found","code":"not_found"}`)
+	api.Check(t, "Given a method that is not allowed, Then 405", http.MethodPost, "/ok", "", 405, `{"error":"Method Not Allowed","code":"invalid_request"}`)
+	api.Check(t, "Given a panic, Then 500", http.MethodGet, "/panic", "", 500, `{"error":"panic: oops","code":"internal"}`)
 	api.Check(t, "Given a body, Then it is read", http.MethodPost, "/body", `{"name":"a"}`, 200, `{"Name":"a"}`)
-	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/body", `{`, 400, `{"error":"Invalid body"}`)
+	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/body", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 	api.Check(t, "Given a page, Then it is used", http.MethodGet, "/page?page=3", "", 200, `3`)
 	api.Check(t, "Given an invalid page, Then it is the first", http.MethodGet, "/page?page=x", "", 200, `1`)
 	api.Check(t, "Given a page before the first, Then it is the first", http.MethodGet, "/page?page=-1", "", 200, `1`)
@@ -108,6 +110,7 @@ func TestLogging(t *testing.T) {
 		routes.POST("/recipes", echoBody)
 		routes.POST("/backup", echoBody)
 		routes.POST("/upload", func(c echo.Context) error { return errors.New("oops") })
+		routes.POST("/panic", func(c echo.Context) error { panic("oops") })
 	})
 	receive := func(t *testing.T) map[string]contracts.CreateLogRequest {
 		received := map[string]contracts.CreateLogRequest{}
@@ -154,6 +157,11 @@ func TestLogging(t *testing.T) {
 		assert.Equal(t, 1.0, *received["REQUEST"].RequestBodySize)
 		assert.Equal(t, http.StatusInternalServerError, *received["RESPONSE"].StatusCode)
 		assert.True(t, *received["RESPONSE"].Error)
+	})
+
+	t.Run("Given a panic, Then it is logged as an error", func(t *testing.T) {
+		assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodPost, "/panic", "").Code)
+		assert.True(t, *receive(t)["RESPONSE"].Error)
 	})
 
 	t.Run("Given a backup, Then it is not logged", func(t *testing.T) {

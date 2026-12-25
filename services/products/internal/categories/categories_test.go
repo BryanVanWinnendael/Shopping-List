@@ -90,12 +90,12 @@ func TestModelFile(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	api, model := setup(t, known)
-	api.Check(t, "Given no product, When predicting, Then 400", http.MethodGet, "/predict?product=%20", "", 400, `{"error":"missing query parameter ?product="}`)
-	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
-	api.Check(t, "Given no category, Then 400", http.MethodPost, "/", `{"product":"melk"}`, 400, `{"error":"both 'product' and 'category' are required"}`)
+	api.Check(t, "Given no product, When predicting, Then 400", http.MethodGet, "/predict?product=%20", "", 400, `{"error":"missing query parameter ?product=","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
+	api.Check(t, "Given no category, Then 400", http.MethodPost, "/", `{"product":"melk"}`, 400, `{"error":"both 'product' and 'category' are required","code":"invalid_request"}`)
 
 	require.NoError(t, os.WriteFile(model.productsPath, []byte("product,category\n"), 0600))
-	api.Check(t, "Given no known products, When training, Then return an error", http.MethodPost, "/train", "", 500, `{"error":"error training model: csv must have header + data"}`)
+	api.Check(t, "Given no known products, When training, Then return an error", http.MethodPost, "/train", "", 500, `{"error":"error training model: csv must have header + data","code":"internal"}`)
 	require.NoError(t, os.WriteFile(model.productsPath, []byte("a,b\nc\n"), 0600))
 	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodPost, "/train", "").Code)
 

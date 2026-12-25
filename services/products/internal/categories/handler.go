@@ -3,6 +3,7 @@ package categories
 
 import (
 	"fmt"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 	"shopping-list/shared/server"
@@ -26,7 +27,7 @@ func Register(routes *echo.Group, model *Model) {
 func (h handler) predict(c echo.Context) error {
 	product := strings.TrimSpace(c.QueryParam("product"))
 	if product == "" {
-		return server.BadRequest("missing query parameter ?product=")
+		return apierror.BadRequest("missing query parameter ?product=")
 	}
 	return server.Reply(c, models.CategoryProduct{Product: product, Category: h.model.Predict(product)}, nil)
 }
@@ -43,7 +44,7 @@ func (h handler) create(c echo.Context) error {
 		Category: models.Category(strings.TrimSpace(string(request.Category))),
 	}
 	if known.Product == "" || known.Category == "" {
-		return server.BadRequest("both 'product' and 'category' are required")
+		return apierror.BadRequest("both 'product' and 'category' are required")
 	}
 	return server.Reply(c, known, h.model.Add(known))
 }

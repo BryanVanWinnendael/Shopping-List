@@ -20,10 +20,10 @@ func TestBucket(t *testing.T) {
 		assert.Empty(t, all)
 
 		_, err = names.Get("1")
-		assert.ErrorIs(t, err, database.ErrNotFound)
 		assert.EqualError(t, err, "name not found")
-		assert.ErrorIs(t, names.Delete("1"), database.ErrNotFound)
-		assert.ErrorIs(t, names.DeleteWhere(isShort), database.ErrNotFound)
+		assert.EqualError(t, err, "name not found")
+		assert.EqualError(t, names.Delete("1"), "name not found")
+		assert.EqualError(t, names.DeleteWhere(isShort), "name not found")
 	})
 
 	require.NoError(t, names.Put("1", "Ann"))
@@ -48,7 +48,7 @@ func TestBucket(t *testing.T) {
 		assert.Equal(t, "Anna", saved)
 
 		_, err = names.Update("4", func(*string) {})
-		assert.ErrorIs(t, err, database.ErrNotFound)
+		assert.EqualError(t, err, "name not found")
 	})
 
 	t.Run("When values are deleted, Then the others stay", func(t *testing.T) {

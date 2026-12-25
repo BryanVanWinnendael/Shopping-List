@@ -3,6 +3,7 @@ package gateway
 import (
 	"encoding/json"
 	"net/url"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/server"
 	"strings"
@@ -36,7 +37,7 @@ func forwardBody[T any](t target, path string) echo.HandlerFunc {
 			return err
 		}
 		if missing := missingFields(body); len(missing) > 0 {
-			return server.BadRequest("Missing required body field(s)", missing...)
+			return apierror.BadRequest("Missing required body field(s)", missing...)
 		}
 		return t.send(c, path, body)
 	}
@@ -46,7 +47,7 @@ func (t target) forwardImage(path string) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		image, err := c.FormFile("image")
 		if err != nil {
-			return server.BadRequest("Missing or invalid image file", "image")
+			return apierror.BadRequest("Missing or invalid image file", "image")
 		}
 
 		var data json.RawMessage

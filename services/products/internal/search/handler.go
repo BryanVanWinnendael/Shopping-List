@@ -2,6 +2,7 @@
 package search
 
 import (
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 	"shopping-list/shared/paging"
@@ -44,7 +45,7 @@ func (h handler) search(c echo.Context) error {
 func (h handler) fuzzySearch(c echo.Context) error {
 	query := strings.TrimSpace(c.QueryParam("query"))
 	if query == "" {
-		return server.BadRequest("missing query parameter ?query=")
+		return apierror.BadRequest("missing query parameter ?query=")
 	}
 	query = cleanQuery(query)
 	category := cleanCategory(c.QueryParam("category"))

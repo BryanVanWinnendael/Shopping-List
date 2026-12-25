@@ -27,6 +27,16 @@ products/
 
 To add an endpoint, add it to `Register` in the `handler.go` of the feature, and to `api-gateway/internal/gateway/routes.go` so the app can use it. For a new feature, add a folder to `internal` and call its `Register` in `cmd/main.go`.
 
+## Errors
+
+Return an error from a handler and the server answers it. The ones in `shared/apierror`, like `apierror.NotFound("recipe not found")`, have their own status and code. Any other error becomes a 500. The answer always looks like this:
+
+```json
+{ "error": "recipe not found", "code": "not_found" }
+```
+
+The gateway passes on the errors of the other services. The app picks its text by the `code`, so after adding one to `shared/models/errors.go`, run `yarn generate` in the `app` folder and explain it in `app/src/lib/errors.ts`.
+
 ## Run locally
 
 Copy `.env.example` to `.env` in the folder of each service. The README of the service explains the values. Then start all services with [Air](https://github.com/air-verse/air), which restarts a service when its code changes:

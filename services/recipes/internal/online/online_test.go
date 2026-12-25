@@ -64,22 +64,23 @@ func TestList(t *testing.T) {
 	withoutTotal := listPage[len(`<p class="search-total">50 recepten gevonden</p>`):]
 
 	for name, tc := range map[string]struct {
+		path     string
 		status   int
 		page     string
 		expected contracts.GetOnlineRecipesResponse
 	}{
-		"Given recipes, Then they are read": {http.StatusOK, listPage,
+		"Given recipes, Then they are read": {"/search?query=x", http.StatusOK, listPage,
 			contracts.GetOnlineRecipesResponse{Page: 1, MaxPages: 3, TotalRecipes: 50, Recipes: []models.OnlineRecipe{soup}}},
-		"Given no total, Then the recipes are counted": {http.StatusOK, withoutTotal,
+		"Given no total, Then the recipes are counted": {"/search?query=x", http.StatusOK, withoutTotal,
 			contracts.GetOnlineRecipesResponse{Page: 1, MaxPages: 1, TotalRecipes: 1, Recipes: []models.OnlineRecipe{soup}}},
-		"Given no results, Then the list is empty": {http.StatusOK, `<div class="noresult"></div>`,
+		"Given no results, Then the list is empty": {"/search?query=x", http.StatusOK, `<div class="noresult"></div>`,
 			contracts.GetOnlineRecipesResponse{Page: 1, Recipes: []models.OnlineRecipe{}}},
-		"Given an error page after the last one, Then there are no recipes": {http.StatusInternalServerError, `Oops`,
-			contracts.GetOnlineRecipesResponse{Page: 1}},
+		"Given an error page after the last one, Then there are no recipes": {"/search?query=x&page=9", http.StatusInternalServerError, `Oops`,
+			contracts.GetOnlineRecipesResponse{Page: 9}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			api, _ := setup(t, tc.status, tc.page)
-			assert.Equal(t, tc.expected, testkit.OK[contracts.GetOnlineRecipesResponse](t, api, http.MethodGet, "/search?query=x", ""))
+			assert.Equal(t, tc.expected, testkit.OK[contracts.GetOnlineRecipesResponse](t, api, http.MethodGet, tc.path, ""))
 		})
 	}
 }
@@ -109,12 +110,18 @@ func TestDetails(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	api, website := setup(t, http.StatusNotFound, "")
-	api.Check(t, "Given no query or filter, Then 400", http.MethodGet, "/search", "", 400, `{"error":"query query parameter is required"}`)
-	api.Check(t, "Given no url, Then 400", http.MethodGet, "/details", "", 400, `{"error":"url query parameter is required"}`)
-	api.Check(t, "Given a page that doesn't exist, Then return an error", http.MethodGet, "/details?url="+website.URL, "", 500, `{"error":"unexpected status code: 404"}`)
-	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodGet, "/details?url=nothing", "").Code)
-	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodGet, "/details?url=:", "").Code)
+	api.Check(t, "Given no query or filter, Then 400", http.MethodGet, "/search", "", 400, `{"error":"query query parameter is required","code":"invalid_request"}`)
+	api.Check(t, "Given no url, Then 400", http.MethodGet, "/details", "", 400, `{"error":"url query parameter is required","code":"invalid_request"}`)
+	api.Check(t, "Given a page that doesn't exist, Then 404", http.MethodGet, "/details?url="+website.URL, "", 404, `{"error":"online recipe not found","code":"not_found"}`)
+	assert.Equal(t, http.StatusServiceUnavailable, api.Call(http.MethodGet, "/details?url=nothing", "").Code)
+	assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodGet, "/details?url=:", "").Code)
+
+	failing, website := setup(t, http.StatusInternalServerError, "Oops")
+	down := `{"error":"the website answered with status 500","code":"website_unavailable"}`
+	for _, path := range []string{"/", "/?kitchen=frans", "/search?query=x", "/details?url=" + website.URL} {
+		failing.Check(t, "Given the website fails, Then 503 for "+path, http.MethodGet, path, "", 503, down)
+	}
 
 	offline := testkit.NewAPI(func(routes *echo.Group) { Register(routes, NewSite("")) })
-	assert.Equal(t, http.StatusInternalServerError, offline.Call(http.MethodGet, "/", "").Code)
+	assert.Equal(t, http.StatusServiceUnavailable, offline.Call(http.MethodGet, "/", "").Code)
 }

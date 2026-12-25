@@ -2,6 +2,7 @@
 package images
 
 import (
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/server"
 
@@ -31,7 +32,7 @@ func (h handler) upload(category string) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		file, err := c.FormFile("image")
 		if err != nil {
-			return server.BadRequest("missing or invalid image file")
+			return apierror.BadRequest("missing or invalid image file")
 		}
 		image, err := h.store.Save(file, category, server.Param(c, "id"))
 		return server.Reply(c, image, err)
@@ -44,7 +45,7 @@ func (h handler) deleteRecipeImage(c echo.Context) error {
 		return err
 	}
 	if request.URL == "" {
-		return server.BadRequest("missing Url")
+		return apierror.BadRequest("missing Url")
 	}
 	// The image of an online recipe is on another website.
 	if !h.store.Has(request.URL) {

@@ -42,7 +42,7 @@ func Logging(log *logger.Logger) echo.MiddlewareFunc {
 			}
 
 			// Answer with the error now, so that is logged too.
-			if err := next(c); err != nil {
+			if err := recoverPanic(next)(c); err != nil {
 				c.Error(err)
 			}
 

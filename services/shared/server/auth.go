@@ -2,7 +2,8 @@ package server
 
 import (
 	"crypto/subtle"
-	"net/http"
+	"errors"
+	"shopping-list/shared/apierror"
 	"strings"
 
 	"github.com/labstack/echo/v4"
@@ -14,13 +15,13 @@ func Token(token string) echo.MiddlewareFunc {
 		return func(c echo.Context) error {
 			header := c.Request().Header.Get(echo.HeaderAuthorization)
 			if header == "" {
-				return &Error{Status: http.StatusUnauthorized, Message: "Missing Authorization header"}
+				return apierror.Unauthorized("Missing Authorization header")
 			}
 			if token == "" {
-				return &Error{Status: http.StatusInternalServerError, Message: "Server misconfiguration: API_TOKEN missing"}
+				return errors.New("Server misconfiguration: API_TOKEN missing")
 			}
 			if !same(strings.TrimSpace(strings.TrimPrefix(header, "Bearer ")), token) {
-				return &Error{Status: http.StatusUnauthorized, Message: "Invalid token"}
+				return apierror.Unauthorized("Invalid token")
 			}
 			return next(c)
 		}
@@ -34,7 +35,7 @@ func Login(user, password string) echo.MiddlewareFunc {
 			givenUser, givenPassword, _ := c.Request().BasicAuth()
 			if !same(givenUser, user) || !same(givenPassword, password) {
 				c.Response().Header().Set(echo.HeaderWWWAuthenticate, `Basic realm="admin"`)
-				return echo.ErrUnauthorized
+				return apierror.Unauthorized("Wrong name or password")
 			}
 			return next(c)
 		}

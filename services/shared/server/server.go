@@ -4,6 +4,7 @@ package server
 import (
 	"net/http"
 	"net/url"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/env"
 	"strconv"
 
@@ -14,6 +15,7 @@ import (
 func New() *echo.Echo {
 	e := echo.New()
 	e.HTTPErrorHandler = answerError
+	e.Use(recoverPanic)
 	return e
 }
 
@@ -34,7 +36,7 @@ func Reply(c echo.Context, result any, err error) error {
 func Body[T any](c echo.Context) (*T, error) {
 	var body T
 	if err := c.Bind(&body); err != nil {
-		return nil, BadRequest("Invalid body")
+		return nil, apierror.BadRequest("Invalid body")
 	}
 	return &body, nil
 }

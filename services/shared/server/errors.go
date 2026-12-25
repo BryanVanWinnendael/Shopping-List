@@ -1,45 +1,46 @@
 package server
 
 import (
-	"errors"
+	"fmt"
 	"net/http"
-	"shopping-list/shared/database"
+	"runtime/debug"
+	"shopping-list/shared/apierror"
 
 	"github.com/labstack/echo/v4"
 )
 
-// Error is what the caller did wrong. It is answered as JSON.
-type Error struct {
-	Status  int      `json:"-"`
-	Message string   `json:"error"`
-	Fields  []string `json:"fields,omitempty"`
-}
-
-func (e *Error) Error() string {
-	return e.Message
-}
-
-// BadRequest is the error for a request that can't be handled. The fields are what is missing.
-func BadRequest(message string, fields ...string) error {
-	return &Error{Status: http.StatusBadRequest, Message: message, Fields: fields}
-}
-
-// answerError answers with the status of the error. Any other error is a failure of the service itself.
+// answerError answers every error of every service, always in the same form.
 func answerError(err error, c echo.Context) {
-	// Echo has its own errors, like for a path that doesn't exist.
-	var echoError *echo.HTTPError
-	if errors.As(err, &echoError) || c.Response().Committed {
-		c.Echo().DefaultHTTPErrorHandler(err, c)
+	if c.Response().Committed {
 		return
 	}
 
-	answer := &Error{Status: http.StatusInternalServerError, Message: err.Error()}
-	if errors.Is(err, database.ErrNotFound) {
-		answer.Status = http.StatusNotFound
+	failure := apierror.From(err)
+	if c.Request().Method == http.MethodHead {
+		err = c.NoContent(failure.Status)
+	} else {
+		err = c.JSON(failure.Status, failure.Answer)
 	}
-	errors.As(err, &answer)
-
-	if err := c.JSON(answer.Status, answer); err != nil {
+	if err != nil {
 		c.Logger().Error(err)
+	}
+}
+
+// recoverPanic turns a panic into an error, so the caller still gets an answer.
+func recoverPanic(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) (err error) {
+		defer func() {
+			reason := recover()
+			if reason == nil {
+				return
+			}
+			// Used on purpose, to break off the connection.
+			if reason == http.ErrAbortHandler {
+				panic(reason)
+			}
+			fmt.Printf("panic: %v\n%s\n", reason, debug.Stack())
+			err = fmt.Errorf("panic: %v", reason)
+		}()
+		return next(c)
 	}
 }

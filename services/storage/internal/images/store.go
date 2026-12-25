@@ -9,11 +9,12 @@ import (
 	"mime/multipart"
 	"os"
 	"path/filepath"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/models"
-	"shopping-list/shared/server"
 	"strings"
 	"time"
 
+	"github.com/disintegration/imaging"
 	"github.com/google/uuid"
 )
 
@@ -47,7 +48,7 @@ func (s *Store) Save(file *multipart.FileHeader, category, id string) (*models.I
 
 	original, _, err := image.Decode(source)
 	if err != nil {
-		return nil, fmt.Errorf("invalid image: %w", err)
+		return nil, apierror.InvalidImage("invalid image: " + err.Error())
 	}
 	if err := os.MkdirAll(folder, os.ModePerm); err != nil {
 		return nil, fmt.Errorf("failed to create directory: %w", err)
@@ -56,7 +57,9 @@ func (s *Store) Save(file *multipart.FileHeader, category, id string) (*models.I
 	name := filepath.Base(strings.ReplaceAll(file.Filename, " ", "_"))
 	name = fmt.Sprintf("%d-%s-%s", time.Now().Unix(), uuid.NewString(), name)
 	small, large := filepath.Join(folder, smallPrefix+name), filepath.Join(folder, largePrefix+name)
-	if err := saveSmall(original, small); err != nil {
+	if err := saveSmall(original, small); errors.Is(err, imaging.ErrUnsupportedFormat) {
+		return nil, apierror.InvalidImage("invalid image: " + err.Error())
+	} else if err != nil {
 		return nil, fmt.Errorf("failed to upload small image: %w", err)
 	}
 	if err := saveLarge(original, large); err != nil {
@@ -79,11 +82,11 @@ func (s *Store) Delete(url, category, id string) error {
 	}
 	path := filepath.Join(s.dir, strings.TrimPrefix(url, s.host))
 	if filepath.Dir(path) != folder {
-		return fmt.Errorf("image does not belong to %s %s", category, id)
+		return apierror.BadRequest(fmt.Sprintf("image does not belong to %s %s", category, id))
 	}
 
 	if err := os.Remove(path); errors.Is(err, fs.ErrNotExist) {
-		return errors.New("file not found")
+		return apierror.NotFound("image not found")
 	} else if err != nil {
 		return fmt.Errorf("failed to delete image: %w", err)
 	}
@@ -111,7 +114,7 @@ func (s *Store) DeleteAll(category, id string) (bool, error) {
 // folder refuses an ID that leads to another folder, like "..".
 func (s *Store) folder(category, id string) (string, error) {
 	if id == "." || id == ".." || id != filepath.Base(id) {
-		return "", server.BadRequest("invalid Id")
+		return "", apierror.BadRequest("invalid Id")
 	}
 	return filepath.Join(s.dir, category, "images", id), nil
 }

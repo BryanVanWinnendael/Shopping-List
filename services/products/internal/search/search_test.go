@@ -85,7 +85,7 @@ func TestSearch(t *testing.T) {
 		}, search(t, api, "/?query=Melk&category=dairy&category=fish"))
 	})
 
-	api.Check(t, "Given no query, When searching fuzzy, Then 400", http.MethodGet, "/fuzzy?query=%20", "", 400, `{"error":"missing query parameter ?query="}`)
+	api.Check(t, "Given no query, When searching fuzzy, Then 400", http.MethodGet, "/fuzzy?query=%20", "", 400, `{"error":"missing query parameter ?query=","code":"invalid_request"}`)
 }
 
 func TestPages(t *testing.T) {

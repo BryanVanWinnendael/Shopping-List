@@ -38,12 +38,12 @@ func TestProducts(t *testing.T) {
 
 	api.Check(t, "Given a new category, Then it is saved", http.MethodPut, "/1/category", `{"category":"snacks"}`, 200, `{"id":"1","user":"Bob","product":"bread","category":"snacks"}`)
 	api.Check(t, "When opened again, Then it is still there", http.MethodGet, "/users/Bob", "", 200, `[{"id":"1","user":"Bob","product":"bread","category":"snacks"}]`)
-	api.Check(t, "Given no category, Then 400", http.MethodPut, "/1/category", `{}`, 400, `{"error":"category cannot be empty"}`)
-	api.Check(t, "Given an invalid category, Then 400", http.MethodPut, "/1/category", `{`, 400, `{"error":"Invalid body"}`)
-	api.Check(t, "Given an unknown product, When updating, Then 404", http.MethodPut, "/2/category", `{"category":"x"}`, 404, `{"error":"weekly product not found"}`)
+	api.Check(t, "Given no category, Then 400", http.MethodPut, "/1/category", `{}`, 400, `{"error":"category cannot be empty","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid category, Then 400", http.MethodPut, "/1/category", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
+	api.Check(t, "Given an unknown product, When updating, Then 404", http.MethodPut, "/2/category", `{"category":"x"}`, 404, `{"error":"weekly product not found","code":"not_found"}`)
 	api.Check(t, "Given a product, Then it is deleted", http.MethodDelete, "/1", "", 200, `{"id":"1","message":"weekly product deleted"}`)
-	api.Check(t, "Given it is already deleted, Then 404", http.MethodDelete, "/1", "", 404, `{"error":"weekly product not found"}`)
-	api.Check(t, "Given an invalid body, When creating, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body"}`)
+	api.Check(t, "Given it is already deleted, Then 404", http.MethodDelete, "/1", "", 404, `{"error":"weekly product not found","code":"not_found"}`)
+	api.Check(t, "Given an invalid body, When creating, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 }
 
 // fakeList is a shopping list that isn't in Firebase.

@@ -78,8 +78,8 @@ func TestUpload(t *testing.T) {
 		}
 		assert.Equal(t, http.StatusBadRequest, send("/list/images/1", "other", "a.jpg", nil))
 		assert.Equal(t, http.StatusBadRequest, send("/list/images/..", "image", "a.jpg", newPNG(t, 1)))
-		assert.Equal(t, http.StatusInternalServerError, send("/list/images/1", "image", "a.jpg", []byte("text")))
-		assert.Equal(t, http.StatusInternalServerError, send("/list/images/1", "image", "a.unknown", newPNG(t, 1)))
+		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.jpg", []byte("text")))
+		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.unknown", newPNG(t, 1)))
 	})
 }
 
@@ -117,10 +117,10 @@ func TestDeleteRecipeImage(t *testing.T) {
 	api, _ := setup(t)
 	api.Check(t, "Given an image of a website, Then nothing is deleted", http.MethodDelete, "/recipes/images/1", `{"url":"https://other.com/a.jpg"}`, 200,
 		`{"message":"image is not stored in the configured storage"}`)
-	api.Check(t, "Given an image that is gone, Then return an error", http.MethodDelete, "/recipes/images/1", `{"url":"`+host+`/recipes/images/1/a.jpg"}`, 500,
-		`{"error":"file not found"}`)
-	api.Check(t, "Given no url, Then 400", http.MethodDelete, "/recipes/images/1", `{}`, 400, `{"error":"missing Url"}`)
-	api.Check(t, "Given an invalid body, Then 400", http.MethodDelete, "/recipes/images/1", `{`, 400, `{"error":"Invalid body"}`)
+	api.Check(t, "Given an image that is gone, Then 404", http.MethodDelete, "/recipes/images/1", `{"url":"`+host+`/recipes/images/1/a.jpg"}`, 404,
+		`{"error":"image not found","code":"not_found"}`)
+	api.Check(t, "Given no url, Then 400", http.MethodDelete, "/recipes/images/1", `{}`, 400, `{"error":"missing Url","code":"invalid_request"}`)
+	api.Check(t, "Given an invalid body, Then 400", http.MethodDelete, "/recipes/images/1", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 }
 
 func TestDeleteAll(t *testing.T) {

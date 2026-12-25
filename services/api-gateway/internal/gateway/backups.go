@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"shopping-list/shared/httpclient"
-	"shopping-list/shared/server"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -27,7 +26,7 @@ func Backups(client *httpclient.Client, services Services) echo.HandlerFunc {
 		for i, backup := range backups {
 			download, err := client.Download(c.Request().Context(), backup.url)
 			if err != nil {
-				return server.BadRequest(err.Error())
+				return err
 			}
 			defer download.Close()
 			downloads[i] = download

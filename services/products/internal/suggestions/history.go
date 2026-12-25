@@ -4,9 +4,9 @@ import (
 	"cmp"
 	"encoding/json"
 	"regexp"
+	"shopping-list/shared/apierror"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
-	"shopping-list/shared/server"
 	"slices"
 	"strings"
 	"time"
@@ -24,8 +24,8 @@ const (
 var (
 	bucketName = []byte("suggestions")
 
-	errInvalidDate    = server.BadRequest("date must be YYYY-MM-DD")
-	errInvalidProduct = server.BadRequest("product and user cannot be empty")
+	errInvalidDate    = apierror.BadRequest("date must be YYYY-MM-DD")
+	errInvalidProduct = apierror.BadRequest("product and user cannot be empty")
 
 	// "2 kg apples" and "apples" are the same habit. The app does the same in features/suggestions/productKey.ts.
 	amountPattern = regexp.MustCompile(`(?i)^\d+(?:[.,/]\d+)?(?:\s*(?:x|kg|g|gr|l|dl|cl|ml|st|stuks?|pcs)\s+|\s+)(\p{L}.*)$`)

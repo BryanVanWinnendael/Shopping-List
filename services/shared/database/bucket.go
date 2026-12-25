@@ -3,18 +3,15 @@ package database
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"shopping-list/shared/apierror"
 	"slices"
 	"time"
 
 	"go.etcd.io/bbolt"
 )
-
-var ErrNotFound = errors.New("not found")
 
 // MustOpen opens the file, and creates it when needed. A service can't run without its database.
 func MustOpen(dir, name string) *bbolt.DB {
@@ -124,7 +121,7 @@ func (b *Bucket[T]) DeleteWhere(fits func(T) bool) error {
 }
 
 func (b *Bucket[T]) notFound() error {
-	return fmt.Errorf("%s %w", b.item, ErrNotFound)
+	return apierror.NotFound(b.item + " not found")
 }
 
 func (b *Bucket[T]) each(tx *bbolt.Tx, do func(id []byte, value T)) error {
