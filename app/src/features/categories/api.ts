@@ -1,4 +1,4 @@
-import { request } from "@/lib/http"
+import { LONG_TIMEOUT_MS, request } from "@/lib/http"
 import {
     CreateCategoryRequest,
     CreateCategoryResponse,
@@ -8,18 +8,25 @@ import {
 
 const CATEGORIES_PATH = "products/categories"
 
+// Adding a product waits for its category, so not for long.
+const PREDICT_TIMEOUT_MS = 5_000
+
 export const categoryClient = {
-    /** The category the model expects for a product. */
+    /** The category the model expects for a product. The user isn't told when it fails: "remaining" will do too. */
     getCategory: (product: string) =>
-        request<GetCategoryResponse>(
-            { url: `${CATEGORIES_PATH}/predict`, params: { product } },
-            "Failed to get category"
-        ),
+        request<GetCategoryResponse>({
+            url: `${CATEGORIES_PATH}/predict`,
+            params: { product },
+            timeout: PREDICT_TIMEOUT_MS,
+        }),
 
     /** Teaches the model the right category of a product. */
     createCategory: (body: CreateCategoryRequest) =>
-        request<CreateCategoryResponse>({ url: CATEGORIES_PATH, method: "POST", body }, "Failed to create category"),
+        request<CreateCategoryResponse>({ url: CATEGORIES_PATH, method: "POST", body }, "Couldn't teach the category"),
 
     trainModel: () =>
-        request<TrainModelResponse>({ url: `${CATEGORIES_PATH}/train`, method: "POST" }, "Failed to train model"),
+        request<TrainModelResponse>(
+            { url: `${CATEGORIES_PATH}/train`, method: "POST", timeout: LONG_TIMEOUT_MS },
+            "Couldn't train the model"
+        ),
 }

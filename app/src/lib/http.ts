@@ -1,7 +1,13 @@
 import { API_GATEWAY, API_KEY } from "@env"
-import axios, { AxiosRequestConfig } from "axios"
+import axios from "axios"
 import qs from "qs"
-import Toast from "react-native-toast-message"
+import { AppErrorCode, toErrorCode } from "@/lib/errors"
+import { showError } from "@/lib/toast"
+
+const TIMEOUT_MS = 30_000
+
+/** For what takes the server longer, such as an upload. */
+export const LONG_TIMEOUT_MS = 120_000
 
 type RequestOptions = {
     url: string
@@ -11,36 +17,47 @@ type RequestOptions = {
     body?: unknown
     /** Query parameters; a list is sent as the same parameter several times. */
     params?: Record<string, unknown>
+    timeout?: number
 }
 
+export type ErrorHandler = (code: AppErrorCode) => void
+
 /**
- * Asks the API gateway for something. Never throws: when it fails the answer
- * is null and the user sees `errorText`, or nothing when it is left out.
+ * Asks the API gateway for something. Never throws: when it fails, the answer is null.
+ *
+ * @param onError What to do then. A text, like "Couldn't load the recipes", is shown in a toast together with the
+ * reason. A function gets the code of the error, to show it in another way. Left out, the user isn't told.
  */
 export async function request<Response>(
-    { url, method = "GET", body, params }: RequestOptions,
-    errorText?: string
+    { url, method = "GET", body, params, timeout = TIMEOUT_MS }: RequestOptions,
+    onError?: string | ErrorHandler
 ): Promise<Response | null> {
     const headers: Record<string, string> = { Authorization: API_KEY }
     if (!(body instanceof FormData)) headers["Content-Type"] = "application/json"
 
-    const config: AxiosRequestConfig = {
-        baseURL: API_GATEWAY,
-        url,
-        method,
-        params,
-        headers,
-        data: body,
-        paramsSerializer: (values) => qs.stringify(values, { arrayFormat: "repeat" }),
-    }
-
     try {
-        const response = await axios(config)
+        const response = await axios({
+            baseURL: API_GATEWAY,
+            url,
+            method,
+            params,
+            headers,
+            data: body,
+            timeout,
+            paramsSerializer: (values) => qs.stringify(values, { arrayFormat: "repeat" }),
+        })
         return response.data.data as Response
-    } catch (error: any) {
-        console.error("HTTP Request failed:", error.message || error)
-        console.error("Request config:", config)
-        if (errorText) Toast.show({ type: "error", text1: `Error: ${errorText}` })
+    } catch (error) {
+        const code = toErrorCode(error)
+        // Not the whole error: that holds the API key.
+        if (__DEV__) console.warn(`${method} ${url} failed: ${code}`, readMessage(error))
+
+        if (typeof onError === "string") showError(onError, code)
+        else onError?.(code)
         return null
     }
 }
+
+/** What the server says about it, for the console. */
+const readMessage = (error: unknown) =>
+    (axios.isAxiosError(error) && error.response?.data?.error) || (error instanceof Error ? error.message : error)

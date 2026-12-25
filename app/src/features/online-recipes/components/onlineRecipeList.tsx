@@ -3,11 +3,13 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
 import Animated, { FadeIn } from "react-native-reanimated"
 import OnlineRecipeCard from "@/features/online-recipes/components/onlineRecipeCard"
 import ListRefreshControl from "@/components/listRefreshControl"
+import LoadError from "@/components/loadError"
 import OnlineRecipeListSkeleton from "@/features/online-recipes/components/onlineRecipeListSkeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
 import { HEADER_HEIGHT, MOTION, SPACING } from "@/theme/tokens"
+import { AppErrorCode } from "@/lib/errors"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 
 type Props = {
@@ -15,14 +17,12 @@ type Props = {
     onEndReached: () => void
     onRefresh: () => void
     loading: boolean
+    /** Why there is nothing to show. */
+    error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
     refreshing: boolean
     variant?: "list" | "grid"
-    /** True while a search query is active: an empty list then means "no matches", not "failed to load". */
-    searching?: boolean
-    /** The website answered that nothing fits, so an empty list isn't an error. */
-    noMatches?: boolean
     /** Only given while filters are on. */
     onClearFilters?: () => void
 }
@@ -40,11 +40,10 @@ export function List({
     onEndReached,
     onRefresh,
     loading,
+    error,
     ready,
     refreshing,
     variant = "list",
-    searching,
-    noMatches,
     onClearFilters,
 }: Props) {
     const { vars } = useThemes()
@@ -62,21 +61,21 @@ export function List({
     )
 
     const empty =
-        isInitialLoading || !ready ? undefined : searching || noMatches ? (
+        isInitialLoading || !ready ? undefined : error ? (
+            <LoadError
+                title="Couldn't load the recipes"
+                error={error}
+                onRetry={onRefresh}
+                tint="sky"
+                style={styles.empty}
+            />
+        ) : (
             <EmptyState
                 mood="sleepy"
                 title="No recipes found"
                 body={onClearFilters ? "Take off a filter to see more." : "Try another word."}
                 action="Clear filters"
                 onAction={onClearFilters}
-                tint="sky"
-                style={styles.empty}
-            />
-        ) : (
-            <EmptyState
-                mood="sad"
-                title="Couldn't load recipes"
-                body="Pull down to try again."
                 tint="sky"
                 style={styles.empty}
             />

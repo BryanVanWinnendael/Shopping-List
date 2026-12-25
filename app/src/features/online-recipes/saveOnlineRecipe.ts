@@ -1,5 +1,6 @@
 import { createRecipe } from "@/features/recipes/recipeActions"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
+import { showProblem } from "@/lib/toast"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
 /** An online recipe as a new one of the user's own. */
@@ -23,8 +24,12 @@ export const toNewRecipe = ({
     isSaved: true,
 })
 
-/** Gives the saved recipe, or null when it failed. */
+/** Gives the saved recipe, or null when it failed. Then the user sees why. */
 export async function saveOnlineRecipe(recipe: OnlineRecipeDetails) {
     const { user } = useSettingsStore.getState()
-    return user ? createRecipe({ ...toNewRecipe(recipe), user }) : null
+    if (!user) {
+        showProblem("Couldn't save the recipe", "Choose who you are first.")
+        return null
+    }
+    return createRecipe({ ...toNewRecipe(recipe), user })
 }

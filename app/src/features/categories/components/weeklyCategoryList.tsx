@@ -2,15 +2,19 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native
 import CategoryListSkeleton from "@/features/categories/components/categoryListSkeleton"
 import { CategoryRow } from "@/features/categories/components/categoryRow"
 import { CategoryRowGroup } from "@/features/categories/components/categoryRow"
+import LoadError from "@/components/loadError"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
+import { AppErrorCode } from "@/lib/errors"
 import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { SPACING } from "@/theme/tokens"
 
 type Props = {
     /** Null until the first answer. */
     weeklyProducts: WeeklyProduct[] | null
+    /** Why there is nothing to show. */
+    error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
     open: (weeklyProduct: WeeklyProduct) => void
@@ -18,7 +22,7 @@ type Props = {
     refresh: () => void
 }
 
-export default function WeeklyCategoryList({ weeklyProducts, ready, refresh, refreshing, open }: Props) {
+export default function WeeklyCategoryList({ weeklyProducts, error, ready, refresh, refreshing, open }: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
     const shown = ready ? weeklyProducts : null
@@ -32,7 +36,14 @@ export default function WeeklyCategoryList({ weeklyProducts, ready, refresh, ref
                     <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={vars.secondaryTextColor} />
                 }
             >
-                {!shown ? null : shown.length === 0 ? (
+                {!shown ? null : error ? (
+                    <LoadError
+                        title="Couldn't load the weekly products"
+                        error={error}
+                        onRetry={refresh}
+                        tint="butter"
+                    />
+                ) : shown.length === 0 ? (
                     <EmptyState
                         mood="sleepy"
                         tint="butter"

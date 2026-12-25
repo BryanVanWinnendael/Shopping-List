@@ -3,9 +3,11 @@ import { recipesClient } from "@/features/recipes/api"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
+import { useLoadError } from "@/hooks/useLoadError"
 import { DEBOUNCE_TIME } from "@/lib/constants"
 import { useHeaderStore } from "@/features/navigation/useHeaderStore"
 import { FilterStates } from "@/features/recipes/types"
+import { ErrorHandler } from "@/lib/http"
 
 /** One row of the list: the title of a section, or a recipe. */
 export type RecipeListRow = { type: "section"; title: string } | { type: "recipe"; recipe: RecipeSummary }
@@ -53,6 +55,42 @@ export function useRecipeList() {
 
     const filterKey = useMemo(() => JSON.stringify(recipeFilters), [recipeFilters])
 
+    // Favorites are stored locally, so apply the visible filters
+    // and the active search query to them here.
+    const favorites = useMemo(() => {
+        const { mealType, country, time, isSaved } = recipeFilters
+        const search = query.trim().toLowerCase()
+
+        return favoriteRecipes.filter(
+            (recipe) =>
+                (recipeFilters.public || !recipe.public) &&
+                (!isSaved || recipe.isSaved) &&
+                (mealType === "Any" || isSame(recipe.mealType, mealType)) &&
+                (!country || isSame(recipe.country, country)) &&
+                (time == null || Number(recipe.time) <= time) &&
+                (recipe.title ?? "").toLowerCase().includes(search)
+        )
+    }, [favoriteRecipes, recipeFilters, query])
+
+    const sections = useMemo(() => {
+        const favoriteIds = new Set(favorites.map((recipe) => recipe.id))
+        const others = recipes.filter((recipe) => !favoriteIds.has(recipe.id))
+
+        return [
+            ...toSection("Favorite Recipes", favorites),
+            ...toSection(
+                "My Recipes",
+                others.filter((recipe) => recipe.user === user)
+            ),
+            ...toSection(
+                "Public Recipes",
+                others.filter((recipe) => recipe.user !== user)
+            ),
+        ]
+    }, [recipes, favorites, user])
+
+    const { error, onError, clearError } = useLoadError("Couldn't load the recipes", !sections.length)
+
     // Loads one page of the list or of a search. A first page always goes out and
     // replaces whatever is still loading, so quick filter changes end on the last one.
     const load = useCallback(
@@ -66,9 +104,10 @@ export function useRecipeList() {
             setLoading(true)
 
             try {
+                const showIfLatest: ErrorHandler = (code) => isLatest() && onError(code)
                 const response = searchQuery
-                    ? await recipesClient.searchRecipes(user, pageNumber, searchQuery, recipeFilters)
-                    : await recipesClient.getRecipes(user, pageNumber, recipeFilters)
+                    ? await recipesClient.searchRecipes(user, pageNumber, searchQuery, recipeFilters, showIfLatest)
+                    : await recipesClient.getRecipes(user, pageNumber, recipeFilters, showIfLatest)
 
                 if (!isLatest()) return
                 if (!response) {
@@ -76,6 +115,7 @@ export function useRecipeList() {
                     return
                 }
 
+                clearError()
                 setPage(response.page)
                 setHasNext(response.hasNext)
                 setTotal(response.total)
@@ -93,7 +133,7 @@ export function useRecipeList() {
                 }
             }
         },
-        [user, recipeFilters, setRecipes, setTotal, setHeaderText]
+        [user, recipeFilters, setRecipes, setTotal, setHeaderText, onError, clearError]
     )
 
     const getRecipes = useCallback((pageNumber = 1) => load("", pageNumber), [load])
@@ -151,40 +191,6 @@ export function useRecipeList() {
         }
     }, [isSearching, query, search, getRecipes])
 
-    // Favorites are stored locally, so apply the visible filters
-    // and the active search query to them here.
-    const favorites = useMemo(() => {
-        const { mealType, country, time, isSaved } = recipeFilters
-        const search = query.trim().toLowerCase()
-
-        return favoriteRecipes.filter(
-            (recipe) =>
-                (recipeFilters.public || !recipe.public) &&
-                (!isSaved || recipe.isSaved) &&
-                (mealType === "Any" || isSame(recipe.mealType, mealType)) &&
-                (!country || isSame(recipe.country, country)) &&
-                (time == null || Number(recipe.time) <= time) &&
-                (recipe.title ?? "").toLowerCase().includes(search)
-        )
-    }, [favoriteRecipes, recipeFilters, query])
-
-    const sections = useMemo(() => {
-        const favoriteIds = new Set(favorites.map((recipe) => recipe.id))
-        const others = recipes.filter((recipe) => !favoriteIds.has(recipe.id))
-
-        return [
-            ...toSection("Favorite Recipes", favorites),
-            ...toSection(
-                "My Recipes",
-                others.filter((recipe) => recipe.user === user)
-            ),
-            ...toSection(
-                "Public Recipes",
-                others.filter((recipe) => recipe.user !== user)
-            ),
-        ]
-    }, [recipes, favorites, user])
-
     // Initial load and reload whenever active filters change.
     useEffect(() => {
         if (query.trim()) {
@@ -207,6 +213,7 @@ export function useRecipeList() {
             sections,
             refreshing,
             loading,
+            error,
             query,
         },
         actions: {

@@ -63,10 +63,15 @@ export async function searchRanked(query: string) {
     const joined = words.length >= 2 && words.length <= 3 ? words.join("") : null
 
     const requests = [
-        ...(joined ? [onlineRecipesClient.searchOnlineRecipes(joined, EMPTY_FILTER, 1, true)] : []),
+        ...(joined ? [onlineRecipesClient.searchOnlineRecipes(joined, EMPTY_FILTER, 1)] : []),
         ...Array.from({ length: SEARCH_PAGES }, (_, index) =>
             // Only the main search's first page reports a failure to the user.
-            onlineRecipesClient.searchOnlineRecipes(cleaned, EMPTY_FILTER, index + 1, index > 0)
+            onlineRecipesClient.searchOnlineRecipes(
+                cleaned,
+                EMPTY_FILTER,
+                index + 1,
+                index === 0 ? "Couldn't search online recipes" : undefined
+            )
         ),
     ]
     const pages = await Promise.all(requests)

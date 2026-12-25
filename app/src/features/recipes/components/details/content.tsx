@@ -6,6 +6,7 @@ import Instructions from "@/features/recipes/components/details/instructions"
 import { MEAL_ICONS } from "@/features/recipes/components/mealIcon"
 import { DisplayText, PillButton } from "@/components/ui"
 import RecipeBody from "@/components/recipeBody"
+import { AppErrorCode } from "@/lib/errors"
 import useThemes from "@/theme/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
 import { BORDER_RADIUS_FULL, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
@@ -17,13 +18,16 @@ type Props = {
     titleHidden: boolean
     /** Null until it is loaded. */
     recipe: Recipe | null
+    /** Why the recipe isn't there. */
+    error: AppErrorCode | null
+    onRetry: () => void
     /** The rest comes in once the page has opened. */
     ready: boolean
     open: () => void
     scrollY: SharedValue<number>
 }
 
-export default function Content({ title, titleHidden, recipe, ready, open, scrollY }: Props) {
+export default function Content({ title, titleHidden, recipe, error, onRetry, ready, open, scrollY }: Props) {
     const onScroll = useAnimatedScrollHandler({
         onScroll: (event) => {
             scrollY.set(event.contentOffset.y)
@@ -37,7 +41,7 @@ export default function Content({ title, titleHidden, recipe, ready, open, scrol
                     <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
                 </View>
 
-                <RecipeBody ready={ready}>
+                <RecipeBody ready={ready} error={error} onRetry={onRetry}>
                     {recipe && (
                         <>
                             <View style={styles.info}>

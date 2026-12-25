@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router"
 import { logsClient } from "@/features/logs/api"
 import { LogEntry, toLogEntries } from "@/features/logs/logView"
 import { useHeaderStore } from "@/features/navigation/useHeaderStore"
+import { useLoadError } from "@/hooks/useLoadError"
 import { Trace } from "@/types/generated/models/trace"
 
 /** "all", "errors", "slow", or the name of a service. */
@@ -24,7 +25,6 @@ export function useLogs() {
 
     const [entries, setEntries] = useState<LogEntry[]>([])
     const [loading, setLoading] = useState(true)
-    const [failed, setFailed] = useState(false)
     const [refreshing, setRefreshing] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [query, setQuery] = useState("")
@@ -32,6 +32,7 @@ export function useLogs() {
 
     const requestRef = useRef(0)
     const hasEntries = useRef(false)
+    const { error, onError, clearError } = useLoadError("Couldn't load the logs", !entries.length)
 
     const show = useCallback(
         (next: LogEntry[]) => {
@@ -55,14 +56,14 @@ export function useLogs() {
 
         try {
             for (let page = 1; page <= MAX_PAGES; page++) {
-                const response = await logsClient.getLogs(page)
+                const response = await logsClient.getLogs(page, (code) => isLatest() && onError(code))
                 if (!isLatest()) return
-
-                setFailed(!response)
                 if (!response) {
                     if (page > 1) show(toLogEntries([...traces.values()]))
                     return
                 }
+
+                clearError()
 
                 for (const trace of response.traces ?? []) traces.set(trace.traceId, trace)
 
@@ -73,7 +74,7 @@ export function useLogs() {
         } finally {
             if (isLatest()) setLoading(false)
         }
-    }, [show])
+    }, [show, onError, clearError])
 
     // Every visit shows what happened since the last one.
     useFocusEffect(
@@ -115,7 +116,7 @@ export function useLogs() {
     const visible = useMemo(() => found.filter((entry) => matches(entry, filter)), [found, filter])
 
     return {
-        states: { entries, found, visible, loading, failed, refreshing, deleting, query, filter },
+        states: { entries, found, visible, loading, error, refreshing, deleting, query, filter },
         actions: { refresh, deleteLogs, setQuery, setFilter },
     }
 }

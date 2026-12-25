@@ -5,7 +5,9 @@ import Content from "@/features/online-recipes/components/details/content"
 import ParallaxPhoto from "@/components/parallaxPhoto"
 import { useFlightTarget } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
+import LoadError from "@/components/loadError"
 import Skeleton from "@/components/skeleton"
+import { AppErrorCode } from "@/lib/errors"
 import {
     BORDER_RADIUS_FULL,
     BORDER_RADIUS_L,
@@ -19,10 +21,13 @@ import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_deta
 type Props = {
     url?: string
     recipe: OnlineRecipeDetails | null
+    /** Why the recipe isn't there. */
+    error: AppErrorCode | null
+    onRetry: () => void
     openInstructions: () => void
 }
 
-export default function DetailsScreen({ url, recipe, openInstructions }: Props) {
+export default function DetailsScreen({ url, recipe, error, onRetry, openInstructions }: Props) {
     const { vars } = useThemes()
 
     const scrollY = useSharedValue(0)
@@ -44,11 +49,17 @@ export default function DetailsScreen({ url, recipe, openInstructions }: Props) 
                         title={title}
                         titleHidden={hidden}
                         recipe={recipe}
+                        error={error}
+                        onRetry={onRetry}
                         ready={arrived}
                         open={openInstructions}
                         scrollY={scrollY}
                     />
                 </>
+            ) : error ? (
+                <View style={styles.error}>
+                    <LoadError title="Couldn't load the recipe" error={error} onRetry={onRetry} />
+                </View>
             ) : (
                 <DetailsSkeleton />
             )}
@@ -85,6 +96,11 @@ const styles = StyleSheet.create({
     },
     content: {
         flex: 1,
+    },
+    error: {
+        flex: 1,
+        justifyContent: "center",
+        paddingHorizontal: SPACING.l,
     },
     skeletonBanner: {
         position: "absolute",

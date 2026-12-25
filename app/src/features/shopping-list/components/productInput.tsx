@@ -27,12 +27,11 @@ export default function ProductInput({ onFocus, onBlur }: Props) {
 
     const send = async () => {
         setLoading(true)
-        try {
-            await addProduct({ name: productName, image: photo, url: photo?.uri })
-        } finally {
-            // Always clear the spinner, also when the upload or write fails.
-            setLoading(false)
-        }
+        const isAdded = await addProduct({ name: productName, image: photo })
+        setLoading(false)
+        // What the user filled in stays there when it failed, to try again.
+        if (!isAdded) return
+
         learnProduct(productName)
 
         setProductName("")

@@ -1,4 +1,4 @@
-import { request } from "@/lib/http"
+import { ErrorHandler, request } from "@/lib/http"
 import { User } from "@/types"
 import {
     CreateWeeklyProductRequest,
@@ -13,30 +13,29 @@ import {
 const WEEKLY_PATH = "products/weekly"
 
 export const weeklyClient = {
-    getWeeklyProductsByUser: (user: User) =>
+    getWeeklyProductsByUser: (user: User, onError?: ErrorHandler) =>
         request<GetWeeklyProductsByUserResponse>(
             { url: `${WEEKLY_PATH}/users/${user}` },
-            "Failed to get weekly products"
+            onError ?? "Couldn't load the weekly list"
         ),
 
-    getWeeklyProducts: () =>
-        request<GetAllWeeklyProductsResponse>({ url: WEEKLY_PATH }, "Failed to get all weekly products"),
+    getWeeklyProducts: (onError: ErrorHandler) => request<GetAllWeeklyProductsResponse>({ url: WEEKLY_PATH }, onError),
 
     createWeeklyProduct: (body: CreateWeeklyProductRequest) =>
         request<CreateWeeklyProductResponse>(
             { url: WEEKLY_PATH, method: "POST", body },
-            "Failed to create weekly product"
+            "Couldn't add it to the weekly list"
         ),
 
     deleteWeeklyProduct: (id: string) =>
         request<DeleteWeeklyProductResponse>(
             { url: `${WEEKLY_PATH}/${id}`, method: "DELETE" },
-            "Failed to delete weekly product"
+            "Couldn't remove it from the weekly list"
         ),
 
     updateWeeklyProductCategory: (id: string, body: UpdateWeeklyProductCategoryRequest) =>
         request<UpdateWeeklyProductCategoryResponse>(
             { url: `${WEEKLY_PATH}/${id}/category`, method: "PUT", body },
-            "Failed to update weekly product"
+            "Couldn't change the category"
         ),
 }

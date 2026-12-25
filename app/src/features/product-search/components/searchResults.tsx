@@ -1,16 +1,20 @@
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
 import SearchResult from "@/features/product-search/components/searchResult"
 import ListRefreshControl from "@/components/listRefreshControl"
+import LoadError from "@/components/loadError"
 import SearchResultsSkeleton from "@/features/product-search/components/searchResultsSkeleton"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
+import { AppErrorCode } from "@/lib/errors"
 import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
 import { SPACING } from "@/theme/tokens"
 
 type Props = {
     results: ProductsSearchResponse
     loading: boolean
+    /** Why there is nothing to show. */
+    error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
     refreshing: boolean
@@ -25,6 +29,7 @@ const NO_PRODUCTS: ProductsSearchResponse["products"] = []
 export default function SearchResults({
     results,
     loading,
+    error,
     ready,
     refreshing,
     getNextPage,
@@ -36,7 +41,15 @@ export default function SearchResults({
     const isInitialLoading = loading && !refreshing && results.products.length === 0
 
     const empty =
-        isInitialLoading || !ready ? undefined : searching ? (
+        isInitialLoading || !ready ? undefined : error ? (
+            <LoadError
+                title="Couldn't load the products"
+                error={error}
+                onRetry={onRefresh}
+                tint="lilac"
+                style={styles.empty}
+            />
+        ) : searching ? (
             <EmptyState
                 mood="sleepy"
                 title="No products found"

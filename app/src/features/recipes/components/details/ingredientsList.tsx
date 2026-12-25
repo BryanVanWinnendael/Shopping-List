@@ -3,9 +3,9 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 import { Check, Plus, ShoppingBasket } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import { addProduct } from "@/features/shopping-list/productActions"
+import { showProblem, showProgress, showSuccess } from "@/lib/toast"
 import useThemes from "@/theme/useThemes"
 import CustomImage from "@/components/customImage"
-import Toast from "react-native-toast-message"
 import { Recipe } from "@/types/generated/models/recipe"
 import { Card, DisplayText, RowDivider, TintBadge } from "@/components/ui"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_S, DISPLAY_FONT, SPACING } from "@/theme/tokens"
@@ -31,20 +31,20 @@ export default function IngredientsList({ recipe }: Props) {
         // Only public recipes get their own block on the list; those of private ones go between the rest.
         const recipeRef = recipe.public ? { id: recipe.id, title: recipe.title } : null
 
-        await addProduct({ name: product, url, recipe: recipeRef })
-        setAdded((current) => new Set(current).add(index))
+        const isAdded = await addProduct({ name: product, url, recipe: recipeRef })
+        if (isAdded) setAdded((current) => new Set(current).add(index))
+        return isAdded
     }
 
     const addAll = async () => {
-        Toast.show({ type: "success", text1: "Adding all ingredients..." })
+        showProgress("Adding all ingredients")
         setLoadingAll(true)
 
-        try {
-            await Promise.all(ingredients.map((_, index) => (added.has(index) ? null : add(index))))
-        } finally {
-            setLoadingAll(false)
-            Toast.show({ type: "success", text1: "Ingredients added successfully!" })
-        }
+        const results = await Promise.all(ingredients.map((_, index) => added.has(index) || add(index)))
+        setLoadingAll(false)
+
+        if (results.every(Boolean)) showSuccess("Ingredients added")
+        else showProblem("Some ingredients couldn't be added", "Those still have a plus. Tap it to try again.")
     }
 
     return (

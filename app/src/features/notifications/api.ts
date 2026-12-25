@@ -1,4 +1,4 @@
-import { request } from "@/lib/http"
+import { ErrorHandler, request } from "@/lib/http"
 import { User } from "@/types"
 import {
     CreateNotificationRequest,
@@ -16,28 +16,29 @@ export const notificationsClient = {
     getUserNotifications: (user: User) =>
         request<GetUserNotificationsResponse>(
             { url: `${NOTIFICATIONS_PATH}/users/${user}` },
-            "Failed to get subscribed notifications"
+            "Couldn't load your notifications"
         ),
 
     createNotification: (body: CreateNotificationRequest) =>
         request<CreateNotificationResponse>(
             { url: NOTIFICATIONS_PATH, method: "POST", body },
-            "Failed to subscribe to notification"
+            "Couldn't turn on the notification"
         ),
 
-    deleteNotification: (user: User, type: NotificationType) =>
+    deleteNotification: (user: User, type: NotificationType, onError: ErrorHandler) =>
         request<DeleteUserNotificationResponse>(
             { url: `${NOTIFICATIONS_PATH}/${user}/${type}`, method: "DELETE" },
-            "Failed to unsubscribe notification"
+            onError
         ),
 
-    /** Tells the others that `user` changed the list. */
+    /** Tells the others that `user` changed the list. The list is changed anyway, so this may fail quietly. */
     pushNotification: (type: NotificationType, user: User) => {
         const body: PushUserNotificationByTypeRequest = { env: __DEV__ ? "dev" : "prod" }
 
-        return request<PushUserNotificationByTypeResponse>(
-            { url: `${NOTIFICATIONS_PATH}/push/${type}/${user}`, method: "POST", body },
-            "Failed to push notification"
-        )
+        return request<PushUserNotificationByTypeResponse>({
+            url: `${NOTIFICATIONS_PATH}/push/${type}/${user}`,
+            method: "POST",
+            body,
+        })
     },
 }

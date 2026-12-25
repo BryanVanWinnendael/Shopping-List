@@ -1,4 +1,4 @@
-import { request } from "@/lib/http"
+import { ErrorHandler, request } from "@/lib/http"
 import {
     GetOnlineRecipeDetailsResponse,
     GetOnlineRecipesResponse,
@@ -18,27 +18,27 @@ const toFilterParams = (filter: OnlineRecipeFilter): Record<string, string[]> =>
 })
 
 export const onlineRecipesClient = {
-    getOnlineRecipes: (filter: OnlineRecipeFilter, page: number) =>
+    getOnlineRecipes: (filter: OnlineRecipeFilter, page: number, onError: ErrorHandler) =>
         request<GetOnlineRecipesResponse>(
             { url: ONLINE_RECIPES_PATH, params: { page, ...toFilterParams(filter) } },
-            "Failed to get online recipes"
+            onError
         ),
 
-    getOnlineRecipeDetails: (url: string) =>
+    getOnlineRecipeDetails: (url: string, onError?: ErrorHandler) =>
         request<GetOnlineRecipeDetailsResponse>(
             { url: `${ONLINE_RECIPES_PATH}/details`, params: { url } },
-            "Failed to get online recipe details"
+            onError ?? "Couldn't load the recipe"
         ),
 
     searchOnlineRecipes: (
         query: string,
         filter: OnlineRecipeFilter,
         page: number,
-        /** No error toast, e.g. for the assistant's extra pages, which may not exist. */
-        quiet = false
+        /** Left out, the user isn't told, e.g. for the assistant's extra pages, which may not exist. */
+        onError?: string | ErrorHandler
     ) =>
         request<SearchOnlineRecipesResponse>(
             { url: `${ONLINE_RECIPES_PATH}/search`, params: { query, page, ...toFilterParams(filter) } },
-            quiet ? undefined : "Failed to search online recipes"
+            onError
         ),
 }

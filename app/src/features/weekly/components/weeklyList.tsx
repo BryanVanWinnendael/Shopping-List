@@ -4,11 +4,13 @@ import { CalendarPlus, Trash2 } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import CategoryIcon from "@/features/categories/components/categoryIcon"
 import ListRefreshControl from "@/components/listRefreshControl"
+import LoadError from "@/components/loadError"
 import ScreenPlaceholder from "@/components/screenPlaceholder"
 import { ProductRowSkeleton } from "@/components/skeleton"
 import { Card, EmptyState, TintBadge } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
+import { AppErrorCode } from "@/lib/errors"
 import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING, HEADER_HEIGHT } from "@/theme/tokens"
 
@@ -17,6 +19,8 @@ type Props = {
     weeklyProducts: WeeklyProduct[]
     getWeeklyProducts: () => Promise<void>
     loading: boolean
+    /** Why there is nothing to show. */
+    error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
 }
@@ -25,7 +29,14 @@ const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
 const NO_PRODUCTS: WeeklyProduct[] = []
 const DELETE_SIZE = 40
 
-export default function WeeklyList({ deleteWeeklyProduct, weeklyProducts, getWeeklyProducts, loading, ready }: Props) {
+export default function WeeklyList({
+    deleteWeeklyProduct,
+    weeklyProducts,
+    getWeeklyProducts,
+    loading,
+    error,
+    ready,
+}: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
 
@@ -76,7 +87,14 @@ export default function WeeklyList({ deleteWeeklyProduct, weeklyProducts, getWee
                     renderItem={({ item }) => renderItem(item)}
                     keyExtractor={(_, index) => String(index)}
                     ListEmptyComponent={
-                        isInitialLoading || !ready ? undefined : (
+                        isInitialLoading || !ready ? undefined : error ? (
+                            <LoadError
+                                title="Couldn't load the weekly list"
+                                error={error}
+                                onRetry={onRefresh}
+                                style={styles.empty}
+                            />
+                        ) : (
                             <EmptyState
                                 mood="wave"
                                 title="No weekly items yet"

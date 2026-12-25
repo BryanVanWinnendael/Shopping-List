@@ -40,6 +40,7 @@ export default function SearchProductsScreen() {
                 <SearchResults
                     results={states.results}
                     loading={states.loading}
+                    error={states.error}
                     ready={settled}
                     refreshing={states.refreshing}
                     getNextPage={actions.getNextPage}

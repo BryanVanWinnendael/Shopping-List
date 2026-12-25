@@ -1,12 +1,12 @@
 import { useState } from "react"
 import { ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { router } from "expo-router"
-import Toast from "react-native-toast-message"
 import { PressableScale } from "pressto"
 import { BookmarkPlus } from "lucide-react-native"
 
 import useThemes from "@/theme/useThemes"
 import { saveOnlineRecipe } from "@/features/online-recipes/saveOnlineRecipe"
+import { showProgress, showSuccess } from "@/lib/toast"
 import { delay } from "@/lib/utils"
 import { BORDER_RADIUS_FULL } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
@@ -24,19 +24,15 @@ export default function AddToRecipesButton({ recipe }: Props) {
     const [saving, setSaving] = useState(false)
 
     const save = async () => {
-        Toast.show({ type: "success", text1: "Saving Recipe...", autoHide: false })
+        showProgress("Saving recipe")
         setSaving(true)
 
         try {
-            const saved = await saveOnlineRecipe(recipe)
+            if (!(await saveOnlineRecipe(recipe))) return
             await delay(2000)
 
-            if (!saved) return Toast.show({ type: "error", text1: "Failed to save Recipe" })
-
-            Toast.show({ type: "success", text1: "Recipe saved successfully" })
+            showSuccess("Recipe saved")
             router.replace("/recipes")
-        } catch {
-            Toast.show({ type: "error", text1: "Failed to save Recipe" })
         } finally {
             setSaving(false)
         }

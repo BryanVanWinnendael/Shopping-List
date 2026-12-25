@@ -8,7 +8,9 @@ import { useFlightTarget } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
 import { Recipe } from "@/types/generated/models/recipe"
 import Buttons from "@/features/recipes/components/details/buttons"
+import LoadError from "@/components/loadError"
 import Skeleton from "@/components/skeleton"
+import { AppErrorCode } from "@/lib/errors"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 
 type Props = {
@@ -16,10 +18,13 @@ type Props = {
     /** Null until it is loaded. */
     recipe: Recipe | null
     setRecipe: (recipe: Recipe) => void
+    /** Why the recipe isn't there. */
+    error: AppErrorCode | null
+    onRetry: () => void
     openInstructions: () => void
 }
 
-export default function DetailsScreen({ id, recipe, setRecipe, openInstructions }: Props) {
+export default function DetailsScreen({ id, recipe, setRecipe, error, onRetry, openInstructions }: Props) {
     const { vars } = useThemes()
     const editSheet = useBottomSheet()
 
@@ -43,10 +48,16 @@ export default function DetailsScreen({ id, recipe, setRecipe, openInstructions 
                         title={title}
                         titleHidden={hidden}
                         recipe={recipe}
+                        error={error}
+                        onRetry={onRetry}
                         ready={arrived}
                         open={openInstructions}
                         scrollY={scrollY}
                     />
+                </View>
+            ) : error ? (
+                <View style={styles.error}>
+                    <LoadError title="Couldn't load the recipe" error={error} onRetry={onRetry} />
                 </View>
             ) : (
                 <DetailsSkeleton />
@@ -92,6 +103,11 @@ const styles = StyleSheet.create({
     },
     content: {
         flex: 1,
+    },
+    error: {
+        flex: 1,
+        justifyContent: "center",
+        paddingHorizontal: SPACING.l,
     },
     skeletonBanner: {
         position: "absolute",

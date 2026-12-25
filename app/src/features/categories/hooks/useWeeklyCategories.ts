@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
-import Toast from "react-native-toast-message"
 import { useBottomSheet } from "@/components/bottom-sheet/useBottomSheet"
 import { categoryClient } from "@/features/categories/api"
 import { weeklyClient } from "@/features/weekly/api"
 import { useWeeklyStore } from "@/features/weekly/useWeeklyStore"
+import { useLoadError } from "@/hooks/useLoadError"
 import { Category } from "@/types/generated/models/category"
 import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 
@@ -14,12 +14,15 @@ export function useWeeklyCategories() {
     const [weeklyProducts, setWeeklyProducts] = useState<WeeklyProduct[] | null>(null)
     const [loading, setLoading] = useState(false)
 
+    const { error, onError, clearError } = useLoadError("Couldn't load the weekly products", !weeklyProducts?.length)
+
     const getWeeklyProducts = useCallback(async () => {
         setLoading(true)
-        const response = await weeklyClient.getWeeklyProducts()
+        const response = await weeklyClient.getWeeklyProducts(onError)
+        if (response) clearError()
         setWeeklyProducts((current) => response ?? current ?? [])
         setLoading(false)
-    }, [])
+    }, [onError, clearError])
 
     useEffect(() => {
         void getWeeklyProducts()
@@ -39,13 +42,9 @@ export function useWeeklyCategories() {
         if (!selected?.id) return
 
         const updated = await weeklyClient.updateWeeklyProductCategory(selected.id, { category })
-        await categoryClient.createCategory({ category, product: selected.product })
+        if (updated) await categoryClient.createCategory({ category, product: selected.product })
         close()
-
-        if (!updated) {
-            Toast.show({ type: "error", text1: "Error: Category failed to update" })
-            return
-        }
+        if (!updated) return
 
         setWeeklyProducts(
             (current) => current?.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)) ?? null
@@ -54,7 +53,7 @@ export function useWeeklyCategories() {
     }
 
     return {
-        states: { loading, weeklyProducts },
+        states: { loading, weeklyProducts, error },
         actions: { open, close, updateCategory, getWeeklyProducts },
         sheetRef: sheet.sheetRef,
     }

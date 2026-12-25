@@ -8,7 +8,7 @@ import { useResetStackOnLeave } from "@/hooks/useResetStackOnLeave"
 
 export default function RecipeDetailsScreen() {
     const { id } = useLocalSearchParams<{ id: string }>()
-    const { recipe, setRecipe } = useRecipeDetails(id)
+    const { recipe, setRecipe, error, loadRecipe } = useRecipeDetails(id)
     const { sheetRef, open } = useBottomSheet()
 
     useResetStackOnLeave()
@@ -16,7 +16,14 @@ export default function RecipeDetailsScreen() {
 
     return (
         <>
-            <DetailsScreen id={id} recipe={recipe} setRecipe={setRecipe} openInstructions={open} />
+            <DetailsScreen
+                id={id}
+                recipe={recipe}
+                setRecipe={setRecipe}
+                error={error}
+                onRetry={loadRecipe}
+                openInstructions={open}
+            />
             <InstructionsSheet sheetRef={sheetRef} instructions={recipe?.instructions ?? []} />
         </>
     )

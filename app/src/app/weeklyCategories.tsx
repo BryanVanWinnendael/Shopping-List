@@ -15,6 +15,7 @@ export default function WeeklyCategoriesScreen() {
             <WeeklyCategoryList
                 open={actions.open}
                 weeklyProducts={states.weeklyProducts}
+                error={states.error}
                 ready={settled}
                 refreshing={states.loading && states.weeklyProducts !== null}
                 refresh={actions.getWeeklyProducts}

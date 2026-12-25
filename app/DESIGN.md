@@ -56,6 +56,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Chips/segments: quiet `secondaryBackgroundColor` pill, selected = ink fill with background-colored text, or a white thumb on a pill track.
 - Empty, loading-failed and welcome states: `EmptyState` with the mascot (`wave` for empty, `sad` for errors, `sleepy` for nothing-to-do, `happy` for done).
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
+- Errors: a title that says what failed ("Couldn't save the recipe") and an explanation from `lib/errors.ts`. An empty screen shows `LoadError` with "Try again" (`useLoadError`), a form shows `FormError`, everything else gets `showError` from `lib/toast.ts`.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.
 - Product suggestions: `SuggestionPill` (`features/suggestions/components`), glass above the composer and quiet inside the empty state. One tap adds the product; what belongs to today wears the accent.

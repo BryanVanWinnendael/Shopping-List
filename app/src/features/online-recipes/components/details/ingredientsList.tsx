@@ -2,9 +2,9 @@ import { memo, useCallback, useMemo, useState } from "react"
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 import { Check, Plus, ShoppingBasket } from "lucide-react-native"
 import { PressableScale } from "pressto"
-import Toast from "react-native-toast-message"
 import { Card, DisplayText, RowDivider, TintBadge } from "@/components/ui"
 import { addProduct } from "@/features/shopping-list/productActions"
+import { showProblem, showSuccess } from "@/lib/toast"
 import useThemes from "@/theme/useThemes"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
@@ -78,12 +78,7 @@ export default function IngredientsList({ recipe }: Props) {
             // Optimistic update, rolled back if adding fails.
             markAdded([index])
 
-            try {
-                await addProduct({ name: ingredient, recipe: recipeRef })
-            } catch {
-                markRemoved(index)
-                Toast.show({ type: "error", text1: "Failed to add ingredient" })
-            }
+            if (!(await addProduct({ name: ingredient, recipe: recipeRef }))) markRemoved(index)
         },
         [ingredients, added, recipeRef]
     )
@@ -97,19 +92,18 @@ export default function IngredientsList({ recipe }: Props) {
 
         setLoadingAll(true)
 
-        // allSettled, so one failure doesn't hide the ones that did succeed.
-        const results = await Promise.allSettled(
+        const results = await Promise.all(
             pending.map((index) => addProduct({ name: ingredients[index], recipe: recipeRef }))
         )
-        const succeeded = pending.filter((_, n) => results[n].status === "fulfilled")
+        const succeeded = pending.filter((_, n) => results[n])
 
         markAdded(succeeded)
         setLoadingAll(false)
 
         if (succeeded.length === pending.length) {
-            Toast.show({ type: "success", text1: "Ingredients added successfully!" })
+            showSuccess("Ingredients added")
         } else {
-            Toast.show({ type: "error", text1: "Some ingredients couldn't be added" })
+            showProblem("Some ingredients couldn't be added", "Those still have a plus. Tap it to try again.")
         }
     }, [ingredients, added, loadingAll, recipeRef])
 

@@ -1,6 +1,6 @@
 import { Alert, Linking } from "react-native"
 import * as Notifications from "expo-notifications"
-import Toast from "react-native-toast-message"
+import { showProblem } from "@/lib/toast"
 
 const { DENIED, GRANTED } = Notifications.PermissionStatus
 
@@ -24,7 +24,7 @@ export async function registerForPush() {
 
         return (await Notifications.getExpoPushTokenAsync()).data
     } catch {
-        Toast.show({ type: "error", text1: "Error: Failed to enable notifications" })
+        showProblem("Couldn't turn on notifications", "Check that they are allowed in the settings of your phone.")
         return null
     }
 }

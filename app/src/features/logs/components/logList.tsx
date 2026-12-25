@@ -4,6 +4,7 @@ import LogListSkeleton from "@/features/logs/components/logListSkeleton"
 import LogRow from "@/features/logs/components/logRow"
 import { Filters, Overview } from "@/features/logs/components/logOverview"
 import ListRefreshControl from "@/components/listRefreshControl"
+import LoadError from "@/components/loadError"
 import { DisplayText, EmptyState } from "@/components/ui"
 import { useLogs } from "@/features/logs/hooks/useLogs"
 import useThemes from "@/theme/useThemes"
@@ -38,7 +39,7 @@ type Props = ReturnType<typeof useLogs> & {
 export default function LogList({ states, actions, ready, onOpen }: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
-    const { entries, found, visible, loading, failed, refreshing, filter } = states
+    const { entries, found, visible, loading, error, refreshing, filter } = states
     const isInitialLoading = loading && !refreshing && entries.length === 0
 
     const items = useMemo(() => toItems(visible), [visible])
@@ -68,14 +69,8 @@ export default function LogList({ states, actions, ready, onOpen }: Props) {
                 onAction={showEverything}
                 style={styles.empty}
             />
-        ) : failed ? (
-            <EmptyState
-                mood="sad"
-                title="Couldn't load the logs"
-                body="Check that the server is running."
-                action="Try again"
-                onAction={() => void actions.refresh()}
-            />
+        ) : error ? (
+            <LoadError title="Couldn't load the logs" error={error} onRetry={actions.refresh} />
         ) : (
             <EmptyState mood="sleepy" title="No logs yet" body="Logs appear here as you use the app." />
         )

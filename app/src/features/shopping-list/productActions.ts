@@ -38,10 +38,11 @@ type NewProduct = {
     url?: string | null
 }
 
+/** Gives false when it failed. Then the user sees why. */
 export async function addProduct({ name, category, recipe = null, image, url }: NewProduct) {
     const { user } = useSettingsStore.getState()
     const hasImage = !!image || !!url
-    if (!user || (!name && !hasImage)) return
+    if (!user || (!name && !hasImage)) return false
 
     // Tries again in case watching the list failed before.
     listenToProducts()
@@ -58,19 +59,25 @@ export async function addProduct({ name, category, recipe = null, image, url }: 
     }
     if (hasImage) {
         const uploaded = image ? await storageClient.uploadListImage(image, id) : null
+        // Without the upload, the photo would only be there on this phone.
+        if (image && !uploaded) return false
         product.url = uploaded?.large ?? url
     }
 
-    await firebase.createProduct(product)
+    if (!(await firebase.createProduct(product))) return false
     void pushNotification("added")
+    return true
 }
 
+/** Gives false when it failed. */
 export async function renameProduct(product: Product, newName: string) {
     const name = cleanName(newName)
-    if (name && name !== product.name) await firebase.updateProduct({ ...product, name })
+    return !name || name === product.name || firebase.updateProduct({ ...product, name })
 }
 
+/** Gives false when it failed. */
 export async function deleteProduct(product: Product) {
-    await firebase.deleteProduct(product)
+    if (!(await firebase.deleteProduct(product))) return false
     void pushNotification("removed")
+    return true
 }

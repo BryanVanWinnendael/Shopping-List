@@ -3,6 +3,7 @@ import { productsSearchClient } from "@/features/product-search/api"
 import { Category } from "@/types/generated/models/category"
 import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
 import { useHeaderStore } from "@/features/navigation/useHeaderStore"
+import { useLoadError } from "@/hooks/useLoadError"
 import { DEBOUNCE_TIME } from "@/lib/constants"
 
 const EMPTY_RESULT: ProductsSearchResponse = {
@@ -27,6 +28,7 @@ export function useProductsSearch() {
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
     const [selectedCategories, setSelectedCategories] = useState<Category[]>([])
+    const { error, onError, clearError } = useLoadError("Couldn't load the products", !results.products.length)
 
     const getProducts = useCallback(async (query: string, categories: Category[], page = 1, replace = false) => {
         if (isFetching.current) return
@@ -34,8 +36,9 @@ export function useProductsSearch() {
 
         if (replace) setLoading(true)
 
-        const response = await productsSearchClient.searchProducts(query, page, categories)
+        const response = await productsSearchClient.searchProducts(query, page, categories, onError)
         if (response) {
+            clearError()
             setHeaderText("searchProducts", `${response.total} Products`)
             setResults((prev) =>
                 replace
@@ -93,6 +96,7 @@ export function useProductsSearch() {
             query,
             results,
             loading,
+            error,
             refreshing,
             selectedCategories,
         },

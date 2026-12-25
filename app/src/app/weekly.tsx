@@ -18,6 +18,7 @@ export default function Weekly() {
                 deleteWeeklyProduct={actions.deleteWeeklyProduct}
                 weeklyProducts={states.weeklyProducts}
                 loading={states.loading}
+                error={states.error}
                 ready={settled}
             />
 

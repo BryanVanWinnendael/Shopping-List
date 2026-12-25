@@ -24,14 +24,13 @@ export default function OnlineRecipes() {
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <List
                 loading={states.loading}
+                error={states.error}
                 ready={settled}
                 refreshing={states.refreshing}
                 onEndReached={actions.getNextPage}
                 onRefresh={actions.refresh}
                 results={states.recipes}
                 variant={states.style}
-                searching={states.isSearching}
-                noMatches={states.totalRecipes === 0}
                 onClearFilters={states.filtered ? actions.clearFilters : undefined}
             />
 

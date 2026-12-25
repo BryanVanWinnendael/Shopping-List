@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native"
 import { type CameraType, CameraView } from "expo-camera"
 import { RotateCcw, X } from "lucide-react-native"
 import { PressableScale } from "pressto"
+import { showProblem } from "@/lib/toast"
 import { BORDER_RADIUS_FULL } from "@/theme/tokens"
 
 type Props = {
@@ -29,7 +30,10 @@ export default function CameraModal({ visible, onClose, onPhoto }: Props) {
             onClose()
             onPhoto(photo.uri)
         } catch (error) {
-            console.error("Failed to take photo:", error)
+            if (__DEV__) console.warn("Failed to take photo:", error)
+            // The toast would be behind the camera.
+            onClose()
+            showProblem("Couldn't take the photo", "Try again, or pick one from your library.")
         }
     }
 

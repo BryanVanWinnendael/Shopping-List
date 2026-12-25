@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
-import { Alert, AppState } from "react-native"
+import { AppState } from "react-native"
 import * as Network from "expo-network"
+import { showProblem } from "@/lib/toast"
 
 type NetworkIssue = "none" | "offline" | "slow"
 
@@ -18,10 +19,6 @@ export function useNetworkMonitor({ checkInterval = 5000, latencyThreshold = 150
         let resumeTimeout: ReturnType<typeof setTimeout> | undefined
         let speedCheckController: AbortController | undefined
         let isMounted = true
-
-        const showAlert = (title: string, message: string) => {
-            Alert.alert(title, message)
-        }
 
         const stopPolling = () => {
             if (interval) {
@@ -112,11 +109,11 @@ export function useNetworkMonitor({ checkInterval = 5000, latencyThreshold = 150
 
                     switch (issue) {
                         case "offline":
-                            showAlert("No Internet Connection", "Please check your network connection.")
+                            showProblem("No internet connection", "Check your network connection.")
                             break
 
                         case "slow":
-                            showAlert("Slow Connection", "Your WiFi connection seems slow.")
+                            showProblem("Slow connection", "Your Wi-Fi seems slow.")
                             break
 
                         case "none":

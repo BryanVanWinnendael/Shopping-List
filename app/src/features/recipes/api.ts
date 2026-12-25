@@ -1,5 +1,5 @@
 import { FilterStates } from "@/features/recipes/types"
-import { request } from "@/lib/http"
+import { ErrorHandler, request } from "@/lib/http"
 import { User } from "@/types"
 import {
     CreateRecipeRequest,
@@ -30,34 +30,40 @@ const toListParams = (user: User, page: number, filters: FilterStates) => {
 }
 
 export const recipesClient = {
-    getRecipes: (user: User, page: number, filters: FilterStates) =>
-        request<GetRecipesResponse>(
-            { url: RECIPES_PATH, params: toListParams(user, page, filters) },
-            "Failed to get recipes"
-        ),
+    getRecipes: (user: User, page: number, filters: FilterStates, onError: ErrorHandler) =>
+        request<GetRecipesResponse>({ url: RECIPES_PATH, params: toListParams(user, page, filters) }, onError),
 
-    searchRecipes: (user: User, page: number, query: string, filters: FilterStates) => {
+    searchRecipes: (user: User, page: number, query: string, filters: FilterStates, onError?: ErrorHandler) => {
         const search = query.trim()
         const params = { ...toListParams(user, page, filters), ...(search ? { query: search } : {}) }
 
-        return request<SearchRecipesResponse>({ url: `${RECIPES_PATH}/search`, params }, "Failed to get recipes")
+        return request<SearchRecipesResponse>(
+            { url: `${RECIPES_PATH}/search`, params },
+            onError ?? "Couldn't search your recipes"
+        )
     },
 
-    getUserRecipes: (user: User) =>
-        request<GetRecipesByUserResponse>({ url: `${RECIPES_PATH}/users/${user}` }, "Failed to get recipes"),
+    /** Quiet: the screens work without them. */
+    getUserRecipes: (user: User) => request<GetRecipesByUserResponse>({ url: `${RECIPES_PATH}/users/${user}` }),
 
-    /** The countries that recipes have. */
-    getRecipesCountries: () =>
-        request<GetDistinctCountriesResponse>({ url: `${RECIPES_PATH}/countries` }, "Failed to get recipes countries"),
+    /** The countries that recipes have. Quiet: the other filters work without them. */
+    getRecipesCountries: () => request<GetDistinctCountriesResponse>({ url: `${RECIPES_PATH}/countries` }),
 
-    getRecipe: (id: string) => request<GetRecipeResponse>({ url: `${RECIPES_PATH}/${id}` }, "Failed to get recipe"),
+    getRecipe: (id: string, onError?: ErrorHandler) =>
+        request<GetRecipeResponse>({ url: `${RECIPES_PATH}/${id}` }, onError ?? "Couldn't load the recipe"),
 
-    createRecipe: (body: CreateRecipeRequest) =>
-        request<CreateRecipeResponse>({ url: RECIPES_PATH, method: "POST", body }, "Failed to create recipe"),
+    createRecipe: (body: CreateRecipeRequest, onError?: ErrorHandler) =>
+        request<CreateRecipeResponse>(
+            { url: RECIPES_PATH, method: "POST", body },
+            onError ?? "Couldn't save the recipe"
+        ),
 
-    updateRecipe: (id: string, body: UpdateRecipeRequest) =>
-        request<UpdateRecipeResponse>({ url: `${RECIPES_PATH}/${id}`, method: "PUT", body }, "Failed to update recipe"),
+    updateRecipe: (id: string, body: UpdateRecipeRequest, onError?: ErrorHandler) =>
+        request<UpdateRecipeResponse>(
+            { url: `${RECIPES_PATH}/${id}`, method: "PUT", body },
+            onError ?? "Couldn't save the recipe"
+        ),
 
     deleteRecipe: (id: string) =>
-        request<DeleteRecipeResponse>({ url: `${RECIPES_PATH}/${id}`, method: "DELETE" }, "Failed to delete recipe"),
+        request<DeleteRecipeResponse>({ url: `${RECIPES_PATH}/${id}`, method: "DELETE" }, "Couldn't delete the recipe"),
 }

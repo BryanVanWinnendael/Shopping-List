@@ -1,11 +1,12 @@
 import { Alert } from "react-native"
-import Toast from "react-native-toast-message"
 import uuid from "react-native-uuid"
 import { useHeaderStore } from "@/features/navigation/useHeaderStore"
 import { recipesClient } from "@/features/recipes/api"
 import { ChangedRecipe, Ingredient, NewRecipe } from "@/features/recipes/types"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { storageClient } from "@/lib/imageStorage"
+import { ErrorHandler } from "@/lib/http"
+import { showProgress, showSuccess } from "@/lib/toast"
 import { delay } from "@/lib/utils"
 import { Recipe } from "@/types/generated/models/recipe"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
@@ -39,17 +40,14 @@ const uploadIngredientPhotos = (ingredients: Ingredient[] | null | undefined, re
         )
     )
 
-/** Gives the new recipe, or null when it failed. */
-export async function createRecipe({ image, ...recipe }: NewRecipe) {
+/** Gives the new recipe, or null when it failed: then the user sees why, unless `onError` does something else. */
+export async function createRecipe({ image, ...recipe }: NewRecipe, onError?: ErrorHandler) {
     if (!recipe.title || !recipe.user) return null
 
     const id = uuid.v4()
-    const created = await recipesClient.createRecipe({
-        ...recipe,
-        id,
-        banner: image ? ((await uploadPhoto(image, id)) ?? "") : recipe.banner,
-        ingredients: await uploadIngredientPhotos(recipe.ingredients, id),
-    })
+    const banner = image ? ((await uploadPhoto(image, id)) ?? "") : recipe.banner
+    const ingredients = await uploadIngredientPhotos(recipe.ingredients, id)
+    const created = await recipesClient.createRecipe({ ...recipe, id, banner, ingredients }, onError)
 
     if (created) {
         useRecipesStore.getState().addRecipe(created)
@@ -59,12 +57,16 @@ export async function createRecipe({ image, ...recipe }: NewRecipe) {
 }
 
 /** Gives the changed recipe, or null when it failed. `unusedPhotos` are the urls of photos to delete. */
-export async function updateRecipe({ image, ...recipe }: ChangedRecipe, unusedPhotos: string[] = []) {
+export async function updateRecipe(
+    { image, ...recipe }: ChangedRecipe,
+    unusedPhotos: string[] = [],
+    onError?: ErrorHandler
+) {
     const banner = image ? await uploadPhoto(image, recipe.id) : recipe.banner
     const ingredients = await uploadIngredientPhotos(recipe.ingredients, recipe.id)
     await Promise.all(unusedPhotos.map((url) => storageClient.deleteRecipeImage(recipe.id, { url })))
 
-    const updated = await recipesClient.updateRecipe(recipe.id, { ...recipe, banner, ingredients })
+    const updated = await recipesClient.updateRecipe(recipe.id, { ...recipe, banner, ingredients }, onError)
     if (updated) useRecipesStore.getState().updateRecipe(toRecipeSummary(updated))
     return updated
 }
@@ -78,21 +80,14 @@ export async function deleteRecipe(id: string) {
         return false
     }
 
-    Toast.show({ type: "success", text1: "Deleting Recipe...", autoHide: false })
+    showProgress("Deleting recipe")
 
-    if (!(await storageClient.deleteRecipeStorage(id))) {
-        Toast.show({ type: "error", text1: "Failed to delete Recipe Storage" })
-        return false
-    }
-    if (!(await recipesClient.deleteRecipe(id))) {
-        Toast.show({ type: "error", text1: "Failed to delete Recipe" })
-        return false
-    }
+    if (!(await storageClient.deleteRecipeStorage(id)) || !(await recipesClient.deleteRecipe(id))) return false
 
     await delay(2000)
 
     deleteFromStore(id)
     showRecipeCount()
-    Toast.show({ type: "success", text1: "Recipe deleted successfully" })
+    showSuccess("Recipe deleted")
     return true
 }

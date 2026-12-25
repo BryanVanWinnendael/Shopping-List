@@ -122,13 +122,12 @@ export const addToShoppingList: AiAction<AddArgs, AddResult> = {
                 recipe,
             }
 
-            try {
-                await createProduct(product)
+            if (await createProduct(product)) {
                 added.push(name)
                 products.push(product)
                 // Ingredients of a recipe say nothing about what the user usually buys.
                 if (!recipe) useSuggestionsStore.getState().learnProduct(name)
-            } catch {
+            } else {
                 failed.push(name)
             }
         }
@@ -207,10 +206,12 @@ export const removeFromShoppingList: AiAction<RemoveArgs, RemoveResult> = {
             }
         }
 
-        await Promise.all(found.map(deleteProduct))
+        const results = await Promise.all(found.map(deleteProduct))
+        const removed = found.filter((_, index) => results[index])
+        if (!removed.length) return { removed: [], notFound, products: [], error: "Removing it failed." }
         void pushNotification("removed")
 
-        return { removed: found.map((item) => item.name), notFound, products: found }
+        return { removed: removed.map((item) => item.name), notFound, products: removed }
     },
 
     receipt: ({ removed, products }) => {
@@ -253,9 +254,12 @@ export const updateListItem: AiAction<UpdateArgs, UpdateResult> = {
             args.category && (CATEGORY_ORDER as string[]).includes(args.category) ? (args.category as Category) : null
         if (!newName && !category) return { error: "Nothing to change: pass newName or a valid category." }
 
-        if (category && category !== item.category) await updateCategory(item, category)
+        if (category && category !== item.category && !(await updateCategory(item, category))) {
+            return { error: "Changing the category failed." }
+        }
         if (newName && newName !== item.name) {
-            await updateProduct({ ...item, name: newName, category: category ?? item.category })
+            const renamed = { ...item, name: newName, category: category ?? item.category }
+            if (!(await updateProduct(renamed))) return { error: "Changing the name failed." }
         }
 
         return { updated: newName ?? item.name, before: item }

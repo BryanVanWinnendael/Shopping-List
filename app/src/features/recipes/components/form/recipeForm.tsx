@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react"
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
-import Toast from "react-native-toast-message"
 import CustomSwitch from "@/components/customSwitch"
 import FormError from "@/components/formError"
 import ImageInput from "@/components/inputs/imageInput"
@@ -15,6 +14,9 @@ import useRevealInput from "@/features/recipes/hooks/useRevealInput"
 import { createRecipe, updateRecipe } from "@/features/recipes/recipeActions"
 import { Ingredient } from "@/features/recipes/types"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
+import { explainError } from "@/lib/errors"
+import { ErrorHandler } from "@/lib/http"
+import { showSuccess } from "@/lib/toast"
 import { delay } from "@/lib/utils"
 import { BORDER_RADIUS_M, SPACING } from "@/theme/tokens"
 import useThemes from "@/theme/useThemes"
@@ -54,16 +56,16 @@ export default function RecipeForm({ recipe, onSaved }: Props) {
         setSaving(true)
 
         const request = { ...toRequest(), user }
+        const showInForm: ErrorHandler = (code) => setError(`Couldn't save the recipe. ${explainError(code)}`)
         const saved = recipe
-            ? await updateRecipe({ ...request, id: recipe.id }, unusedPhotos)
-            : await createRecipe(request)
+            ? await updateRecipe({ ...request, id: recipe.id }, unusedPhotos, showInForm)
+            : await createRecipe(request, showInForm)
 
-        await delay(SUBMIT_DELAY_MS)
+        if (saved) await delay(SUBMIT_DELAY_MS)
         setSaving(false)
+        if (!saved) return
 
-        if (!saved) return setError(`Failed to ${recipe ? "update" : "create"} recipe. Please try again.`)
-
-        Toast.show({ type: "success", text1: `Recipe ${recipe ? "updated" : "created"} successfully` })
+        showSuccess(`Recipe ${recipe ? "saved" : "created"}`)
         if (!recipe) reset()
         onSaved(saved)
     }

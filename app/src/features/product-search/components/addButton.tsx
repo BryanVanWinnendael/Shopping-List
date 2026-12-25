@@ -56,7 +56,7 @@ export default function AddButton({ product, mode }: Props) {
 
         const name = cleanName(`${product.brand}: ${product.name}`)
 
-        await addProduct({ name, url: product.image, category: product.category })
+        if (!(await addProduct({ name, url: product.image, category: product.category }))) return
         useSuggestionsStore.getState().learnProduct(name)
 
         setAddedToList(true)

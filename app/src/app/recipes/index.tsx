@@ -34,6 +34,7 @@ export default function RecipesScreen() {
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <RecipeList
                 loading={states.loading}
+                error={states.error}
                 ready={settled}
                 refreshing={states.refreshing}
                 refresh={actions.refresh}

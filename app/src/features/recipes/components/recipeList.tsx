@@ -16,8 +16,10 @@ import useHeaderInset from "@/hooks/useHeaderInset"
 import RecipeSectionHeader from "@/features/recipes/components/recipeSectionHeader"
 import RecipeCard from "@/features/recipes/components/recipeCard"
 import ListRefreshControl from "@/components/listRefreshControl"
+import LoadError from "@/components/loadError"
 import RecipeListSkeleton from "@/features/recipes/components/recipeListSkeleton"
 import { EmptyState } from "@/components/ui"
+import { AppErrorCode } from "@/lib/errors"
 import { RecipeListRow } from "@/features/recipes/hooks/useRecipeList"
 import { BAR_HEIGHT, BORDER_RADIUS_L, DOCK_BOTTOM, SPACING } from "@/theme/tokens"
 
@@ -40,13 +42,24 @@ type Props = {
     refreshing: boolean
     refresh: () => void
     loading: boolean
+    /** Why there is nothing to show. */
+    error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
     /** The active search; picks the "no results" empty state over the "no recipes yet" one. */
     query?: string
 }
 
-export default function RecipeList({ sections, getNextPage, refreshing, refresh, loading, ready, query = "" }: Props) {
+export default function RecipeList({
+    sections,
+    getNextPage,
+    refreshing,
+    refresh,
+    loading,
+    error,
+    ready,
+    query = "",
+}: Props) {
     // The first section title brings its own top margin.
     const headerInset = useHeaderInset(sections.length > 0 ? SPACING.xs : SPACING.m)
     const flatListRef = useRef<FlatList>(null)
@@ -122,7 +135,9 @@ export default function RecipeList({ sections, getNextPage, refreshing, refresh,
     )
 
     const emptyComponent =
-        isInitialLoading || !ready ? undefined : query.trim() ? (
+        isInitialLoading || !ready ? undefined : error ? (
+            <LoadError title="Couldn't load the recipes" error={error} onRetry={refresh} />
+        ) : query.trim() ? (
             <EmptyState mood="sleepy" title="No recipes found" body="Try another word, or loosen the filters." />
         ) : filterCount > 0 ? (
             <EmptyState

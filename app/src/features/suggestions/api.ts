@@ -11,7 +11,7 @@ const getToday = () => {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-// Suggestions are an extra: without them the list works as always, so no error toasts here.
+// Suggestions are an extra: without them the list works as always, so the user isn't told when it fails.
 export const suggestionsClient = {
     getSuggestions: (user: User) =>
         request<GetSuggestionsResponse>({

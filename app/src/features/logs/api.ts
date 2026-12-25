@@ -1,5 +1,5 @@
 import uuid from "react-native-uuid"
-import { request } from "@/lib/http"
+import { ErrorHandler, request } from "@/lib/http"
 import {
     CreateLogRequest,
     CreateLogResponse,
@@ -11,7 +11,7 @@ import { Action } from "@/types/generated/models/action"
 const LOGS_PATH = "logs"
 
 export const logsClient = {
-    /** Logs what the app itself did in Firebase, which no service sees. */
+    /** Logs what the app itself did in Firebase, which no service sees. When it fails, that is nothing for the user. */
     createLog: (responseBody: string, action: Action, error = false) => {
         const body: CreateLogRequest = {
             dateTime: new Date().toISOString(),
@@ -25,10 +25,11 @@ export const logsClient = {
             phase: "REQUEST",
         }
 
-        return request<CreateLogResponse>({ url: LOGS_PATH, method: "POST", body }, "Failed to create log")
+        return request<CreateLogResponse>({ url: LOGS_PATH, method: "POST", body })
     },
 
-    getLogs: (page: number) => request<GetLogsResponse>({ url: LOGS_PATH, params: { page } }, "Failed to get logs"),
+    getLogs: (page: number, onError: ErrorHandler) =>
+        request<GetLogsResponse>({ url: LOGS_PATH, params: { page } }, onError),
 
-    deleteLogs: () => request<DeleteLogResponse>({ url: LOGS_PATH, method: "DELETE" }, "Failed to delete logs"),
+    deleteLogs: () => request<DeleteLogResponse>({ url: LOGS_PATH, method: "DELETE" }, "Couldn't delete the logs"),
 }

@@ -1,5 +1,5 @@
 import { ImagePickerAsset } from "expo-image-picker"
-import { request } from "@/lib/http"
+import { LONG_TIMEOUT_MS, request } from "@/lib/http"
 import {
     DeleteImageRequest,
     DeleteImageResponse,
@@ -18,11 +18,15 @@ const uploadImage = (url: string, file: ImagePickerAsset) => {
         type: file.mimeType || "image/jpeg",
     } as any)
 
-    return request<UploadImageResponse>({ url, method: "POST", body }, "Failed to upload image")
+    return request<UploadImageResponse>(
+        { url, method: "POST", body, timeout: LONG_TIMEOUT_MS },
+        "Couldn't upload the photo"
+    )
 }
 
+// Quiet: a photo that stays behind on the server is nothing for the user.
 const deleteImage = (url: string, body: DeleteImageRequest) =>
-    request<DeleteImageResponse>({ url, method: "DELETE", body }, "Failed to delete image")
+    request<DeleteImageResponse>({ url, method: "DELETE", body })
 
 /** The photos of products on the list and of recipes. */
 export const storageClient = {
@@ -36,5 +40,8 @@ export const storageClient = {
 
     /** Deletes every photo of a recipe. */
     deleteRecipeStorage: (id: string) =>
-        request<DeleteStorageResponse>({ url: `storage/recipes/${id}`, method: "DELETE" }, "Failed to delete images"),
+        request<DeleteStorageResponse>(
+            { url: `storage/recipes/${id}`, method: "DELETE" },
+            "Couldn't delete the photos of the recipe"
+        ),
 }

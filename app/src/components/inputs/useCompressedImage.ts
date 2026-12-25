@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { SaveFormat, useImageManipulator } from "expo-image-manipulator"
 import type { ImagePickerAsset } from "expo-image-picker"
+import { showProblem } from "@/lib/toast"
 
 const FIFTEEN_MB = 15 * 1024 * 1024
 
@@ -31,7 +32,8 @@ export function useCompressedImage(onReady: (uri: string, image: ImagePickerAsse
 
                 onReady(saved.uri, saved)
             } catch (error) {
-                console.error("Failed to process image:", error)
+                if (__DEV__) console.warn("Failed to process image:", error)
+                if (!cancelled) showProblem("Couldn't use this photo", "Try another one.")
             }
         }
 

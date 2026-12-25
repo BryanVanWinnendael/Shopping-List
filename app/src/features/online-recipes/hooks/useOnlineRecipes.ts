@@ -3,6 +3,8 @@ import { onlineRecipesClient } from "@/features/online-recipes/api"
 import { OnlineRecipe } from "@/types/generated/models/online_recipe"
 import { useHeaderStore } from "@/features/navigation/useHeaderStore"
 import { useViewLaterStore } from "@/features/online-recipes/useViewLaterStore"
+import { useLoadError } from "@/hooks/useLoadError"
+import { ErrorHandler } from "@/lib/http"
 import { OnlineRecipeFilter } from "@/types/generated/models/online_recipe_filter"
 
 // View-later recipes always sit at the top, even if their page isn't loaded yet.
@@ -42,6 +44,11 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
     const [isSearching, setIsSearching] = useState(false)
     const [filter, setFilter] = useState<OnlineRecipeFilter>(NO_FILTER)
 
+    const { error, onError, clearError } = useLoadError(
+        "Couldn't load the recipes",
+        !recipes.length && !viewLater.length
+    )
+
     // What the next request asks for; refs, so loading never works with an old value.
     const queryRef = useRef("")
     const filterRef = useRef(filter)
@@ -80,13 +87,20 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
             setLoadingState(true)
 
             try {
+                const showIfLatest: ErrorHandler = (code) => isLatest() && onError(code)
                 // Searches count pages from 1, the full list from 0.
                 const response = search
-                    ? await onlineRecipesClient.searchOnlineRecipes(search, filterRef.current, nextPage ?? 1)
-                    : await onlineRecipesClient.getOnlineRecipes(filterRef.current, nextPage ?? 0)
+                    ? await onlineRecipesClient.searchOnlineRecipes(
+                          search,
+                          filterRef.current,
+                          nextPage ?? 1,
+                          showIfLatest
+                      )
+                    : await onlineRecipesClient.getOnlineRecipes(filterRef.current, nextPage ?? 0, showIfLatest)
 
                 if (!response || !isLatest()) return
 
+                clearError()
                 setPage(response.page)
                 setMaxPages(response.maxPages)
                 setTotalRecipes(response.totalRecipes)
@@ -96,7 +110,7 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
                 if (isLatest()) setLoadingState(false)
             }
         },
-        [setHeaderText, setLoadingState]
+        [setHeaderText, setLoadingState, onError, clearError]
     )
 
     // Every request goes to another website, so wait until the typing or tapping stops.
@@ -177,6 +191,7 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
             maxPages,
             totalRecipes,
             loading,
+            error,
             refreshing,
             style,
             query,
