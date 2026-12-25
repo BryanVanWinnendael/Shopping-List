@@ -1,4 +1,4 @@
-# Builds the iPhone app and sends it to TestFlight. The other app workflows use this one.
+# Starts a build of the iPhone app at Expo, which then sends it to TestFlight. The other app workflows use this one.
 name: App Build
 
 on:
@@ -19,10 +19,9 @@ permissions:
 
 jobs:
   build:
-    name: Build and send to TestFlight
+    name: Start the build
     runs-on: ubuntu-latest
-    # It waits for Expo, and their queue can be long.
-    timeout-minutes: 240
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -51,7 +50,8 @@ jobs:
         run: printf '%s\n' "$API_KEY" > "$RUNNER_TEMP/auth.p8"
 
       # Expo counts the build numbers (see eas.json), so nothing has to be committed.
-      - name: Build and submit
+      # It doesn't wait for the build. Expo sends it to TestFlight by itself, and a failed build shows on expo.dev.
+      - name: Start the build
         working-directory: app
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -64,7 +64,7 @@ jobs:
         run: |
           export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/auth.p8"
           npx eas build -p ios --profile production --auto-submit-with-profile "$SUBMIT_PROFILE" \
-            --clear-cache --non-interactive --wait
+            --clear-cache --non-interactive --no-wait
 
       - name: Remove the API key
         if: always()

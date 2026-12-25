@@ -1,5 +1,6 @@
 # Creating a branch like release/3.1.0 releases that version: it goes to TestFlight, and gets a tag and a GitHub release.
-# When that fails, push the fix to the same branch. Once a version is released, later commits do nothing.
+# Once a version is released, later commits on the branch do nothing. When the build fails at Expo, remove the release and
+# its tag first, and then push the fix.
 name: Release App
 
 on:
@@ -25,7 +26,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Before the build, because that takes long.
       - name: Check the version and its release notes
         id: version
         env:

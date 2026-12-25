@@ -134,10 +134,10 @@ flowchart LR
 
     A(["Create branch<br/>release/3.1.0"]) --> B{"Release notes<br/>of 3.1.0?"}
     B -->|No| X["Stop"]
-    B -->|Yes| C["Build and send<br/>to TestFlight"]
+    B -->|Yes| C["Start the build<br/>at Expo"]
     C --> D(["Tag v3.1.0 and<br/>GitHub release"])
 
-    E(["Deploy App Dev"]) --> F["Build and send<br/>to TestFlight"]
+    E(["Deploy App Dev"]) --> F["Start the build<br/>at Expo"]
     G(["Every two months"]) --> H["Take the latest<br/>release"] --> F
 ```
 
@@ -157,8 +157,15 @@ Apple only lets you choose automatic distribution while creating a group.
    GitHub release shows the same notes.
 3. Create the branch `release/x.y.z` from `main`.
 
-The tag and the release only come when the build is on TestFlight. When something fails, push the fix to the same branch, or
-use _Re-run failed jobs_ when the code was fine. After the release, new commits on the branch do nothing.
+The workflows don't wait for the build. Expo sends it to TestFlight by itself, and a failed build shows on
+[expo.dev](https://expo.dev).
+
+After the release, new commits on the branch do nothing. When the build of a release fails, remove the release with its tag,
+and then push the fix to the same branch:
+
+```bash
+gh release delete v3.1.0 --cleanup-tag
+```
 
 Expo counts the build numbers, so the workflows don't commit anything. The refresh is there because a TestFlight build stops
 working after 90 days.
