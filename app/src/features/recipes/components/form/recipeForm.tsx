@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import * as Haptics from "expo-haptics"
 import CustomSwitch from "@/components/customSwitch"
 import FormError from "@/components/formError"
 import ImageInput from "@/components/inputs/imageInput"
@@ -31,7 +32,8 @@ type Props = {
 /** Of the sheet around the form. */
 export const FORM_SNAP_POINTS = ["55%", "75%", "100%"]
 
-const SUBMIT_DELAY_MS = 2000
+/** How long the sheet slides down. */
+const CLOSE_MS = 350
 
 const toNumber = (value: string) => Number(value) || 0
 
@@ -61,13 +63,16 @@ export default function RecipeForm({ recipe, onSaved }: Props) {
             ? await updateRecipe({ ...request, id: recipe.id }, unusedPhotos, showInForm)
             : await createRecipe(request, showInForm)
 
-        if (saved) await delay(SUBMIT_DELAY_MS)
-        setSaving(false)
-        if (!saved) return
+        if (!saved) return setSaving(false)
 
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         showSuccess(`Recipe ${recipe ? "saved" : "created"}`)
-        if (!recipe) reset()
         onSaved(saved)
+
+        // Out of sight, so nobody sees the form become empty.
+        await delay(CLOSE_MS)
+        setSaving(false)
+        if (!recipe) reset()
     }
 
     return (

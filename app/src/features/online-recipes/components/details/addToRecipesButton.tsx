@@ -1,13 +1,13 @@
 import { useState } from "react"
 import { ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { router } from "expo-router"
+import * as Haptics from "expo-haptics"
 import { PressableScale } from "pressto"
 import { BookmarkPlus } from "lucide-react-native"
 
 import useThemes from "@/theme/useThemes"
 import { saveOnlineRecipe } from "@/features/online-recipes/saveOnlineRecipe"
-import { showProgress, showSuccess } from "@/lib/toast"
-import { delay } from "@/lib/utils"
+import { showSuccess } from "@/lib/toast"
 import { BORDER_RADIUS_FULL } from "@/theme/tokens"
 import { OnlineRecipeDetails } from "@/types/generated/models/online_recipe_details"
 
@@ -24,13 +24,12 @@ export default function AddToRecipesButton({ recipe }: Props) {
     const [saving, setSaving] = useState(false)
 
     const save = async () => {
-        showProgress("Saving recipe")
         setSaving(true)
 
         try {
             if (!(await saveOnlineRecipe(recipe))) return
-            await delay(2000)
 
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
             showSuccess("Recipe saved")
             router.replace("/recipes")
         } finally {
@@ -39,7 +38,7 @@ export default function AddToRecipesButton({ recipe }: Props) {
     }
 
     const confirmSave = () =>
-        Alert.alert("Save Recipe", `"${recipe.title}" will be added to your recipes.`, [
+        Alert.alert("Save recipe?", `"${recipe.title}" will be added to your recipes.`, [
             { text: "Cancel", style: "cancel" },
             { text: "Save", onPress: save },
         ])

@@ -149,10 +149,10 @@ export default memo(function RecipeCard({ recipe }: Props) {
                         title="Delete"
                         destructive
                         icon="trash"
-                        onPress={async () => {
+                        onPress={() => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
 
-                            await deleteRecipe(recipe.id)
+                            deleteRecipe(recipe.id)
                         }}
                     />
                 )}

@@ -33,6 +33,10 @@ type RecipesState = {
     markRecipeChanged: (id: string) => void
     updateRecipe: (recipe: RecipeSummary) => void
     deleteRecipe: (id: string) => void
+    /** Deleted, but the user can still undo it. The lists leave them out. */
+    hiddenIds: string[]
+    hideRecipe: (id: string) => void
+    unhideRecipe: (id: string) => void
 
     setFavoriteRecipes: (recipes: RecipeSummary[]) => Promise<void>
     toggleFavorite: (recipe: RecipeSummary) => Promise<void>
@@ -129,6 +133,10 @@ export const useRecipesStore = create<RecipesState>((set, get) => ({
         }))
         if (wasFavorite) storage.setFavoriteRecipes(get().favoriteRecipes)
     },
+
+    hiddenIds: [],
+    hideRecipe: (id) => set(({ hiddenIds }) => ({ hiddenIds: [...hiddenIds, id] })),
+    unhideRecipe: (id) => set(({ hiddenIds }) => ({ hiddenIds: hiddenIds.filter((hidden) => hidden !== id) })),
 
     setFavoriteRecipes: async (favoriteRecipes) => {
         set({ favoriteRecipes })

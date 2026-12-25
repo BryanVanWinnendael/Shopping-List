@@ -58,6 +58,7 @@ Dark and true-dark keep the same names, so `vars` is all a component needs.
 - Lists you fill in (recipe ingredients and steps): `RowsEditor`, one card with rows you type straight into, no filled boxes. Return adds the next row, a pasted list becomes rows, the grip reorders.
 - Errors: a title that says what failed ("Couldn't save the recipe") and an explanation from `lib/errors.ts`. An empty screen shows `LoadError` with "Try again" (`useLoadError`), a form shows `FormError`, everything else gets `showError` from `lib/toast.ts`.
 - Toasts: a tinted card (mint success, peach/red-soft error) with the small mascot. `showUndo` (butter, 6 seconds) for what one tap can bring back.
+- Never wait on purpose. A button is busy only while the server is, the sheet closes as soon as it is done, and deleting happens at once with an undo.
 - Offline: the list keeps working (`features/shopping-list/sync`). No warnings while someone uses it, only a quiet "Offline" next to the product count.
 - Cooking mode: `StartCooking` (`features/cooking`) on every recipe with steps. One big step per page, the times in the text wear the accent and start a timer. Running timers are mint, done ones butter.
 - Inputs with a send button: always `Composer` (`components/inputs/composer.tsx`). The send button is the accent, softer while there is nothing to send, never grey.

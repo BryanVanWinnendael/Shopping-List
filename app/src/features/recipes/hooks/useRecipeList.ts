@@ -22,6 +22,7 @@ const isSame = (value: string | null | undefined, wanted: string) => value?.toLo
 
 export function useRecipeList() {
     const recipes = useRecipesStore((state) => state.recipes)
+    const hiddenIds = useRecipesStore((state) => state.hiddenIds)
     const favoriteRecipes = useRecipesStore((state) => state.favoriteRecipes)
     const activeFilter = useRecipesStore((state) => state.activeFilter)
     const setRecipes = useRecipesStore((state) => state.setRecipes)
@@ -74,7 +75,7 @@ export function useRecipeList() {
 
     const sections = useMemo(() => {
         const favoriteIds = new Set(favorites.map((recipe) => recipe.id))
-        const others = recipes.filter((recipe) => !favoriteIds.has(recipe.id))
+        const others = recipes.filter(({ id }) => !favoriteIds.has(id) && !hiddenIds.includes(id))
 
         return [
             ...toSection("Favorite Recipes", favorites),
@@ -87,7 +88,7 @@ export function useRecipeList() {
                 others.filter((recipe) => recipe.user !== user)
             ),
         ]
-    }, [recipes, favorites, user])
+    }, [recipes, hiddenIds, favorites, user])
 
     const { error, onError, clearError } = useLoadError("Couldn't load the recipes", !sections.length)
 

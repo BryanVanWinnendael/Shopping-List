@@ -1,5 +1,5 @@
-import { RefObject, useState } from "react"
-import { ActivityIndicator, Alert, StyleSheet } from "react-native"
+import { RefObject } from "react"
+import { Alert, StyleSheet } from "react-native"
 import { router } from "expo-router"
 import { Trash2 } from "lucide-react-native"
 import { PressableScale } from "pressto"
@@ -19,23 +19,16 @@ type Props = {
 
 export default function EditRecipeSheet({ sheetRef, recipe, onChanged }: Props) {
     const { vars } = useThemes()
-    const [deleting, setDeleting] = useState(false)
-
     const close = () => sheetRef.current?.close()
 
-    const remove = async () => {
-        setDeleting(true)
-        try {
-            if (!(await deleteRecipe(recipe.id))) return
-            close()
-            router.replace("/recipes")
-        } finally {
-            setDeleting(false)
-        }
+    const remove = () => {
+        if (!deleteRecipe(recipe.id)) return
+        close()
+        router.dismissTo("/recipes")
     }
 
     const confirmDelete = () =>
-        Alert.alert("Delete recipe?", "This action cannot be undone.", [
+        Alert.alert("Delete recipe?", `"${recipe.title}" and its photos will be deleted.`, [
             { text: "Cancel", style: "cancel" },
             { text: "Delete", style: "destructive", onPress: remove },
         ])
@@ -46,18 +39,13 @@ export default function EditRecipeSheet({ sheetRef, recipe, onChanged }: Props) 
                 title="Edit recipe"
                 right={
                     <PressableScale
-                        enabled={!deleting}
                         onPress={confirmDelete}
                         hitSlop={6}
                         accessibilityRole="button"
                         accessibilityLabel="Delete recipe"
                         style={[styles.deleteButton, { backgroundColor: vars.dangerSoftColor }]}
                     >
-                        {deleting ? (
-                            <ActivityIndicator size="small" color={vars.dangerColor} />
-                        ) : (
-                            <Trash2 size={18} strokeWidth={2.3} color={vars.dangerColor} />
-                        )}
+                        <Trash2 size={18} strokeWidth={2.3} color={vars.dangerColor} />
                     </PressableScale>
                 }
             />
