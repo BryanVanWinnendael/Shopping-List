@@ -40,6 +40,8 @@ export function useRecipeList() {
     const [query, setQuery] = useState("")
     // The first load starts right after the first render; without this "No recipes yet" flashes by.
     const [loading, setLoading] = useState(!!user)
+    /** Other results are on their way, so what the list has now no longer fits. */
+    const [replacing, setReplacing] = useState(!!user)
     const [refreshing, setRefreshing] = useState(false)
     const [isSearching, setIsSearching] = useState(false)
 
@@ -98,6 +100,8 @@ export function useRecipeList() {
         async (searchQuery: string, pageNumber: number) => {
             if (!user || (pageNumber > 1 && loadingRef.current)) return
 
+            if (pageNumber === 1 && debounceTimeout.current) clearTimeout(debounceTimeout.current)
+
             const request = ++requestRef.current
             const isLatest = () => request === requestRef.current
 
@@ -131,11 +135,21 @@ export function useRecipeList() {
                 if (isLatest()) {
                     loadingRef.current = false
                     setLoading(false)
+                    setReplacing(false)
                 }
             }
         },
         [user, recipeFilters, setRecipes, setTotal, setHeaderText, onError, clearError]
     )
+
+    /** Without the old results a failed search shows its error, not recipes for another word. */
+    const startReplacing = useCallback(() => {
+        if (!user) return setReplacing(false)
+
+        setReplacing(true)
+        setRecipes([])
+        setHasNext(false)
+    }, [user, setRecipes])
 
     const getRecipes = useCallback((pageNumber = 1) => load("", pageNumber), [load])
 
@@ -166,6 +180,13 @@ export function useRecipeList() {
     const updateQuery = useCallback(
         (nextQuery: string) => {
             setQuery(nextQuery)
+            if (!user) return
+
+            // Shows right away that something happens, and stops what was still loading.
+            requestRef.current++
+            loadingRef.current = true
+            setLoading(true)
+            startReplacing()
 
             if (debounceTimeout.current) {
                 clearTimeout(debounceTimeout.current)
@@ -175,7 +196,7 @@ export function useRecipeList() {
                 void search(nextQuery, 1)
             }, DEBOUNCE_TIME)
         },
-        [search]
+        [user, search, startReplacing]
     )
 
     const refresh = useCallback(async () => {
@@ -194,12 +215,14 @@ export function useRecipeList() {
 
     // Initial load and reload whenever active filters change.
     useEffect(() => {
+        startReplacing()
+
         if (query.trim()) {
             void search(query, 1)
         } else {
             void getRecipes(1)
         }
-    }, [filterKey, getRecipes, search])
+    }, [filterKey, getRecipes, search, startReplacing])
 
     useEffect(() => {
         return () => {
@@ -214,6 +237,7 @@ export function useRecipeList() {
             sections,
             refreshing,
             loading,
+            replacing,
             error,
             query,
         },

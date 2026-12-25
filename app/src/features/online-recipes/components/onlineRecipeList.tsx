@@ -17,6 +17,8 @@ type Props = {
     onEndReached: () => void
     onRefresh: () => void
     loading: boolean
+    /** Other results are on their way: the placeholder shows until they are there. */
+    replacing: boolean
     /** Why there is nothing to show. */
     error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
@@ -40,6 +42,7 @@ export function List({
     onEndReached,
     onRefresh,
     loading,
+    replacing,
     error,
     ready,
     refreshing,
@@ -49,7 +52,7 @@ export function List({
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
     const isGrid = variant === "grid"
-    const isInitialLoading = loading && !refreshing && results.length === 0
+    const showPlaceholder = !ready || replacing
 
     const renderItem = useCallback(
         ({ item }: { item: OnlineRecipe }) => (
@@ -60,33 +63,32 @@ export function List({
         [variant]
     )
 
-    const empty =
-        isInitialLoading || !ready ? undefined : error ? (
-            <LoadError
-                title="Couldn't load the recipes"
-                error={error}
-                onRetry={onRefresh}
-                tint="sky"
-                style={styles.empty}
-            />
-        ) : (
-            <EmptyState
-                mood="sleepy"
-                title="No recipes found"
-                body={onClearFilters ? "Take off a filter to see more." : "Try another word."}
-                action="Clear filters"
-                onAction={onClearFilters}
-                tint="sky"
-                style={styles.empty}
-            />
-        )
+    const empty = showPlaceholder ? undefined : error ? (
+        <LoadError
+            title="Couldn't load the recipes"
+            error={error}
+            onRetry={onRefresh}
+            tint="sky"
+            style={styles.empty}
+        />
+    ) : (
+        <EmptyState
+            mood="sleepy"
+            title="No recipes found"
+            body={onClearFilters ? "Take off a filter to see more." : "Try another word."}
+            action="Clear filters"
+            onAction={onClearFilters}
+            tint="sky"
+            style={styles.empty}
+        />
+    )
 
     return (
         <View style={styles.container}>
             {/* Keyed, because a FlatList can't change its columns: the other style fades in. */}
             <Animated.View key={variant} entering={STYLE_FADE_IN} style={styles.container}>
                 <FlatList
-                    data={ready ? results : NO_RECIPES}
+                    data={showPlaceholder ? NO_RECIPES : results}
                     keyExtractor={keyExtractor}
                     initialNumToRender={INITIAL_ROWS}
                     maxToRenderPerBatch={INITIAL_ROWS}
@@ -96,19 +98,19 @@ export function List({
                     showsVerticalScrollIndicator={false}
                     automaticallyAdjustKeyboardInsets
                     contentContainerStyle={[styles.content, { paddingTop: headerInset }]}
-                    onEndReached={ready ? onEndReached : undefined}
+                    onEndReached={showPlaceholder ? undefined : onEndReached}
                     onEndReachedThreshold={0.5}
                     refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                     ListEmptyComponent={empty}
                     ListFooterComponent={
-                        loading && results.length > 0 ? (
+                        !showPlaceholder && loading && results.length > 0 ? (
                             <ActivityIndicator color={vars.secondaryTextColor} style={styles.loader} />
                         ) : undefined
                     }
                 />
             </Animated.View>
 
-            {(isInitialLoading || !ready) && <OnlineRecipeListSkeleton top={headerInset} />}
+            {showPlaceholder && <OnlineRecipeListSkeleton top={headerInset} />}
         </View>
     )
 }

@@ -10,4 +10,4 @@ export const isAdminUser = (user: User | null) => ADMIN_USERS_ARRAY.includes(use
 export const VERSION = Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? "Unknown"
 
 /** How long typing has to stop before a search goes out. */
-export const DEBOUNCE_TIME = 1000
+export const DEBOUNCE_TIME = 400

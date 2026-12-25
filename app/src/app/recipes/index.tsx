@@ -34,6 +34,7 @@ export default function RecipesScreen() {
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <RecipeList
                 loading={states.loading}
+                replacing={states.replacing}
                 error={states.error}
                 ready={settled}
                 refreshing={states.refreshing}
@@ -47,6 +48,7 @@ export default function RecipesScreen() {
                 <RecipeSearchBar
                     value={states.query}
                     onChange={actions.updateQuery}
+                    loading={states.replacing}
                     collapsed={filterExpanded}
                     onExpand={() => setFilterExpanded(false)}
                 />

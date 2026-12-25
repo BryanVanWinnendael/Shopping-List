@@ -42,6 +42,8 @@ type Props = {
     refreshing: boolean
     refresh: () => void
     loading: boolean
+    /** Other results are on their way: the placeholder shows until they are there. */
+    replacing: boolean
     /** Why there is nothing to show. */
     error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
@@ -56,6 +58,7 @@ export default function RecipeList({
     refreshing,
     refresh,
     loading,
+    replacing,
     error,
     ready,
     query = "",
@@ -69,7 +72,7 @@ export default function RecipeList({
 
     const { count: filterCount, clear: clearFilter } = useRecipesFilter()
 
-    const isInitialLoading = loading && !refreshing && sections.length === 0
+    const showPlaceholder = !ready || replacing
 
     // After creating a recipe, bring it into view: wait for the create sheet to
     // slide away, scroll smoothly to the new card, then ring it for a moment so
@@ -134,35 +137,34 @@ export default function RecipeList({
         [highlightId, clearHighlight]
     )
 
-    const emptyComponent =
-        isInitialLoading || !ready ? undefined : error ? (
-            <LoadError title="Couldn't load the recipes" error={error} onRetry={refresh} />
-        ) : query.trim() ? (
-            <EmptyState mood="sleepy" title="No recipes found" body="Try another word, or loosen the filters." />
-        ) : filterCount > 0 ? (
-            <EmptyState
-                mood="sleepy"
-                title="No recipes match"
-                body="Take off a filter to see more."
-                action="Clear filters"
-                onAction={clearFilter}
-            />
-        ) : (
-            <EmptyState mood="wave" title="No recipes yet" body="Tap the plus button to add your first recipe." />
-        )
+    const emptyComponent = showPlaceholder ? undefined : error ? (
+        <LoadError title="Couldn't load the recipes" error={error} onRetry={refresh} />
+    ) : query.trim() ? (
+        <EmptyState mood="sleepy" title="No recipes found" body="Try another word, or loosen the filters." />
+    ) : filterCount > 0 ? (
+        <EmptyState
+            mood="sleepy"
+            title="No recipes match"
+            body="Take off a filter to see more."
+            action="Clear filters"
+            onAction={clearFilter}
+        />
+    ) : (
+        <EmptyState mood="wave" title="No recipes yet" body="Tap the plus button to add your first recipe." />
+    )
 
     return (
         <View style={styles.container}>
             <FlatList
                 ref={flatListRef}
-                data={ready ? sections : NO_ROWS}
+                data={showPlaceholder ? NO_ROWS : sections}
                 keyExtractor={keyExtractor}
                 initialNumToRender={INITIAL_ROWS}
                 maxToRenderPerBatch={INITIAL_ROWS}
                 ListHeaderComponent={<View style={{ height: headerInset }} />}
                 onScrollToIndexFailed={handleScrollToIndexFailed}
                 extraData={highlightId}
-                onEndReached={ready ? getNextPage : undefined}
+                onEndReached={showPlaceholder ? undefined : getNextPage}
                 onEndReachedThreshold={0.5}
                 refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={refresh} />}
                 renderItem={renderRecipe}
@@ -171,11 +173,13 @@ export default function RecipeList({
                 contentContainerStyle={styles.content}
                 ListEmptyComponent={emptyComponent}
                 ListFooterComponent={
-                    loading && sections.length > 0 ? <ActivityIndicator style={styles.footerLoader} /> : undefined
+                    !showPlaceholder && loading && sections.length > 0 ? (
+                        <ActivityIndicator style={styles.footerLoader} />
+                    ) : undefined
                 }
             />
 
-            {(isInitialLoading || !ready) && <RecipeListSkeleton />}
+            {showPlaceholder && <RecipeListSkeleton />}
         </View>
     )
 }

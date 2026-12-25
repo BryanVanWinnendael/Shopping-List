@@ -24,6 +24,7 @@ export default function OnlineRecipes() {
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <List
                 loading={states.loading}
+                replacing={states.replacing}
                 error={states.error}
                 ready={settled}
                 refreshing={states.refreshing}
@@ -38,6 +39,7 @@ export default function OnlineRecipes() {
                 <OnlineRecipeSearchBar
                     value={states.query}
                     onChange={actions.updateQuery}
+                    loading={states.replacing}
                     focused={searchFocused}
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => setSearchFocused(false)}

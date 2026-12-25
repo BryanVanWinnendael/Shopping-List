@@ -1,4 +1,4 @@
-import { StyleProp, StyleSheet, TextInput, ViewStyle } from "react-native"
+import { ActivityIndicator, StyleProp, StyleSheet, TextInput, View, ViewStyle } from "react-native"
 import { Search, X } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import Animated, {
@@ -29,6 +29,8 @@ type Props = {
     value: string
     onChange: (text: string) => void
     placeholder: string
+    /** Turns the magnifier into a spinner. */
+    loading?: boolean
     onFocus?: () => void
     onBlur?: () => void
     /** Where the bar ends. Left out, it stops at the one floating button next to it. */
@@ -42,12 +44,15 @@ type Props = {
 }
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1)
+const ICON_IN = FadeIn.duration(120)
+const ICON_OUT = FadeOut.duration(120)
 
 /** The search bar at the bottom of a screen. Goes inside a `KeyboardDock`. */
 export default function SearchBar({
     value,
     onChange,
     placeholder,
+    loading = false,
     onFocus,
     onBlur,
     style,
@@ -88,7 +93,17 @@ export default function SearchBar({
                     </PressableScale>
                 ) : (
                     <>
-                        <Search size={iconSize} strokeWidth={2.2} color={vars.secondaryTextColor} />
+                        <View style={{ width: iconSize, height: iconSize }}>
+                            {loading ? (
+                                <Animated.View key="spinner" entering={ICON_IN} exiting={ICON_OUT} style={styles.icon}>
+                                    <ActivityIndicator size="small" color={vars.accentColor} />
+                                </Animated.View>
+                            ) : (
+                                <Animated.View key="search" entering={ICON_IN} exiting={ICON_OUT} style={styles.icon}>
+                                    <Search size={iconSize} strokeWidth={2.2} color={vars.secondaryTextColor} />
+                                </Animated.View>
+                            )}
+                        </View>
 
                         <TextInput
                             value={value}
@@ -99,6 +114,7 @@ export default function SearchBar({
                             placeholderTextColor={vars.secondaryTextColor}
                             selectionColor={vars.accentColor}
                             returnKeyType="search"
+                            accessibilityState={{ busy: loading }}
                             keyboardAppearance={appearance}
                             style={[styles.input, { color: vars.textColor }]}
                         />
@@ -160,6 +176,11 @@ const styles = StyleSheet.create({
         height: FAB_SIZE,
         justifyContent: "center",
         alignItems: "center",
+    },
+    icon: {
+        ...StyleSheet.absoluteFill,
+        alignItems: "center",
+        justifyContent: "center",
     },
     input: {
         flex: 1,
