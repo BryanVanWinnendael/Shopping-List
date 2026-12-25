@@ -89,7 +89,7 @@ func TestAddToList(t *testing.T) {
 			for id, product := range list.products {
 				names = append(names, product.Name)
 				if product.Name == "milk" {
-					assert.InDelta(t, time.Now().Unix(), product.Date, 5)
+					assert.InDelta(t, time.Now().UnixMilli(), product.Date, 5000, "the app uses milliseconds")
 					assert.Equal(t, ListProduct{Name: "milk", Type: "text", User: "Ann", Date: product.Date, Id: id, Category: "dairy"}, product)
 				}
 			}

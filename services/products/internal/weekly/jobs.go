@@ -60,7 +60,7 @@ func (j Jobs) addToList(ctx context.Context) error {
 			Name:     product.Product,
 			Type:     "text",
 			User:     product.User,
-			Date:     time.Now().Unix(),
+			Date:     time.Now().UnixMilli(),
 			Category: product.Category,
 		})
 		if err != nil {
