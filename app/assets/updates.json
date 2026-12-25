@@ -18,6 +18,24 @@
             },
             {
                 "type": "new",
+                "icon": "recipe",
+                "title": "Cooking mode",
+                "text": "See one big step at a time while the screen stays on. Tap a time in a step to start a timer."
+            },
+            {
+                "type": "new",
+                "icon": "offline",
+                "title": "Works without internet",
+                "text": "Add and remove products in a store without signal. Your list catches up later."
+            },
+            {
+                "type": "new",
+                "icon": "undo",
+                "title": "Undo",
+                "text": "Removed something by accident? Tap undo to put it back."
+            },
+            {
+                "type": "new",
                 "icon": "suggestion",
                 "title": "Suggestions for you",
                 "text": "Your list learns what you add and when, like milk every Monday. You can turn it off in settings."
