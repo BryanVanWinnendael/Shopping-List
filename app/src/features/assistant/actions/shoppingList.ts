@@ -8,6 +8,7 @@ import { Category } from "@/types/generated/models/category"
 import { scaleIngredientName } from "@/features/assistant/actions/amounts"
 import { AiAction } from "@/features/assistant/actions/types"
 import { CATEGORY_ORDER } from "@/features/categories/categoryOrder"
+import { plural } from "@/lib/utils"
 
 const toCategory = (category?: string | null): Category =>
     category && (CATEGORY_ORDER as string[]).includes(category) ? (category as Category) : "remaining"
@@ -15,8 +16,6 @@ const toCategory = (category?: string | null): Category =>
 const norm = (text: string | null | undefined) => (text ?? "").trim().toLowerCase().replace(/\.$/, "")
 
 const listItems = () => Object.values(useProductsListStore.getState().products ?? {})
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /**
  * Finds list items by what the user called them: exact name first, then a

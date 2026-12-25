@@ -11,6 +11,7 @@ import { toRecipeSummary } from "@/features/recipes/recipeActions"
 import { scaleIngredientName } from "@/features/assistant/actions/amounts"
 import { findSavedRecipe, RecipeQuery } from "@/features/assistant/actions/recipeLookup"
 import { ActionContext, AiAction } from "@/features/assistant/actions/types"
+import { plural } from "@/lib/utils"
 
 /**
  * Editing and deleting saved recipes, with the app's own rules:
@@ -140,7 +141,7 @@ export const updateRecipe: AiAction<UpdateArgs, UpdateResult> = {
                 product: item.product ? scaleIngredientName(item.product, factor) : item.product,
             }))
             next.persons = target
-            changed.push(`amounts for ${target} persons`)
+            changed.push(`amounts for ${plural(target, "person")}`)
         } else if (typeof args.persons === "number" && args.persons > 0) {
             next.persons = Math.round(args.persons)
             changed.push("serving size")

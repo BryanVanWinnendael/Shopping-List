@@ -52,6 +52,8 @@ Or start one of them from its folder:
 air -c ../.air.toml
 ```
 
+To run them with example data instead of your own, see the [README of the app](../app/README.md#example-data).
+
 ## Run with Docker
 
 Create the network once, then start a service from its folder:
@@ -93,4 +95,4 @@ The settings with a default are only needed locally: `docker-compose.yml` sets t
 
 ## Backups
 
-Go to `https://base_url/admin/backups` for a zip with the data of all services.
+Go to `/admin/backups` on the address of the API gateway for a zip with the data of all services. Sign in with `ADMIN_USER` and `ADMIN_PASS`.

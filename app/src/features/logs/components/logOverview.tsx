@@ -7,6 +7,7 @@ import { LogFilter } from "@/features/logs/hooks/useLogs"
 import useThemes from "@/theme/useThemes"
 import { formatDuration, LogEntry, usualDuration } from "@/features/logs/logView"
 import { BORDER_RADIUS_FULL, SPACING } from "@/theme/tokens"
+import { plural } from "@/lib/utils"
 
 const BARS = 40
 const BAR_MIN = 4
@@ -19,8 +20,6 @@ const barHeight = (duration: number | null) => {
     const part = Math.log10(Math.min(duration ?? 0, FULL_MS) + 1) / Math.log10(FULL_MS + 1)
     return BAR_MIN + part * (BAR_MAX - BAR_MIN)
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /** How things are going at a glance: errors, the usual speed, and the last requests as bars. */
 export const Overview = memo(function Overview({ entries }: { entries: LogEntry[] }) {

@@ -1,7 +1,7 @@
 # Shopping List - Products µS
 
 - **Search**: searches the products of the store.
-- **Weekly products**: adds them to the shopping list on a schedule and sends a reminder.
+- **Weekly products**: adds them to the shopping list on a schedule. Also reminds everybody of products that stay on the list.
 - **Categories**: predicts the category of a product with a model trained on known products.
 - **Suggestions**: remembers on which days each user added which product, and suggests what they probably want to add today.
 
@@ -9,8 +9,10 @@ See the [README of the services](../README.md) for how to run and test it.
 
 ## Files
 
-- `data/products.csv`: the products that can be searched.
-- `data/categories.csv`: known products with their category, used to train the model. `data/model.pkl` is created from it when it does not exist.
+These aren't in the repository, so add them yourself:
+
+- `data/products.csv`: the products that can be searched, with the columns `PID,Name,Brand,Category,Image`.
+- `data/categories.csv`: known products with their category, with the columns `Item,Category`. The model is trained with it, and saved in `data/model.pkl`.
 - `serviceAccountKey.json`: needed to add the weekly products to the list. Create it at Firebase Console → Project Settings → Service accounts → Firebase Admin SDK → Generate new private key.
 
 ## Settings
