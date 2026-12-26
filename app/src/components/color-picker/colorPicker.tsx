@@ -17,7 +17,7 @@ import { Check } from "lucide-react-native"
 import * as Haptics from "expo-haptics"
 import useScrub, { THUMB_SIZE } from "@/components/color-picker/useScrub"
 import useThemes from "@/theme/useThemes"
-import { hexToHsv, hsvToHex, onColor } from "@/theme/color"
+import { clamp01, hexToHsv, hsvToHex, onColor } from "@/theme/color"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, COLOR_PRESETS, MOTION, SPACING } from "@/theme/tokens"
 
 type Preset = { name: string; hex: string }
@@ -124,7 +124,7 @@ export default function ColorPicker({ value, onChange, presets = COLOR_PRESETS, 
 
     // VoiceOver can't drag, so the same three values also move in steps.
     const step = (target: SharedValue<number>, amount: number) => {
-        const next = Math.min(Math.max(target.get() + amount, 0), 1)
+        const next = clamp01(target.get() + amount)
         const at = (current: SharedValue<number>) => (current === target ? next : current.get())
         const hex = hsvToHex(at(hue), at(saturation), 1 - at(shade))
 

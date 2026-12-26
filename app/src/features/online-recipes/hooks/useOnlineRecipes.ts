@@ -107,7 +107,8 @@ export default function useOnlineRecipes(requestedQuery?: string, requestId?: st
                 setMaxPages(response.maxPages)
                 setTotalRecipes(response.totalRecipes)
                 setHeaderText("online-recipes", `${response.totalRecipes} Recipes`)
-                setRecipes((previous) => (isFirst ? response.recipes : [...previous, ...response.recipes]))
+                const found = response.recipes ?? []
+                setRecipes((previous) => (isFirst ? found : [...previous, ...found]))
             } finally {
                 if (isLatest()) {
                     setLoadingState(false)

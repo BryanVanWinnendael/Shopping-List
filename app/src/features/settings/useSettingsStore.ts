@@ -62,7 +62,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
             ])
 
         const next: Partial<Settings> = { user, customThemes, aColorUse, userColors, suggestionsEnabled }
-        if (fontSize !== null) next.fontSize = parseInt(fontSize, 10)
+        if (fontSize !== null) next.fontSize = parseInt(fontSize, 10) || DEFAULT_FONT_SIZE
         if (theme !== null) next.theme = theme
         // Its custom theme is gone.
         if (theme?.startsWith("custom:") && !findCustomTheme(customThemes, theme)) next.theme = "light"

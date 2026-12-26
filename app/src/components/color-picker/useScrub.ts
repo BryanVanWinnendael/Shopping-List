@@ -9,6 +9,7 @@ import {
     withSpring,
     withTiming,
 } from "react-native-reanimated"
+import { clamp01 } from "@/theme/color"
 
 export const THUMB_SIZE = 32
 const RADIUS = THUMB_SIZE / 2
@@ -49,8 +50,8 @@ export default function useScrub({ x, y, onStart, onEnd }: Options) {
         // The thumb stays inside the surface, so its travel is one thumb shorter.
         const travelX = width.get() - THUMB_SIZE
         const travelY = height.get() - THUMB_SIZE
-        fingerX.set(travelX > 0 ? Math.min(Math.max((touchX - RADIUS) / travelX, 0), 1) : 0)
-        fingerY.set(travelY > 0 ? Math.min(Math.max((touchY - RADIUS) / travelY, 0), 1) : 0)
+        fingerX.set(travelX > 0 ? clamp01((touchX - RADIUS) / travelX) : 0)
+        fingerY.set(travelY > 0 ? clamp01((touchY - RADIUS) / travelY) : 0)
     }
 
     const gesture = Gesture.Pan()
@@ -88,8 +89,9 @@ export default function useScrub({ x, y, onStart, onEnd }: Options) {
                 : null,
         (position) => {
             if (!position) return
-            x.set(position.x)
-            y.set(position.y)
+            // Moving fast while the thumb still catches up would carry it past the edge.
+            x.set(clamp01(position.x))
+            y.set(clamp01(position.y))
         }
     )
 

@@ -76,7 +76,7 @@ func TestList(t *testing.T) {
 		"Given no results, Then the list is empty": {"/search?query=x", http.StatusOK, `<div class="noresult"></div>`,
 			contracts.GetOnlineRecipesResponse{Page: 1, Recipes: []models.OnlineRecipe{}}},
 		"Given an error page after the last one, Then there are no recipes": {"/search?query=x&page=9", http.StatusInternalServerError, `Oops`,
-			contracts.GetOnlineRecipesResponse{Page: 9}},
+			contracts.GetOnlineRecipesResponse{Page: 9, Recipes: []models.OnlineRecipe{}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			api, _ := setup(t, tc.status, tc.page)
@@ -105,6 +105,13 @@ func TestDetails(t *testing.T) {
 		recipe := testkit.OK[models.OnlineRecipeDetails](t, api, http.MethodGet, "/details?url="+website.URL, "")
 		assert.Zero(t, recipe.Time)
 		assert.Zero(t, recipe.Persons)
+	})
+
+	t.Run("Given a page without ingredients and steps, Then both lists are empty", func(t *testing.T) {
+		api, website := setup(t, http.StatusOK, `<h1 itemprop="name">Tips</h1>`)
+		recipe := testkit.OK[models.OnlineRecipeDetails](t, api, http.MethodGet, "/details?url="+website.URL, "")
+		assert.Equal(t, []string{}, recipe.Ingredients)
+		assert.Equal(t, []string{}, recipe.Instructions)
 	})
 }
 

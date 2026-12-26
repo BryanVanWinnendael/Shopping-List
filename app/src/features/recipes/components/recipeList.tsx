@@ -73,6 +73,10 @@ export default function RecipeList({
     const { count: filterCount, clear: clearFilter } = useRecipesFilter()
 
     const showPlaceholder = !ready || replacing
+    const rows = showPlaceholder ? NO_ROWS : sections
+    // For the timers below: the list can change while they wait.
+    const rowsRef = useRef(rows)
+    rowsRef.current = rows
 
     // After creating a recipe, bring it into view: wait for the create sheet to
     // slide away, scroll smoothly to the new card, then ring it for a moment so
@@ -82,15 +86,20 @@ export default function RecipeList({
     useEffect(() => {
         if (!lastCreatedId) return
 
-        const index = sections.findIndex((item) => item.type === "recipe" && item.recipe.id === lastCreatedId)
+        const findRow = (list: RecipeListRow[]) =>
+            list.findIndex((item) => item.type === "recipe" && item.recipe.id === lastCreatedId)
+        const isListed = findRow(sections) >= 0
         // Consume it right away so it only ever fires once. The timer lives in a
         // ref, so the re-run this causes doesn't cancel the pending scroll.
         clearLastCreated()
-        if (index < 0) return
+        if (!isListed) return
 
         const id = lastCreatedId
         if (scrollTimer.current) clearTimeout(scrollTimer.current)
         scrollTimer.current = setTimeout(() => {
+            const index = findRow(rowsRef.current)
+            // The list throws for a row that it doesn't have.
+            if (index < 0) return
             flatListRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.3 })
             setHighlightId(id)
         }, SHEET_CLOSE_DELAY)
@@ -112,7 +121,8 @@ export default function RecipeList({
             offset: info.averageItemLength * info.index,
             animated: true,
         })
-        setTimeout(() => {
+        scrollTimer.current = setTimeout(() => {
+            if (info.index >= rowsRef.current.length) return
             flatListRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 })
         }, 300)
     }, [])
@@ -157,7 +167,7 @@ export default function RecipeList({
         <View style={styles.container}>
             <FlatList
                 ref={flatListRef}
-                data={showPlaceholder ? NO_ROWS : sections}
+                data={rows}
                 keyExtractor={keyExtractor}
                 initialNumToRender={INITIAL_ROWS}
                 maxToRenderPerBatch={INITIAL_ROWS}

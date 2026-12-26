@@ -1,5 +1,10 @@
 type Hsv = { h: number; s: number; v: number }
 
+export function clamp01(value: number) {
+    "worklet"
+    return Math.min(Math.max(value, 0), 1)
+}
+
 /** Red, green and blue from 0 to 255. Reads #RGB, #RRGGBB and #RRGGBBAA. */
 function hexToRgb(hex: string) {
     "worklet"
@@ -31,11 +36,12 @@ export function hexToHsv(hex: string): Hsv {
     return { h: h / 6, s: max === 0 ? 0 : range / max, v: max / 255 }
 }
 
+/** Values outside 0 to 1 are held at the edge: a color that isn't valid crashes an animated style. */
 export function hsvToHex(h: number, s: number, v: number) {
     "worklet"
     const channel = (offset: number) => {
         const k = (offset + h * 6) % 6
-        const value = v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))
+        const value = clamp01(v) * (1 - clamp01(s) * Math.max(0, Math.min(k, 4 - k, 1)))
         return Math.round(value * 255)
             .toString(16)
             .padStart(2, "0")

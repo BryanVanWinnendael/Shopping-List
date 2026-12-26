@@ -62,7 +62,8 @@ export const getOnlineRecipe: AiAction<{ url?: string }> = {
     async run({ url }, context) {
         const details = await onlineDetails(url, context.openOnlineRecipe)
         if (!details) return { error: "No online recipe is open and no url was given." }
-        const { title, ingredients, instructions, persons, time, image, source } = details
+        const { title, instructions, persons, time, image, source } = details
+        const ingredients = details.ingredients ?? []
         return {
             title,
             ingredients,
