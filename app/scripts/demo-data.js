@@ -121,13 +121,18 @@ async function fillServices() {
     }
 }
 
+const LOG_USERS = [USER, "Emma"]
+const REQUESTS_PER_SESSION = 9
+
 /** Every request is logged by the gateway, and by the service that did the work. */
 async function fillLogs() {
     await send(LOGS_URL, "DELETE")
 
     let time = Date.now()
     const logs = []
-    for (const { minutesAgo, method, path, service, duration, status = 200, sent, received } of requests) {
+    for (const [index, request] of requests.entries()) {
+        const { minutesAgo, method, path, service, duration, status = 200, sent, received } = request
+        const session = Math.floor(index / REQUESTS_PER_SESSION)
         time -= minutesAgo * 60_000
         const traceId = randomUUID()
         const gatewaySpan = randomUUID()
@@ -144,6 +149,10 @@ async function fillLogs() {
             const log = {
                 ...step,
                 traceId,
+                // Like in the real logs, only the gateway knows them.
+                ...(step.parentSpanId
+                    ? {}
+                    : { user: LOG_USERS[session % LOG_USERS.length], sessionId: `demo-${session}` }),
                 httpMethod: method,
                 dateTime: new Date(time).toISOString(),
                 error: status >= 400,

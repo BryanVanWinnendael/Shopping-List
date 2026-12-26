@@ -10,8 +10,10 @@ import (
 
 // trace is one request, with the spans of all services that worked on it.
 type trace struct {
-	id    string
-	spans []*models.SpanNode
+	id      string
+	spans   []*models.SpanNode
+	user    string
+	session string
 }
 
 // span returns the span with that ID, and adds it when it is new.
@@ -40,6 +42,14 @@ func (t *trace) add(log models.Log) {
 		span.ParentSpanID = *log.ParentSpanId
 		parent := t.span(span.ParentSpanID)
 		parent.Children = append(parent.Children, span)
+	}
+
+	// Only the service that the app called knows them.
+	if log.User != nil {
+		t.user = *log.User
+	}
+	if log.SessionId != nil {
+		t.session = *log.SessionId
 	}
 
 	if log.Phase != nil {
@@ -72,7 +82,7 @@ func buildTraces(logs []models.Log) []*models.Trace {
 				roots = append(roots, span)
 			}
 		}
-		result = append(result, &models.Trace{TraceID: trace.id, Roots: roots})
+		result = append(result, &models.Trace{TraceID: trace.id, Roots: roots, User: trace.user, SessionID: trace.session})
 	}
 
 	slices.SortStableFunc(result, func(a, b *models.Trace) int {
@@ -104,7 +114,7 @@ func searchTraces(logs []models.Log, query string) []models.Log {
 
 func matches(log models.Log, query string) bool {
 	values := []string{log.Text, log.Service, log.TraceId, log.DateTime}
-	for _, value := range []*string{log.Path, log.SpanId, log.ParentSpanId, (*string)(log.HttpMethod), log.Phase} {
+	for _, value := range []*string{log.Path, log.SpanId, log.ParentSpanId, (*string)(log.HttpMethod), log.Phase, log.User, log.SessionId} {
 		if value != nil {
 			values = append(values, *value)
 		}

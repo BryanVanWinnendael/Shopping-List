@@ -14,7 +14,7 @@ import (
 
 const (
 	// maxLogs is how many logs are kept. The oldest ones go first.
-	maxLogs = 300
+	maxLogs = 1000
 	// spareLogs is how many more can be in the file, so it isn't written again for every log.
 	spareLogs = 100
 )

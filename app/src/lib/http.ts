@@ -2,6 +2,7 @@ import { API_GATEWAY, API_KEY } from "@env"
 import axios from "axios"
 import qs from "qs"
 import { AppErrorCode, toErrorCode } from "@/lib/errors"
+import { getSession } from "@/lib/session"
 import { showError } from "@/lib/toast"
 
 const TIMEOUT_MS = 30_000
@@ -32,7 +33,10 @@ export async function request<Response>(
     { url, method = "GET", body, params, timeout = TIMEOUT_MS }: RequestOptions,
     onError?: string | ErrorHandler
 ): Promise<Response | null> {
-    const headers: Record<string, string> = { Authorization: API_KEY }
+    const { id, user } = getSession()
+    const headers: Record<string, string> = { Authorization: API_KEY, "X-Session-ID": id }
+    // Escaped, since a header can't have every character.
+    if (user) headers["X-User"] = encodeURIComponent(user)
     if (!(body instanceof FormData)) headers["Content-Type"] = "application/json"
 
     try {

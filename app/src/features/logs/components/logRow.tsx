@@ -12,18 +12,20 @@ const BADGE = 38
 
 type Props = {
     entry: LogEntry
-    /** First and last of the day round off the card the rows form together. */
+    /** The first and last round off the card that the rows form together. */
     first: boolean
     last: boolean
+    /** Says who did it, for when the rows of everyone are together. */
+    showUser?: boolean
     onPress: (entry: LogEntry) => void
 }
 
-function LogRow({ entry, first, last, onPress }: Props) {
+function LogRow({ entry, first, last, showUser, onPress }: Props) {
     const { vars } = useThemes()
     const { Icon, tint } = getServiceStyle(entry.service)
 
     const params = entry.params.map(([name, value]) => `${name}=${value}`).join(" ")
-    const details = [entry.method, formatClock(entry.time), params].filter(Boolean).join(" · ")
+    const details = [entry.method, formatClock(entry.time), showUser && entry.user, params].filter(Boolean).join(" · ")
     const duration = formatDuration(entry.duration)
 
     return (
@@ -34,6 +36,7 @@ function LogRow({ entry, first, last, onPress }: Props) {
                 accessibilityLabel={[
                     entry.title,
                     entry.error && "failed",
+                    showUser && entry.user && `by ${entry.user}`,
                     entry.service,
                     entry.method,
                     formatClock(entry.time),

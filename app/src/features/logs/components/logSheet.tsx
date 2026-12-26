@@ -136,7 +136,13 @@ function Details({ entry }: { entry: LogEntry }) {
                 </View>
 
                 <Text selectable style={[styles.id, { color: vars.secondaryTextColor }]}>
-                    Trace {entry.id}
+                    {[
+                        entry.user && `By ${entry.user}`,
+                        entry.sessionId && `Session ${entry.sessionId}`,
+                        `Trace ${entry.id}`,
+                    ]
+                        .filter(Boolean)
+                        .join("\n")}
                 </Text>
             </ScrollView>
         </View>

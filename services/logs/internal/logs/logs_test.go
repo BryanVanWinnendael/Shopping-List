@@ -24,6 +24,7 @@ const (
 	gatewayRequest  = `{"text":"in","service":"Gateway","traceId":"t1","spanId":"a","phase":"REQUEST","path":"/api/x","dateTime":"2026-12-21T10:00:00Z"}`
 	gatewayResponse = `{"text":"out","service":"Gateway","traceId":"t1","spanId":"a","phase":"RESPONSE","statusCode":500,"error":true}`
 	recipesRequest  = `{"text":"in","service":"Recipes","traceId":"t1","spanId":"b","parentSpanId":"a","phase":"REQUEST"}`
+	userRequest     = `{"text":"in","service":"Gateway","traceId":"t3","spanId":"d","phase":"REQUEST","user":"Zoë","sessionId":"s1"}`
 	laterRequest    = `{"text":"in","service":"Gateway","traceId":"t2","spanId":"c","phase":"REQUEST","dateTime":"2026-12-21T11:00:00Z"}`
 )
 
@@ -56,6 +57,20 @@ func TestTraces(t *testing.T) {
 		assert.Equal(t, 500, *root.Response.StatusCode)
 		require.Len(t, root.Children, 1)
 		assert.Equal(t, "Recipes", root.Children[0].Service)
+	})
+
+	t.Run("Given a user and session in one log, Then the whole request has them", func(t *testing.T) {
+		api, _ := setup(t, userRequest, `{"text":"in","service":"Recipes","traceId":"t3","spanId":"e","parentSpanId":"d","phase":"REQUEST"}`)
+		trace := getLogs(t, api, "/").Traces[0]
+		assert.Equal(t, "Zoë", trace.User)
+		assert.Equal(t, "s1", trace.SessionID)
+	})
+
+	t.Run("Given a request of an older app, Then the answer looks like before", func(t *testing.T) {
+		api, _ := setup(t, gatewayRequest)
+		answer := api.Call(http.MethodGet, "/", "").Body.String()
+		assert.NotContains(t, answer, "user")
+		assert.NotContains(t, answer, "sessionId")
 	})
 
 	t.Run("Given a log without a span, Then it gets a span of its own", func(t *testing.T) {
@@ -109,6 +124,11 @@ func TestSearch(t *testing.T) {
 			assert.Equal(t, traces, found)
 		})
 	}
+
+	t.Run("Given the name of a user, Then only the requests of that user are shown", func(t *testing.T) {
+		api, _ := setup(t, gatewayRequest, userRequest)
+		assert.Equal(t, 1, getLogs(t, api, "/search?query=zo%C3%AB").TotalTraces)
+	})
 
 	t.Run("Given a match in one log, Then the whole request is shown", func(t *testing.T) {
 		root := getLogs(t, api, "/search?query=recipes").Traces[0].Roots[0]

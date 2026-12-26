@@ -4,9 +4,12 @@ import Skeleton, { RowGroupSkeleton } from "@/components/skeleton"
 import { Card } from "@/components/ui"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, SPACING } from "@/theme/tokens"
 
-const CHIPS = [64, 92, 84, 120]
+const CHIP_ROWS = [
+    [92, 100, 104],
+    [64, 92, 84, 120],
+]
 
-/** Has the same sizes as Overview, Filters and the rows of one day. */
+/** Has the same sizes as Overview, Users, Filters and the rows of one day. */
 export default function LogListSkeleton({ top }: { top: number }) {
     return (
         <ScreenPlaceholder top={top}>
@@ -18,9 +21,13 @@ export default function LogListSkeleton({ top }: { top: number }) {
                 <Skeleton delay={120} style={styles.bars} />
             </Card>
 
-            <View style={styles.chips}>
-                {CHIPS.map((width, index) => (
-                    <Skeleton key={width} delay={index * 60} style={[styles.chip, { width }]} />
+            <View style={styles.chipRows}>
+                {CHIP_ROWS.map((widths, row) => (
+                    <View key={row} style={styles.chips}>
+                        {widths.map((width, index) => (
+                            <Skeleton key={width} delay={index * 60} style={[styles.chip, { width }]} />
+                        ))}
+                    </View>
                 ))}
             </View>
 
@@ -56,10 +63,13 @@ const styles = StyleSheet.create({
         borderRadius: BORDER_RADIUS_M,
         borderCurve: "continuous",
     },
+    chipRows: {
+        gap: SPACING.m,
+        paddingVertical: SPACING.m,
+    },
     chips: {
         flexDirection: "row",
         gap: SPACING.s,
-        paddingVertical: SPACING.m,
     },
     chip: {
         height: 44,

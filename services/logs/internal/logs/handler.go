@@ -65,6 +65,8 @@ func (h handler) create(c echo.Context) error {
 		Path:                   optional.Text(request.Path),
 		HttpMethod:             optional.Text((*models.Action)(request.HttpMethod)),
 		Error:                  request.Error,
+		User:                   optional.Text(request.User),
+		SessionId:              optional.Text(request.SessionId),
 	}
 
 	return server.Reply(c, contracts.CreateLogResponse{

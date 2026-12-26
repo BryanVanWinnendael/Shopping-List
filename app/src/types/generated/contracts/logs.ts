@@ -33,6 +33,8 @@ export interface CreateLogRequest {
   parentSpanId?: string | null
   phase?: string | null
   error?: boolean | null
+  user?: string | null
+  sessionId?: string | null
 }
 
 export type CreateLogResponse = Log

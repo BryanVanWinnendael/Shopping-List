@@ -24,7 +24,7 @@ type message struct {
 func TestJSON(t *testing.T) {
 	t.Run("Given a body, Then it is sent with the token and the trace", func(t *testing.T) {
 		service := testkit.NewFake(t, http.StatusOK, `{"text":"hello"}`)
-		ctx := trace.NewContext(t.Context(), trace.Span{TraceID: "trace", ID: "span"})
+		ctx := trace.NewContext(t.Context(), trace.Span{TraceID: "trace", ID: "span", User: "Zoë"})
 
 		var answer message
 		err := httpclient.New(time.Second, "secret").JSON(ctx, http.MethodPut, service.URL+"/a?b=c", message{"hi"}, &answer)
@@ -38,6 +38,7 @@ func TestJSON(t *testing.T) {
 		assert.Equal(t, "Bearer secret", request.Header.Get("Authorization"))
 		assert.Equal(t, "trace", request.Header.Get(trace.TraceIDHeader))
 		assert.Equal(t, "span", request.Header.Get(trace.SpanIDHeader))
+		assert.Empty(t, request.Header.Get(trace.UserHeader), "other websites don't need the name")
 	})
 
 	t.Run("Given no token or trace, Then they are not sent", func(t *testing.T) {

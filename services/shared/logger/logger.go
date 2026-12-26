@@ -53,7 +53,7 @@ func Saves(path string) bool {
 func (l *Logger) Log(ctx context.Context, entry Entry) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	span := trace.FromContext(ctx)
-	l.print(entry, now, span.TraceID)
+	l.print(entry, now, span)
 
 	if !Saves(entry.Path) {
 		return
@@ -79,6 +79,8 @@ func (l *Logger) Log(ctx context.Context, entry Entry) {
 		ResponseBody:     &entry.ResponseBody,
 		ResponseBodySize: &responseSize,
 		Error:            &entry.IsError,
+		User:             &span.User,
+		SessionId:        &span.SessionID,
 	}
 
 	go func() {
@@ -91,7 +93,7 @@ func (l *Logger) Log(ctx context.Context, entry Entry) {
 	}()
 }
 
-func (l *Logger) print(entry Entry, now, traceID string) {
+func (l *Logger) print(entry Entry, now string, span trace.Span) {
 	level := blue("[INFO " + l.service + "]")
 	if entry.IsError {
 		level = red("[ERROR " + l.service + "]")
@@ -104,7 +106,13 @@ func (l *Logger) print(entry Entry, now, traceID string) {
 	milliseconds := int(entry.Duration.Milliseconds())
 	duration := grade(milliseconds, 501, 1001)(fmt.Sprintf("%dms", milliseconds))
 
-	fmt.Printf("%s %s | %s %s | %s | %s | %s\n", level, now, cyan(entry.Method), entry.Path, status, duration, traceID)
+	user := span.User
+	if user == "" {
+		user = "-"
+	}
+
+	fmt.Printf("%s %s | %s %s | %s | %s | %s | %s\n",
+		level, now, cyan(entry.Method), entry.Path, status, duration, user, span.TraceID)
 }
 
 func megabytes(bytes int64) float64 {
