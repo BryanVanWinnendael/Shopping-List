@@ -83,7 +83,7 @@ export async function findRecipe({ recipeId, recipeTitle }: RecipeQuery, context
                     id: null,
                     title: online.title,
                     persons: online.persons ?? null,
-                    ingredients: online.ingredients.map((item) => item.trim()).filter(Boolean),
+                    ingredients: (online.ingredients ?? []).map((item) => item.trim()).filter(Boolean),
                     image: online.image || null,
                     source: online.source || null,
                     time: online.time || null,

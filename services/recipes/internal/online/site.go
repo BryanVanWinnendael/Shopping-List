@@ -76,7 +76,7 @@ func (s *Site) list(ctx context.Context, url string, page int, isFirst bool) (*c
 		return &contracts.GetOnlineRecipesResponse{Page: page, Recipes: []models.OnlineRecipe{}}, nil
 	}
 
-	var recipes []models.OnlineRecipe
+	recipes := []models.OnlineRecipe{}
 	document.Find("div.info.clearfix").Each(func(_ int, info *goquery.Selection) {
 		link := info.Find("h2 a")
 		if href, ok := link.Attr("href"); ok {
@@ -118,7 +118,7 @@ func (s *Site) Details(ctx context.Context, url string) (*contracts.GetOnlineRec
 		return strings.TrimSpace(document.Find(`[itemprop="` + name + `"]`).First().Text())
 	}
 	items := func(name string) []string {
-		var items []string
+		items := []string{}
 		document.Find(`li[itemprop="` + name + `"]`).Each(func(_ int, item *goquery.Selection) {
 			if item := text(item); item != "" {
 				items = append(items, item)

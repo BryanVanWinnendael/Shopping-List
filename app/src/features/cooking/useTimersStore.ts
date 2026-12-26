@@ -87,7 +87,7 @@ export const useTimersStore = create<TimersState>((set, get) => ({
 
 /** The iPhone keeps counting when the app is closed, so the app has to know its timers when it opens again. */
 async function restoreTimers() {
-    const saved = await readJson<TimersState["timers"]>(STORAGE_KEY, {}).catch(() => ({}))
+    const saved = await readJson<TimersState["timers"]>(STORAGE_KEY, {})
     const running = Object.values<Timer>(saved).filter((timer) => !isDone(timer))
 
     useTimersStore.setState(({ timers }) => ({

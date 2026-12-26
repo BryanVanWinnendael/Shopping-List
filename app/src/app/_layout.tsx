@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics"
 import { PressablesConfig } from "pressto"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import Toast from "react-native-toast-message"
+import ErrorScreen from "@/components/errorScreen"
 import SheetBackdrop from "@/components/bottom-sheet/sheetBackdrop"
 import { useBottomSheet } from "@/components/bottom-sheet/useBottomSheet"
 import PhotoFlight from "@/components/photo-flight/photoFlight"
@@ -24,6 +25,11 @@ import UsersSheet from "@/features/users/components/usersSheet"
 import { useNetworkMonitor } from "@/hooks/useNetworkMonitor"
 import { useShake } from "@/hooks/useShake"
 import useThemes from "@/theme/useThemes"
+
+// A mistake on one screen shows an error there, and the menu keeps working. Outside the screens it takes the place of
+// the whole app.
+export const unstable_settings = { screenErrorBoundary: ErrorScreen }
+export { ErrorScreen as ErrorBoundary }
 
 const softHaptic = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)

@@ -55,7 +55,9 @@ export default function CookingMode({ recipe, page, setPage, onClose, onFinish }
 
     useEffect(() => () => useTimersStore.getState().clearDone(), [])
 
-    const goTo = (next: number) => {
+    const goTo = (wanted: number) => {
+        // A timer can be of a step that the recipe no longer has.
+        const next = Math.min(Math.max(wanted, 0), steps.length)
         // The page counts at once, so quick taps don't have to wait for the scrolling.
         isSwiping.set(false)
         shownPage.set(next)

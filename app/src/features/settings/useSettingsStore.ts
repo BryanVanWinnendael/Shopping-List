@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import * as storage from "@/features/settings/storage"
 import { getUser, setUser } from "@/features/users/storage"
+import { setSessionUser } from "@/lib/session"
 import { findCustomTheme } from "@/theme/customTheme"
 import { DEFAULT_ACOLOR, DEFAULT_FONT_SIZE, LEGACY_DEFAULT_ACOLOR } from "@/theme/tokens"
 import { AColorUse, CustomTheme, ThemeId, User, UserColorSettings } from "@/types"
@@ -61,8 +62,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
                 storage.getSuggestionsEnabled(),
             ])
 
+        setSessionUser(user)
         const next: Partial<Settings> = { user, customThemes, aColorUse, userColors, suggestionsEnabled }
-        if (fontSize !== null) next.fontSize = parseInt(fontSize, 10)
+        if (fontSize !== null) next.fontSize = parseInt(fontSize, 10) || DEFAULT_FONT_SIZE
         if (theme !== null) next.theme = theme
         // Its custom theme is gone.
         if (theme?.startsWith("custom:") && !findCustomTheme(customThemes, theme)) next.theme = "light"
@@ -73,6 +75,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     },
 
     setUser: async (user) => {
+        setSessionUser(user)
         set({ user })
         await setUser(user)
     },

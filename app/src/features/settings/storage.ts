@@ -21,30 +21,38 @@ export const setFontSize = (size: number) => AsyncStorage.setItem(FONT_SIZE_KEY,
 export const getTheme = () => AsyncStorage.getItem(THEME_KEY) as Promise<ThemeId | null>
 export const setTheme = (theme: ThemeId) => AsyncStorage.setItem(THEME_KEY, theme)
 
+// A color that isn't valid crashes an animated style, so those are left out when reading.
 const HEX = /^#[0-9a-f]{6}$/i
+const isColor = (value: unknown): value is string => typeof value === "string" && HEX.test(value)
 
 const isCustomTheme = (value: Partial<CustomTheme> | null): value is CustomTheme =>
     !!value &&
     typeof value.id === "string" &&
     value.id.startsWith("custom:") &&
     typeof value.name === "string" &&
-    HEX.test(value.background ?? "") &&
-    HEX.test(value.accent ?? "") &&
-    (value.surface === null || HEX.test(value.surface ?? ""))
+    isColor(value.background) &&
+    isColor(value.accent) &&
+    (value.surface === null || isColor(value.surface))
 
 export const getCustomThemes = async (): Promise<CustomTheme[]> => {
-    const stored = await readJson<unknown>(CUSTOM_THEMES_KEY, []).catch(() => [])
+    const stored = await readJson<unknown>(CUSTOM_THEMES_KEY, [])
     return Array.isArray(stored) ? stored.filter(isCustomTheme) : []
 }
 export const setCustomThemes = (themes: CustomTheme[]) => saveJson(CUSTOM_THEMES_KEY, themes)
 
-export const getAColor = () => AsyncStorage.getItem(ACOLOR_KEY)
+export const getAColor = async () => {
+    const stored = await AsyncStorage.getItem(ACOLOR_KEY)
+    return isColor(stored) ? stored : null
+}
 export const setAColor = (color: string) => AsyncStorage.setItem(ACOLOR_KEY, color)
 
 export const getAColorUse = () => readJson(ACOLORUSE_KEY, DEFAULT_ACOLORUSE)
 export const setAColorUse = (aColorUse: AColorUse) => saveJson(ACOLORUSE_KEY, aColorUse)
 
-export const getUserColors = () => readJson(USER_COLORS_KEY, DEFAULT_USER_COLORS)
+export const getUserColors = async (): Promise<UserColorSettings> => {
+    const { enabled, colors } = await readJson(USER_COLORS_KEY, DEFAULT_USER_COLORS)
+    return { enabled, colors: Object.fromEntries(Object.entries(colors ?? {}).filter(([, color]) => isColor(color))) }
+}
 export const setUserColors = (userColors: UserColorSettings) => saveJson(USER_COLORS_KEY, userColors)
 
 export const getSuggestionsEnabled = async () => (await AsyncStorage.getItem(SUGGESTIONS_KEY)) !== "false"

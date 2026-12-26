@@ -9,8 +9,15 @@ import { Trace } from "@/types/generated/models/trace"
 /** "all", "errors", "slow", or the name of a service. */
 export type LogFilter = string
 
-// The server keeps 300 lines, so everything fits in a few pages.
-const MAX_PAGES = 10
+/** The user of logs that nobody is known for: of an older version of the app, or the server itself. */
+export const UNKNOWN_USER = ""
+
+export type LogUser = { user: string; count: number }
+
+const userOf = (entry: LogEntry) => entry.user ?? UNKNOWN_USER
+
+// The server keeps 1000 lines, so everything fits in a few pages.
+const MAX_PAGES = 20
 
 const matches = (entry: LogEntry, filter: LogFilter) => {
     if (filter === "all") return true
@@ -29,6 +36,8 @@ export function useLogs() {
     const [deleting, setDeleting] = useState(false)
     const [query, setQuery] = useState("")
     const [filter, setFilter] = useState<LogFilter>("all")
+    // Null shows everyone.
+    const [user, setUser] = useState<string | null>(null)
 
     const requestRef = useRef(0)
     const hasEntries = useRef(false)
@@ -100,6 +109,7 @@ export function useLogs() {
             requestRef.current++
             setLoading(false)
             setFilter("all")
+            setUser(null)
             show([])
         } finally {
             setDeleting(false)
@@ -109,14 +119,30 @@ export function useLogs() {
     // Typing stays smooth; the list follows a moment later.
     const search = useDeferredValue(query).trim().toLowerCase()
 
-    const found = useMemo(
+    const matched = useMemo(
         () => (search ? entries.filter((entry) => entry.searchText.includes(search)) : entries),
         [entries, search]
+    )
+
+    /** Everyone in the logs, always in the same order. Empty when no user is known at all. */
+    const users = useMemo((): LogUser[] => {
+        const names = [...new Set(entries.map(userOf))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b))
+        return names.some(Boolean)
+            ? names.map((name) => ({ user: name, count: matched.filter((entry) => userOf(entry) === name).length }))
+            : []
+    }, [entries, matched])
+
+    const [ofUser, found] = useMemo(
+        () =>
+            user === null
+                ? [entries, matched]
+                : [entries, matched].map((list) => list.filter((entry) => userOf(entry) === user)),
+        [entries, matched, user]
     )
     const visible = useMemo(() => found.filter((entry) => matches(entry, filter)), [found, filter])
 
     return {
-        states: { entries, found, visible, loading, error, refreshing, deleting, query, filter },
-        actions: { refresh, deleteLogs, setQuery, setFilter },
+        states: { entries, users, user, ofUser, found, visible, loading, error, refreshing, deleting, query, filter },
+        actions: { refresh, deleteLogs, setQuery, setFilter, setUser },
     }
 }

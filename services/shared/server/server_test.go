@@ -143,6 +143,27 @@ func TestLogging(t *testing.T) {
 		assert.Equal(t, "Test", in.Service)
 	})
 
+	t.Run("Given a user and session, Then they are logged", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodPost, "/recipes", http.NoBody)
+		request.Header.Set(trace.UserHeader, "Zo%C3%AB%20B")
+		request.Header.Set(trace.SessionIDHeader, "session")
+		api.Do(request)
+
+		for _, log := range receive(t) {
+			assert.Equal(t, "Zoë B", *log.User)
+			assert.Equal(t, "session", *log.SessionId)
+		}
+	})
+
+	t.Run("Given an older app or a broken name, Then no user is logged", func(t *testing.T) {
+		for _, user := range []string{"", "%"} {
+			request := httptest.NewRequest(http.MethodPost, "/recipes", http.NoBody)
+			request.Header.Set(trace.UserHeader, user)
+			assert.Equal(t, http.StatusOK, api.Do(request).Code)
+			assert.Empty(t, *receive(t)["REQUEST"].User)
+		}
+	})
+
 	t.Run("Given a body, Then it is logged and can still be read", func(t *testing.T) {
 		assert.JSONEq(t, `{"a":1}`, api.Call(http.MethodPost, "/recipes", `{"a":1}`).Body.String())
 		assert.Equal(t, `{"a":1}`, *receive(t)["REQUEST"].RequestBody)

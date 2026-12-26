@@ -32,6 +32,9 @@ export type LogStep = {
 /** One request of the app, with every service that worked on it. */
 export type LogEntry = {
     id: string
+    /** Who did it. Null when it isn't known, like in older versions of the app. */
+    user: string | null
+    sessionId: string | null
     title: string
     params: [name: string, value: string][]
     method: string | null
@@ -162,7 +165,7 @@ const childrenByStart = (node: SpanNode): SpanNode => {
     }
 }
 
-function toLogEntry(trace: Trace): LogEntry | null {
+function toLogEntry(trace: Trace, user: string | null): LogEntry | null {
     const timed: Timed[] = []
     const top: SpanNode = { spanId: "", service: "", children: trace.roots ?? [] }
     collectSteps(childrenByStart(top), 0, timed)
@@ -188,6 +191,8 @@ function toLogEntry(trace: Trace): LogEntry | null {
 
     return {
         id: trace.traceId,
+        user,
+        sessionId: trace.sessionId || null,
         title,
         params,
         method: first.method,
@@ -201,8 +206,10 @@ function toLogEntry(trace: Trace): LogEntry | null {
         steps,
         searchText: [
             title,
+            user,
             errorText,
             trace.traceId,
+            trace.sessionId,
             ...steps.flatMap((step) => [step.service, decode(step.path), step.method, step.status, step.text]),
         ]
             .filter((part) => part != null)
@@ -212,11 +219,16 @@ function toLogEntry(trace: Trace): LogEntry | null {
 }
 
 /** Newest first. */
-export const toLogEntries = (traces: Trace[]) =>
-    traces
-        .map(toLogEntry)
+export function toLogEntries(traces: Trace[]) {
+    // The first requests can leave before the app has read who uses it. The others of that session know.
+    const users = new Map<string, string>()
+    for (const { sessionId, user } of traces) if (sessionId && user) users.set(sessionId, user)
+
+    return traces
+        .map((trace) => toLogEntry(trace, trace.user || users.get(trace.sessionId ?? "") || null))
         .filter((entry): entry is LogEntry => entry !== null)
         .sort((a, b) => b.time - a.time)
+}
 
 export function formatDuration(ms: number | null) {
     if (ms === null) return ""

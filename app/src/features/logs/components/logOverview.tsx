@@ -1,9 +1,10 @@
-import { memo, useMemo } from "react"
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import { memo, ReactNode, useMemo } from "react"
+import { ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native"
 import { getServiceStyle } from "@/features/logs/components/logStyle"
 import Option from "@/features/recipes/components/filter/option"
 import { Card, DisplayText } from "@/components/ui"
-import { LogFilter } from "@/features/logs/hooks/useLogs"
+import Avatar from "@/features/users/components/avatar"
+import { LogFilter, LogUser } from "@/features/logs/hooks/useLogs"
 import useThemes from "@/theme/useThemes"
 import { formatDuration, LogEntry, usualDuration } from "@/features/logs/logView"
 import { BORDER_RADIUS_FULL, SPACING } from "@/theme/tokens"
@@ -64,6 +65,42 @@ export const Overview = memo(function Overview({ entries }: { entries: LogEntry[
     )
 })
 
+/** A row of chips that scrolls to the edges of the screen. */
+const ChipRow = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
+    <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={[styles.filters, style]}
+        contentContainerStyle={styles.filtersContent}
+    >
+        {children}
+    </ScrollView>
+)
+
+type UsersProps = {
+    users: LogUser[]
+    /** Null is everyone. */
+    user: string | null
+    onChange: (user: string | null) => void
+}
+
+/** Everyone, or the sessions of one person. */
+export const Users = ({ users, user: picked, onChange }: UsersProps) => (
+    <ChipRow style={styles.users}>
+        <Option label="Everyone" active={picked === null} onPress={() => onChange(null)} />
+        {users.map(({ user, count }) => (
+            <Option
+                key={user}
+                label={`${user || "Unknown"} ${count}`}
+                leading={user ? <Avatar user={user} size={24} /> : null}
+                active={user === picked}
+                onPress={() => onChange(user === picked ? null : user)}
+            />
+        ))}
+    </ChipRow>
+)
+
 type FiltersProps = {
     /** What the counts are about: everything, or what the search found. */
     entries: LogEntry[]
@@ -101,13 +138,7 @@ export function Filters({ entries, filter, onChange }: FiltersProps) {
     }
 
     return (
-        <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={styles.filters}
-            contentContainerStyle={styles.filtersContent}
-        >
+        <ChipRow>
             {options.map(({ value, label, count }) => (
                 <Option
                     key={value}
@@ -117,7 +148,7 @@ export function Filters({ entries, filter, onChange }: FiltersProps) {
                     onPress={() => onChange(value === filter ? "all" : value)}
                 />
             ))}
-        </ScrollView>
+        </ChipRow>
     )
 }
 
@@ -153,6 +184,10 @@ const styles = StyleSheet.create({
     // To the screen's edges; the vertical padding is room for the chips' shadows.
     filters: {
         marginHorizontal: -SPACING.l,
+    },
+    // The rows of chips share the room between them.
+    users: {
+        marginBottom: -SPACING.m,
     },
     filtersContent: {
         gap: SPACING.s,

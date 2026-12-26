@@ -49,7 +49,7 @@ export default function Accordion({ expanded, children, duration = 250, style, c
 }
 
 /** Chevron that turns to point up while its accordion is open. */
-function AccordionChevron({ expanded, size = 20, color }: { expanded: boolean; size?: number; color?: string }) {
+export function AccordionChevron({ expanded, size = 20, color }: { expanded: boolean; size?: number; color?: string }) {
     const { vars } = useThemes()
     const turn = useSharedValue(expanded ? 1 : 0)
 

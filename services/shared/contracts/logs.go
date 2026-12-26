@@ -32,6 +32,8 @@ type CreateLogRequest struct {
 	ParentSpanId     *string  `json:"parentSpanId,omitempty"`
 	Phase            *string  `json:"phase,omitempty"`
 	Error            *bool    `json:"error,omitempty"`
+	User             *string  `json:"user,omitempty"`
+	SessionId        *string  `json:"sessionId,omitempty"`
 }
 
 type CreateLogResponse models.Log

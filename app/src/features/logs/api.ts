@@ -1,5 +1,6 @@
 import uuid from "react-native-uuid"
 import { ErrorHandler, request } from "@/lib/http"
+import { getSession } from "@/lib/session"
 import {
     CreateLogRequest,
     CreateLogResponse,
@@ -13,6 +14,7 @@ const LOGS_PATH = "logs"
 export const logsClient = {
     /** Logs what the app itself did in Firebase, which no service sees. When it fails, that is nothing for the user. */
     createLog: (responseBody: string, action: Action, error = false) => {
+        const { id: sessionId, user } = getSession()
         const body: CreateLogRequest = {
             dateTime: new Date().toISOString(),
             text: error ? "Firebase request failed" : "Firebase request completed",
@@ -23,6 +25,8 @@ export const logsClient = {
             responseBody,
             error,
             phase: "REQUEST",
+            user,
+            sessionId,
         }
 
         return request<CreateLogResponse>({ url: LOGS_PATH, method: "POST", body })

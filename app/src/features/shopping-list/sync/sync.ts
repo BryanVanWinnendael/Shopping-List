@@ -60,13 +60,9 @@ let loading: Promise<void> | undefined
 /** Brings back what this phone remembers. Only the first call does something. */
 const load = () =>
     (loading ??= (async () => {
-        try {
-            products = await readJson<Products | null>(PRODUCTS_KEY, null)
-            changes = await readJson<Changes>(CHANGES_KEY, {})
-            oldPhotos = await readJson<OldPhoto[]>(PHOTOS_KEY, [])
-        } catch (error) {
-            if (__DEV__) console.warn("Couldn't read the list on this phone", error)
-        }
+        products = await readJson<Products | null>(PRODUCTS_KEY, null)
+        changes = await readJson<Changes>(CHANGES_KEY, {})
+        oldPhotos = await readJson<OldPhoto[]>(PHOTOS_KEY, [])
         show()
     })())
 

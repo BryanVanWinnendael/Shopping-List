@@ -4,6 +4,7 @@ package trace
 import (
 	"context"
 	"net/http"
+	"net/url"
 
 	"github.com/google/uuid"
 )
@@ -11,6 +12,9 @@ import (
 const (
 	TraceIDHeader = "X-Trace-ID"
 	SpanIDHeader  = "X-Span-ID"
+	// The app says who uses it, and since when. Versions before 3.1.0 don't.
+	UserHeader      = "X-User"
+	SessionIDHeader = "X-Session-ID"
 )
 
 // Span is the part of a trace that one service handles.
@@ -18,6 +22,10 @@ type Span struct {
 	TraceID  string
 	ID       string
 	ParentID string
+	// User and SessionID are empty when the caller didn't tell. They aren't passed on: that would also give the names to
+	// other websites, and the logs of one trace belong together anyway.
+	User      string
+	SessionID string
 }
 
 type contextKey struct{}
@@ -28,7 +36,22 @@ func Start(caller http.Header) Span {
 	if traceID == "" {
 		traceID = uuid.NewString()
 	}
-	return Span{TraceID: traceID, ID: uuid.NewString(), ParentID: caller.Get(SpanIDHeader)}
+	return Span{
+		TraceID:   traceID,
+		ID:        uuid.NewString(),
+		ParentID:  caller.Get(SpanIDHeader),
+		User:      readUser(caller),
+		SessionID: caller.Get(SessionIDHeader),
+	}
+}
+
+// readUser returns the name of the user. It is escaped, since a header can't have every character.
+func readUser(caller http.Header) string {
+	user, err := url.PathUnescape(caller.Get(UserHeader))
+	if err != nil {
+		return ""
+	}
+	return user
 }
 
 func NewContext(ctx context.Context, span Span) context.Context {
