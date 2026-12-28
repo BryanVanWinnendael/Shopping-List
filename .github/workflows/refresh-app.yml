@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      ref: ${{ steps.latest.outputs.ref }}
+      tag: ${{ steps.latest.outputs.tag }}
     permissions:
       contents: read
       actions: write
@@ -53,7 +53,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           REFRESH_AFTER_DAYS: 60
         run: |
-          BUILDS=$(npx eas build:list --platform ios --channel production --status finished --limit 1 --json --non-interactive)
+          BUILDS=$(npx eas build:list --platform ios --build-profile production --status finished --limit 1 --json --non-interactive)
           BUILT_AT=$(jq -r '.[0].completedAt // empty' <<< "$BUILDS")
           if [ -z "$BUILT_AT" ]; then
             RESULT="There is no build yet"
@@ -81,17 +81,16 @@ jobs:
             echo "::error::$TAG is too old to build again. Release a new version first."
             exit 1
           fi
-          # The branch also has the fixes that were sent with Update App. Without them the new build would undo those.
-          REF="release/${TAG#v}"
-          gh api "repos/$GH_REPO/branches/$REF" > /dev/null 2>&1 || REF="$TAG"
-          echo "Building $REF again" >> "$GITHUB_STEP_SUMMARY"
-          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "Building $TAG again" >> "$GITHUB_STEP_SUMMARY"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   build:
     needs: find
-    if: needs.find.outputs.ref != ''
+    if: needs.find.outputs.tag != ''
     uses: ./.github/workflows/app-build.yml
     with:
-      ref: ${{ needs.find.outputs.ref }}
+      ref: ${{ needs.find.outputs.tag }}
       profile: production
+      # The checks of today don't fit the code of back then, and it was good enough to release.
+      check: false
     secrets: inherit

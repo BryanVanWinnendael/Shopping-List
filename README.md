@@ -147,16 +147,6 @@ Apple only lets you choose automatic distribution while creating a group.
 The workflows don't wait for the build. Expo sends it to TestFlight by itself, and a failed build shows on
 [expo.dev](https://expo.dev).
 
-#### To fix a released version
-
-When only the code of the app changes, it doesn't need a new build:
-
-1. Push the fix to the branch of the release.
-2. Run **Update App** on that branch.
-
-Phones get it the next time the app opens, and use it the time after that. The workflow stops when something native changed,
-like a package or a permission: then release a new version. A build from before version 3.1.0 can't get updates.
-
 After the release, a commit on the branch does nothing by itself. When the build of a release fails, remove the release with its tag,
 and then push the fix to the same branch:
 
@@ -198,7 +188,7 @@ A changed `docker-compose.yml` isn't copied to the server. Do that yourself, bef
 ### Checks
 
 **App Checks** runs for every push that changes the app: types, mistakes, formatting, tests, and whether the types of the
-services are up to date. The builds of the app also wait for it. **Dependabot** opens a pull request every month for newer Go
+services are up to date. A new build of the app also waits for it. **Dependabot** opens a pull request every month for newer Go
 packages, images and actions.
 
 ## Installation
