@@ -30,7 +30,6 @@ func setup(t *testing.T, status int, answer string) (testkit.API, *testkit.Fake)
 	client := httpclient.New(time.Second, "token")
 	return testkit.NewAPI(func(routes *echo.Group) {
 		Register(routes, client, services)
-		RegisterDeprecated(routes, client, services)
 		routes.GET("/admin/backups", NewBackups(client, services).Download)
 	}), fake
 }

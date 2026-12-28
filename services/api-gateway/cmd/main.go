@@ -29,7 +29,6 @@ func main() {
 
 	api := e.Group("", server.Token(token))
 	gateway.Register(api, client, services)
-	gateway.RegisterDeprecated(api, client, services)
 	assistant.New(assistant.Providers(env.Get("GROQ_API_KEY", ""), env.Get("OPENROUTER_API_KEY", ""))).Register(api)
 
 	admin := e.Group("/admin", server.Login(env.Get("ADMIN_USER", "admin"), env.Get("ADMIN_PASS", "")))
