@@ -15,42 +15,32 @@ on:
         required: false
         type: string
 
-env:
-  SERVICE_NAMES: >-
-    {
-      "api-gateway":"API Gateway",
-      "logs":"Logs µS",
-      "notifications":"Notifications µS",
-      "products":"Products µS",
-      "recipes":"Recipes µS",
-      "storage":"Storage µS"
-    }
-
 permissions:
   contents: write
   packages: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
+    name: ${{ inputs.service }}
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+
+    # Two deploys of the same service would get in each other's way.
+    concurrency:
+      group: deploy-${{ inputs.service }}
+
+    env:
+      SERVICE: ${{ inputs.service }}
+      VERSION_FILE: services/${{ inputs.service }}/.version
+      SERVER: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set DISPLAY_NAME
-        run: |
-          echo "DISPLAY_NAME=$(echo '${{ env.SERVICE_NAMES }}' | jq -r '."${{ inputs.service }}"')" >> "$GITHUB_ENV"
-
-      - name: Set variables
-        run: |
-          SERVICE="${{ inputs.service }}"
-
-          echo "SERVICE=$SERVICE" >> "$GITHUB_ENV"
-          echo "SERVICE_DIR=services/$SERVICE" >> "$GITHUB_ENV"
-          echo "VERSION_FILE=services/$SERVICE/.version" >> "$GITHUB_ENV"
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -64,49 +54,6 @@ jobs:
           go test ./shared/...
           go run ./tools/coverage "$SERVICE"
 
-      - name: Determine version
-        id: version
-        run: |
-          PREVIOUS_VERSION=$(cat "$VERSION_FILE")
-
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$PREVIOUS_VERSION"
-
-          case "${{ inputs.version_bump }}" in
-            major)
-              VERSION="$((MAJOR + 1)).0.0"
-              ;;
-            minor)
-              VERSION="${MAJOR}.$((MINOR + 1)).0"
-              ;;
-            patch)
-              VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
-              ;;
-            custom)
-              VERSION="${{ inputs.custom_version }}"
-
-              if [ -z "$VERSION" ]; then
-                echo "custom_version is required"
-                exit 1
-              fi
-              ;;
-            *)
-              echo "Invalid version bump"
-              exit 1
-              ;;
-          esac
-
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "PREVIOUS_VERSION=$PREVIOUS_VERSION" >> "$GITHUB_ENV"
-
-          if [ "$VERSION" = "$PREVIOUS_VERSION" ]; then
-            echo "VERSION_CHANGED=false" >> "$GITHUB_ENV"
-            echo "Version unchanged: $VERSION"
-          else
-            echo "$VERSION" > "$VERSION_FILE"
-            echo "VERSION_CHANGED=true" >> "$GITHUB_ENV"
-            echo "Version changed: $PREVIOUS_VERSION -> $VERSION"
-          fi
-
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
@@ -114,26 +61,49 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set lowercase owner
-        run: echo "OWNER_LC=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
-
-      - name: Check if version already exists
-        id: check
+      # Another deploy can have raised the version after this one started, so it comes from the branch itself.
+      - name: Determine the version
+        env:
+          BUMP: ${{ inputs.version_bump }}
+          CUSTOM_VERSION: ${{ inputs.custom_version }}
         run: |
-          IMAGE="ghcr.io/${OWNER_LC}/shopping-list-${SERVICE}:${VERSION}"
+          git fetch --quiet origin "$GITHUB_REF_NAME"
+          PREVIOUS_VERSION=$(git show "FETCH_HEAD:$VERSION_FILE" | tr -d '[:space:]')
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$PREVIOUS_VERSION"
 
-          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          case "$BUMP" in
+            major) VERSION="$((MAJOR + 1)).0.0" ;;
+            minor) VERSION="$MAJOR.$((MINOR + 1)).0" ;;
+            patch) VERSION="$MAJOR.$MINOR.$((PATCH + 1))" ;;
+            custom) VERSION="$CUSTOM_VERSION" ;;
+          esac
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not a version like 1.2.3"
+            exit 1
           fi
 
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/shopping-list-$SERVICE"
+          # Only a version that you ask for yourself is used again, to go back to it. Any other one that exists is of a
+          # deploy that failed halfway, with older code.
+          BUILD=true
+          if [ "$BUMP" = custom ] && docker manifest inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            BUILD=false
+          fi
+
+          {
+            echo "VERSION=$VERSION"
+            echo "PREVIOUS_VERSION=$PREVIOUS_VERSION"
+            echo "IMAGE=$IMAGE"
+            echo "BUILD=$BUILD"
+          } >> "$GITHUB_ENV"
+          echo "$SERVICE: $PREVIOUS_VERSION → $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Set up Docker Buildx
-        if: steps.check.outputs.exists == 'false'
+        if: env.BUILD == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push image
-        if: steps.check.outputs.exists == 'false'
+        if: env.BUILD == 'true'
         uses: docker/build-push-action@v6
         with:
           context: services
@@ -141,55 +111,69 @@ jobs:
           platforms: linux/arm64
           push: true
           tags: |
-            ghcr.io/${{ env.OWNER_LC }}/shopping-list-${{ env.SERVICE }}:${{ env.VERSION }}
-            ghcr.io/${{ env.OWNER_LC }}/shopping-list-${{ env.SERVICE }}:latest
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:latest
 
       - name: Set up SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           install -m 600 -D /dev/null ~/.ssh/id_rsa
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} > ~/.ssh/known_hosts
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+          ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts
 
+      # Waits until the service answers. When it doesn't, the version of before comes back.
       - name: Deploy service
+        env:
+          GHCR_PAT: ${{ secrets.GHCR_PAT }}
         run: |
-          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << EOF
-          echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          echo "$GHCR_PAT" | ssh "$SERVER" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
 
+          ssh "$SERVER" "SERVICE='$SERVICE' VERSION='$VERSION' PREVIOUS_VERSION='$PREVIOUS_VERSION' bash -s" << 'EOF'
+          set -euo pipefail
           cd ~/projects/shopping-list/services
 
-          export IMAGE_TAG=${VERSION}
+          start() {
+            IMAGE_TAG="$1" docker compose -f "$SERVICE/docker-compose.yml" up -d --wait --wait-timeout 90 < /dev/null
+          }
 
-          docker compose -f ${SERVICE}/docker-compose.yml pull
-          docker compose -f ${SERVICE}/docker-compose.yml up -d
-
-          echo "Deployment complete for ${SERVICE} ${VERSION}"
-          EOF
-
-      - name: Cleanup previous image
-        if: steps.check.outputs.exists == 'false'
-        run: |
-          ssh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "PREVIOUS_VERSION=${PREVIOUS_VERSION} OWNER_LC=${OWNER_LC} SERVICE=${SERVICE} bash -s" << 'EOF'
-
-          OLD_IMAGE="ghcr.io/${OWNER_LC}/shopping-list-${SERVICE}:${PREVIOUS_VERSION}"
-
-          if [ -n "$PREVIOUS_VERSION" ]; then
-            docker image rm "$OLD_IMAGE" || true
+          IMAGE_TAG="$VERSION" docker compose -f "$SERVICE/docker-compose.yml" pull < /dev/null
+          if ! start "$VERSION"; then
+            echo "$SERVICE $VERSION doesn't start:"
+            IMAGE_TAG="$VERSION" docker compose -f "$SERVICE/docker-compose.yml" logs --tail 50 < /dev/null || true
+            echo "Going back to $PREVIOUS_VERSION"
+            start "$PREVIOUS_VERSION" || true
+            exit 1
           fi
+          echo "Deployed $SERVICE $VERSION"
           EOF
 
       - name: Commit updated version
-        if: env.VERSION_CHANGED == 'true'
+        if: env.VERSION != env.PREVIOUS_VERSION
         run: |
+          case "$SERVICE" in
+            api-gateway) NAME="API Gateway" ;;
+            *) NAME="${SERVICE^} µS" ;;
+          esac
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add "$VERSION_FILE"
+          # Another service can be committing its version at the same moment.
+          for _ in 1 2 3 4 5; do
+            git fetch --quiet origin "$GITHUB_REF_NAME"
+            git checkout --quiet --force --detach FETCH_HEAD
+            echo "$VERSION" > "$VERSION_FILE"
+            git add "$VERSION_FILE"
+            git commit --quiet -m "[$NAME Build]: bump version to $VERSION"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::Couldn't save the version"
+          exit 1
 
-          git commit \
-            -m "[${DISPLAY_NAME} Build]: bump version to ${VERSION}" \
-            || true
-
-          git pull --rebase origin ${{ github.ref_name }}
-
-          git push
+      # Only after a deploy that worked, since the server needs it to go back.
+      - name: Clean up the previous image
+        if: env.VERSION != env.PREVIOUS_VERSION
+        continue-on-error: true
+        run: ssh "$SERVER" "docker image rm '$IMAGE:$PREVIOUS_VERSION'"

@@ -1,0 +1,69 @@
+# Sends a fix to everyone who has the released app, without a new build. The app gets it the next time it opens, and
+# uses it the time after that. Only for changes in the code of the app itself: anything native needs a release.
+name: Update App
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "What changed"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build
+
+jobs:
+  check:
+    uses: ./.github/workflows/app-checks.yml
+    with:
+      ref: ${{ github.sha }}
+
+  update:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check that the released app can run it
+        run: |
+          VERSION=$(node -p "require('./app/assets/updates.json')[0].version")
+          if [ "$GITHUB_REF_NAME" != "release/$VERSION" ]; then
+            echo "::error::Run this on the branch release/$VERSION"
+            exit 1
+          fi
+          if ! git diff --quiet "v$VERSION" HEAD -- app/yarn.lock app/app.config.js app/eas.json app/modules app/targets; then
+            echo "::error::Something native changed since v$VERSION, so this needs a new release"
+            git diff --stat "v$VERSION" HEAD -- app/yarn.lock app/app.config.js app/eas.json app/modules app/targets
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: app/yarn.lock
+
+      - name: Install dependencies
+        working-directory: app
+        run: yarn install --frozen-lockfile
+
+      # Stops when a setting on expo.dev can't be read here, like one that is marked as secret.
+      - name: Send the update
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          NEEDS_SETTINGS: "true"
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          npx eas update --channel production --environment production --platform ios \
+            --message "$MESSAGE" --non-interactive

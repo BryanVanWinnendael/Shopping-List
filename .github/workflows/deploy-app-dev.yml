@@ -16,5 +16,5 @@ jobs:
     uses: ./.github/workflows/app-build.yml
     with:
       ref: ${{ github.sha }}
-      submit-profile: dev
+      profile: dev
     secrets: inherit

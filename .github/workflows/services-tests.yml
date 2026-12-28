@@ -6,10 +6,13 @@ on:
       - "services/**"
       - "!services/**/README.md"
       - "!services/**/.env.example"
+      - "!services/**/.version"
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-24.04-arm
 
     steps:
@@ -33,3 +36,52 @@ jobs:
       - name: Run the tests of the services with coverage (80% rule)
         working-directory: services
         run: go run ./tools/coverage
+
+  # Off until the repository has the variable AUTO_DEPLOY with the value true.
+  changes:
+    name: Find the services to deploy
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.find.outputs.services }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find the services to deploy
+        id: find
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Files that don't end up in an image don't matter.
+          CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- services | grep -vE '\.md$|\.env\.example$|\.version$|_test\.go$|docker-compose\.yml$' || true)
+
+          SERVICES=()
+          for SERVICE in logs notifications products recipes storage api-gateway; do
+            if grep -qE "^services/(shared/|go\.(mod|sum)$|Dockerfile$|$SERVICE/)" <<< "$CHANGED"; then
+              SERVICES+=("$SERVICE")
+            fi
+          done
+          echo "services=$(jq -cn '$ARGS.positional' --args -- "${SERVICES[@]}")" >> "$GITHUB_OUTPUT"
+
+  # One after the other, and the API gateway last: it needs the others.
+  deploy:
+    name: Deploy
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    strategy:
+      max-parallel: 1
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/microservice-release.yml
+    with:
+      service: ${{ matrix.service }}
+      version_bump: patch
+    secrets: inherit

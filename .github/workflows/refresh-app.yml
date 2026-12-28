@@ -1,9 +1,10 @@
-# A TestFlight build stops working after 90 days, so every two months the latest release is built again.
+# A TestFlight build stops working after 90 days, so every month the latest release is built again. When one of those
+# builds fails, there is still time for the next.
 name: Refresh App
 
 on:
   schedule:
-    - cron: "0 0 1 */2 *"
+    - cron: "0 0 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -17,9 +18,18 @@ jobs:
     name: Find the latest release
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.latest.outputs.tag }}
+      ref: ${{ steps.latest.outputs.ref }}
+    permissions:
+      contents: read
+      actions: write
 
     steps:
+      # GitHub turns off a schedule when nothing happens in the repository for 60 days. This starts the count again.
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/refresh-app.yml/enable"
+
       - name: Find the latest release
         id: latest
         env:
@@ -33,13 +43,16 @@ jobs:
             echo "::error::$TAG is too old to build again. Release a new version first."
             exit 1
           fi
-          echo "Building $TAG again" >> "$GITHUB_STEP_SUMMARY"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # The branch also has the fixes that were sent with Update App. Without them the new build would undo those.
+          REF="release/${TAG#v}"
+          gh api "repos/$GH_REPO/branches/$REF" > /dev/null 2>&1 || REF="$TAG"
+          echo "Building $REF again" >> "$GITHUB_STEP_SUMMARY"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
 
   build:
     needs: find
     uses: ./.github/workflows/app-build.yml
     with:
-      ref: ${{ needs.find.outputs.tag }}
-      submit-profile: production
+      ref: ${{ needs.find.outputs.ref }}
+      profile: production
     secrets: inherit

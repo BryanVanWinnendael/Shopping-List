@@ -1,0 +1,11 @@
+{
+    "rules": {
+        "products": {
+            ".read": "auth != null",
+            "$id": {
+                ".write": "auth != null",
+                ".validate": "newData.child('id').val() === $id && newData.child('name').isString() && newData.child('name').val().length <= 500 && newData.child('user').isString() && newData.child('date').isNumber() && newData.child('category').isString()"
+            }
+        }
+    }
+}

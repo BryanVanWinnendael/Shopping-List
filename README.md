@@ -114,7 +114,7 @@ The app is built with **EAS Build** and sent to **TestFlight**. There are three 
 | ------------------ | ---------------------------------------- | ------------------- | --------------- |
 | **Release App**    | you create a branch like `release/3.1.0` | that branch         | yes, `v3.1.0`   |
 | **Deploy App Dev** | you click _Run workflow_                 | the branch you pick | no              |
-| **Refresh App**    | every two months, or _Run workflow_      | the latest release  | no              |
+| **Refresh App**    | every month, or _Run workflow_           | the latest release  | no              |
 
 ```mermaid
 flowchart LR
@@ -125,7 +125,7 @@ flowchart LR
     C --> D(["Tag v3.1.0 and<br/>GitHub release"])
 
     E(["Deploy App Dev"]) --> F["Start the build<br/>at Expo"]
-    G(["Every two months"]) --> H["Take the latest<br/>release"] --> F
+    G(["Every month"]) --> H["Take the latest<br/>release"] --> F
 ```
 
 #### Who gets a build
@@ -147,7 +147,17 @@ Apple only lets you choose automatic distribution while creating a group.
 The workflows don't wait for the build. Expo sends it to TestFlight by itself, and a failed build shows on
 [expo.dev](https://expo.dev).
 
-After the release, new commits on the branch do nothing. When the build of a release fails, remove the release with its tag,
+#### To fix a released version
+
+When only the code of the app changes, it doesn't need a new build:
+
+1. Push the fix to the branch of the release.
+2. Run **Update App** on that branch.
+
+Phones get it the next time the app opens, and use it the time after that. The workflow stops when something native changed,
+like a package or a permission: then release a new version. A build from before version 3.1.0 can't get updates.
+
+After the release, a commit on the branch does nothing by itself. When the build of a release fails, remove the release with its tag,
 and then push the fix to the same branch:
 
 ```bash
@@ -161,7 +171,7 @@ working after 90 days.
 
 | Workflow | Starts when | What it does |
 | --- | --- | --- |
-| **Services Tests** | you push a change in `services` | tests all services |
+| **Services Tests** | you push a change in `services` | tests all services, and can deploy them (see below) |
 | **Deploy Microservice** | you click _Run workflow_ | tests and deploys one service |
 
 For a deploy, you pick the service and how its version goes up: patch, minor, major or a version of your own.
@@ -176,7 +186,18 @@ flowchart LR
     E --> F(["Commit<br/>.version"])
 ```
 
-An image that already exists isn't built again. The images are made for ARM servers (`linux/arm64`).
+A deploy waits until the service answers. When it doesn't within 90 seconds, the previous version comes back and the workflow
+fails. To go back yourself, deploy with a version of your own that exists already: that image isn't built again. The images are
+made for ARM servers (`linux/arm64`).
+
+To deploy the changed services by themselves after a push to `main`, add the variable `AUTO_DEPLOY` with the value `true` at
+_Settings → Secrets and variables → Actions → Variables_. Each of them gets a new patch version, once all tests pass.
+
+### Checks
+
+**App Checks** runs for every push that changes the app: types, mistakes, formatting, tests, and whether the types of the
+services are up to date. The builds of the app also wait for it. **Dependabot** opens a pull request every month for newer Go
+packages, images and actions.
 
 ## Installation
 
@@ -211,6 +232,12 @@ git clone https://github.com/BryanVanWinnendael/shopping-list
 3. Put the files that the [products service](services/products/README.md#files) needs in its folder.
 4. Set up Nginx, see below.
 5. Deploy each service with **Deploy Microservice**.
+
+### Firebase
+
+Only the app may read and change the list. Copy [firebase/database.rules.json](firebase/database.rules.json) to Firebase
+Console → Realtime Database → Rules, and turn on _Anonymous_ in Authentication → Sign-in method. The database for development
+can stay open: the script with example data doesn't sign in.
 
 ### Nginx
 

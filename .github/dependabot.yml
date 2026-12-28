@@ -1,0 +1,33 @@
+# Pull requests for newer versions, once a month and together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
+    directory: /services
+    schedule:
+      interval: monthly
+    groups:
+      go:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /services
+    schedule:
+      interval: monthly
+    groups:
+      images:
+        patterns: ["*"]
+
+  # Expo decides which versions fit together (npx expo install --fix), so only for security problems.
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0

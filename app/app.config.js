@@ -1,13 +1,16 @@
 const { readFileSync } = require("fs")
 const [latest] = require("./assets/updates.json")
 
+/** Of this app on expo.dev. */
+const PROJECT_ID = "06fcfc72-3dba-4eaa-baed-ab078d5ddbd9"
+
 /** What the app itself needs, see src/lib/env.ts. */
 function readEnv() {
-    const { API_GATEWAY, API_KEY, USERS = "[]", ADMIN_USERS = "[]", EAS_BUILD } = process.env
+    const { API_GATEWAY, API_KEY, USERS = "[]", ADMIN_USERS = "[]", EAS_BUILD, NEEDS_SETTINGS } = process.env
     const firebase = readFirebase()
 
     // Better no build than one that can't reach anything.
-    if (EAS_BUILD && !(API_GATEWAY && API_KEY && firebase.databaseURL)) {
+    if ((EAS_BUILD || NEEDS_SETTINGS) && !(API_GATEWAY && API_KEY && firebase.databaseURL)) {
         throw new Error("API_GATEWAY, API_KEY or GOOGLE_SERVICES_PLIST is missing in the environment variables")
     }
     return {
@@ -53,6 +56,9 @@ export default {
         scheme: "shopping-list-scheme",
         // The newest release notes decide it.
         version: latest.version,
+        // Fixes without a new build, see .github/workflows/update-app.yml. They only go to the same version of the app.
+        updates: { url: `https://u.expo.dev/${PROJECT_ID}` },
+        runtimeVersion: { policy: "appVersion" },
         orientation: "portrait",
         icon: "./assets/icon.png",
         userInterfaceStyle: "automatic",
@@ -132,7 +138,7 @@ export default {
             ...readEnv(),
             router: {},
             eas: {
-                projectId: "06fcfc72-3dba-4eaa-baed-ab078d5ddbd9",
+                projectId: PROJECT_ID,
             },
         },
     },

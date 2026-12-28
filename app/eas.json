@@ -11,7 +11,13 @@
             "distribution": "internal"
         },
         "production": {
-            "autoIncrement": true
+            "autoIncrement": true,
+            "channel": "production"
+        },
+        "dev": {
+            "extends": "production",
+            "environment": "production",
+            "channel": "dev"
         }
     },
     "submit": {

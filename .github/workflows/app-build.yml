@@ -9,8 +9,8 @@ on:
         required: true
         type: string
 
-      submit-profile:
-        description: "Who gets it, see submit in app/eas.json: dev or production"
+      profile:
+        description: "Who gets it, see app/eas.json: dev or production"
         required: true
         type: string
 
@@ -18,8 +18,14 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    uses: ./.github/workflows/app-checks.yml
+    with:
+      ref: ${{ inputs.ref }}
+
   build:
     name: Start the build
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -40,10 +46,6 @@ jobs:
         working-directory: app
         run: yarn install --frozen-lockfile
 
-      - name: Check the types
-        working-directory: app
-        run: npx tsc --noEmit
-
       - name: Create App Store Connect API key
         env:
           API_KEY: ${{ secrets.EXPO_ASC_API_KEY }}
@@ -60,11 +62,11 @@ jobs:
           EXPO_APPLE_TEAM_ID: ${{ secrets.EXPO_APPLE_TEAM_ID }}
           EXPO_APPLE_TEAM_TYPE: ${{ secrets.EXPO_APPLE_TEAM_TYPE }}
           EXPO_APPLE_ID: ${{ secrets.EXPO_APPLE_ID }}
-          SUBMIT_PROFILE: ${{ inputs.submit-profile }}
+          PROFILE: ${{ inputs.profile }}
         run: |
           export EXPO_ASC_API_KEY_PATH="$RUNNER_TEMP/auth.p8"
-          npx eas build -p ios --profile production --auto-submit-with-profile "$SUBMIT_PROFILE" \
-            --clear-cache --non-interactive --no-wait
+          npx eas build -p ios --profile "$PROFILE" --auto-submit-with-profile "$PROFILE" \
+            --non-interactive --no-wait
 
       - name: Remove the API key
         if: always()
