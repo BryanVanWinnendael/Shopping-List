@@ -37,11 +37,10 @@ jobs:
         working-directory: services
         run: go run ./tools/coverage
 
-  # Off until the repository has the variable AUTO_DEPLOY with the value true.
   changes:
     name: Find the services to deploy
     needs: test
-    if: github.ref == 'refs/heads/main' && vars.AUTO_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       services: ${{ steps.find.outputs.services }}
@@ -54,14 +53,15 @@ jobs:
 
       - name: Find the services to deploy
         id: find
-        env:
-          BEFORE: ${{ github.event.before }}
         run: |
-          # Files that don't end up in an image don't matter.
-          CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- services | grep -vE '\.md$|\.env\.example$|\.version$|_test\.go$|docker-compose\.yml$' || true)
-
           SERVICES=()
           for SERVICE in logs notifications products recipes storage api-gateway; do
+            # Each deploy commits .version. Everything after that counts, so also a push of which the tests failed.
+            DEPLOYED=$(git log -1 --format=%H -- "services/$SERVICE/.version")
+            CHANGED=$(git diff --name-only "$DEPLOYED" HEAD -- services)
+
+            # Files that don't end up in an image don't matter.
+            CHANGED=$(grep -vE '\.md$|\.env\.example$|\.version$|_test\.go$|docker-compose\.yml$' <<< "$CHANGED" || true)
             if grep -qE "^services/(shared/|go\.(mod|sum)$|Dockerfile$|$SERVICE/)" <<< "$CHANGED"; then
               SERVICES+=("$SERVICE")
             fi

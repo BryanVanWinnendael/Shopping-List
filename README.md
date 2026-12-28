@@ -139,7 +139,7 @@ Apple only lets you choose automatic distribution while creating a group.
 
 #### To release a version
 
-1. Deploy the services that changed.
+1. Merge to `main`, and wait until the services that changed are deployed.
 2. Add the notes of the new version at the top of `app/assets/updates.json`. The app takes its version from there, and the
    GitHub release shows the same notes.
 3. Create the branch `release/x.y.z` from `main`.
@@ -172,10 +172,12 @@ refresh that failed gets another try a week later. _Run workflow_ always builds.
 
 | Workflow | Starts when | What it does |
 | --- | --- | --- |
-| **Services Tests** | you push a change in `services` | tests all services, and can deploy them (see below) |
-| **Deploy Microservice** | you click _Run workflow_ | tests and deploys one service |
+| **Services Tests** | you push a change in `services` | tests all services, and on `main` deploys the ones that changed |
+| **Deploy Microservice** | you click _Run workflow_ | tests and deploys one service, with a version you choose |
 
-For a deploy, you pick the service and how its version goes up: patch, minor, major or a version of your own.
+A push to `main` deploys every service that changed since its last deploy, once all tests pass. Each gets a new patch version,
+and the API gateway goes last. With **Deploy Microservice** you pick the service yourself, and how its version goes up: patch,
+minor, major or a version of your own.
 
 ```mermaid
 flowchart LR
@@ -191,8 +193,7 @@ A deploy waits until the service answers. When it doesn't within 90 seconds, the
 fails. To go back yourself, deploy with a version of your own that exists already: that image isn't built again. The images are
 made for ARM servers (`linux/arm64`).
 
-To deploy the changed services by themselves after a push to `main`, add the variable `AUTO_DEPLOY` with the value `true` at
-_Settings → Secrets and variables → Actions → Variables_. Each of them gets a new patch version, once all tests pass.
+A changed `docker-compose.yml` isn't copied to the server. Do that yourself, before you push.
 
 ### Checks
 
