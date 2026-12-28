@@ -9,6 +9,8 @@ const (
 	ErrorUnauthorized   ErrorCode = "unauthorized"
 	ErrorNotFound       ErrorCode = "not_found"
 	ErrorTooLarge       ErrorCode = "too_large"
+	// ErrorRateLimited: too much was asked, so it has to wait.
+	ErrorRateLimited ErrorCode = "rate_limited"
 	// ErrorInternal: the service itself failed.
 	ErrorInternal ErrorCode = "internal"
 	// ErrorUnavailable: the service that has the answer can't be reached.

@@ -1,7 +1,8 @@
 import { create } from "zustand"
 import { notificationsClient } from "@/features/notifications/api"
 import { NotificationSettings } from "@/features/notifications/types"
-import { getUser } from "@/features/users/storage"
+import { useSettingsStore } from "@/features/settings/useSettingsStore"
+import { User } from "@/types"
 
 type NotificationsState = {
     /** One push per visit is enough, however many products change. */
@@ -9,6 +10,7 @@ type NotificationsState = {
     setNotificationPushed: (pushed: boolean) => void
 
     subscribedNotifications: NotificationSettings
+    /** For whoever uses the app now. */
     loadNotifications: () => Promise<void>
     updateSubscribed: (changes: Partial<NotificationSettings>) => void
 }
@@ -16,9 +18,8 @@ type NotificationsState = {
 const NOT_SUBSCRIBED: NotificationSettings = { added: false, removed: false, timed: false, expoToken: null }
 
 /** What this user is subscribed to, as the server knows it. */
-const getSubscribedNotifications = async (): Promise<NotificationSettings> => {
-    const user = await getUser()
-    const subscriptions = user && user !== "None" ? await notificationsClient.getUserNotifications(user) : null
+const getSubscribedNotifications = async (user: User): Promise<NotificationSettings> => {
+    const subscriptions = await notificationsClient.getUserNotifications(user)
     if (!subscriptions?.length) return NOT_SUBSCRIBED
 
     const isSubscribed = (type: string) => subscriptions.some((subscription) => subscription.type === type)
@@ -31,15 +32,20 @@ const getSubscribedNotifications = async (): Promise<NotificationSettings> => {
     }
 }
 
-export const useNotificationsStore = create<NotificationsState>((set, get) => ({
+export const useNotificationsStore = create<NotificationsState>((set) => ({
     notificationPushed: false,
     setNotificationPushed: (notificationPushed) => set({ notificationPushed }),
 
     subscribedNotifications: NOT_SUBSCRIBED,
 
     loadNotifications: async () => {
-        if (get().subscribedNotifications.expoToken !== null) return
-        set({ subscribedNotifications: await getSubscribedNotifications() })
+        const { user } = useSettingsStore.getState()
+        set({ subscribedNotifications: NOT_SUBSCRIBED })
+        if (!user || user === "None") return
+
+        const subscribedNotifications = await getSubscribedNotifications(user)
+        // Somebody else can have taken over in the meantime.
+        if (useSettingsStore.getState().user === user) set({ subscribedNotifications })
     },
 
     // Merged into the latest state: a switch changes it twice, with a wait in between.

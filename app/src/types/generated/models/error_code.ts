@@ -6,6 +6,7 @@ export type ErrorCode =
   | "unauthorized"
   | "not_found"
   | "too_large"
+  | "rate_limited"
   | "internal"
   | "unavailable"
   | "timeout"

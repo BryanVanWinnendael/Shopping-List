@@ -1,10 +1,11 @@
 import { recipesClient } from "@/features/recipes/api"
+import { getKnownRecipes } from "@/features/recipes/recipeQueries"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { ASSISTANT_MEAL_TYPES } from "@/features/assistant/actions/mealTypes"
 import { MealType } from "@/types/generated/models/meal_type"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { scaleIngredientName } from "@/features/assistant/actions/amounts"
-import { findRecipe, knownSummaries, RecipeQuery } from "@/features/assistant/actions/recipeLookup"
+import { findRecipe, RecipeQuery } from "@/features/assistant/actions/recipeLookup"
 import { AiAction } from "@/features/assistant/actions/types"
 import { CARD, cardOf } from "@/features/assistant/actions/cardData"
 import { saveRecipe, deleteSavedRecipe } from "@/features/assistant/actions/saveRecipe"
@@ -182,7 +183,7 @@ export const favoriteRecipe: AiAction<RecipeQuery & { favorite?: boolean }, Favo
         const { id, title } = found.recipe
         if (!id) return { error: "Online recipes can't be favorites. Save it to the user's recipes first." }
 
-        const summary = knownSummaries().find((item) => item.id === id) ?? (await recipesClient.getRecipe(id))
+        const summary = getKnownRecipes().find((item) => item.id === id) ?? (await recipesClient.getRecipe(id))
         if (!summary) return { error: "Could not load that recipe." }
 
         const { favoriteRecipes, setFavoriteRecipes } = useRecipesStore.getState()

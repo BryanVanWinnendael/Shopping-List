@@ -9,7 +9,7 @@ import RecipeBody from "@/components/recipeBody"
 import { AppErrorCode } from "@/lib/errors"
 import { plural } from "@/lib/utils"
 import useThemes from "@/theme/useThemes"
-import { Recipe } from "@/types/generated/models/recipe"
+import { RecipePage } from "@/features/recipes/types"
 import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { BORDER_RADIUS_FULL, PAGE_TITLE, PHOTO_HEIGHT, SPACING } from "@/theme/tokens"
 import { TintKey } from "@/theme/palettes"
@@ -19,9 +19,9 @@ type Props = {
     /** While PhotoFlight draws the title. */
     titleHidden: boolean
     /** Null until it is loaded. */
-    recipe: Recipe | null
+    recipe: RecipePage | null
     /** What the list knows about it, to show until then. */
-    summary: RecipeSummary | null
+    summary?: RecipeSummary | null
     /** Why the recipe isn't there. */
     error: AppErrorCode | null
     onRetry: () => void
@@ -43,7 +43,7 @@ export default function Content({ title, titleHidden, recipe, summary, error, on
     return (
         <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <View style={[styles.title, titleHidden && styles.hidden]}>
+                <View accessibilityRole="header" style={[styles.title, titleHidden && styles.hidden]}>
                     <DisplayText style={PAGE_TITLE}>{title}</DisplayText>
                 </View>
 
@@ -72,11 +72,13 @@ export default function Content({ title, titleHidden, recipe, summary, error, on
     )
 }
 
-const hasMeal = ({ mealType }: RecipeSummary) => !!mealType && mealType !== "Any"
-const hasInfo = (recipe: RecipeSummary) => hasMeal(recipe) || !!recipe.country || !!recipe.time || !!recipe.persons
+type InfoValues = Pick<RecipePage, "mealType" | "country" | "time" | "persons">
+
+const hasMeal = ({ mealType }: InfoValues) => !!mealType && mealType !== "Any"
+const hasInfo = (recipe: InfoValues) => hasMeal(recipe) || !!recipe.country || !!recipe.time || !!recipe.persons
 
 /** The chips under the title. */
-function Info({ recipe }: { recipe: RecipeSummary }) {
+function Info({ recipe }: { recipe: InfoValues }) {
     const { mealType, country, time, persons } = recipe
 
     return (

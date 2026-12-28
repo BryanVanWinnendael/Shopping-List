@@ -8,20 +8,20 @@ import useThemes from "@/theme/useThemes"
 export default function WeeklyCategoriesScreen() {
     const { vars } = useThemes()
     const settled = useDrawerSettled()
-    const { states, actions, sheetRef } = useWeeklyCategories()
+    const { products, error, refreshing, refresh, open, updateCategory, sheetRef } = useWeeklyCategories()
 
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <WeeklyCategoryList
-                open={actions.open}
-                weeklyProducts={states.weeklyProducts}
-                error={states.error}
+                open={open}
+                weeklyProducts={products}
+                error={error}
                 ready={settled}
-                refreshing={states.loading && states.weeklyProducts !== null}
-                refresh={actions.getWeeklyProducts}
+                refreshing={refreshing}
+                refresh={refresh}
             />
 
-            {settled && <CategorySheet sheetRef={sheetRef} updateCategory={actions.updateCategory} />}
+            {settled && <CategorySheet sheetRef={sheetRef} updateCategory={updateCategory} />}
         </View>
     )
 }

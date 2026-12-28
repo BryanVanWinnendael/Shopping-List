@@ -14,10 +14,9 @@ import { Recipe } from "@/types/generated/models/recipe"
 type Props = {
     sheetRef: RefObject<BottomSheetRef | null>
     recipe: Recipe
-    onChanged: (recipe: Recipe) => void
 }
 
-export default function EditRecipeSheet({ sheetRef, recipe, onChanged }: Props) {
+export default function EditRecipeSheet({ sheetRef, recipe }: Props) {
     const { vars } = useThemes()
     const close = () => sheetRef.current?.close()
 
@@ -50,13 +49,7 @@ export default function EditRecipeSheet({ sheetRef, recipe, onChanged }: Props) 
                 }
             />
 
-            <RecipeForm
-                recipe={recipe}
-                onSaved={(saved) => {
-                    onChanged(saved)
-                    close()
-                }}
-            />
+            <RecipeForm recipe={recipe} onSaved={close} />
         </AppBottomSheet>
     )
 }

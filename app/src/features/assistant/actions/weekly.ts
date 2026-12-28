@@ -1,23 +1,11 @@
 import { categoryClient } from "@/features/categories/api"
 import { weeklyClient } from "@/features/weekly/api"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
-import { useWeeklyStore } from "@/features/weekly/useWeeklyStore"
+import { changeWeeklyProducts, getWeeklyProducts, loadWeeklyProducts } from "@/features/weekly/weeklyQueries"
 import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { AiAction } from "@/features/assistant/actions/types"
 
 const norm = (text: string | null | undefined) => (text ?? "").trim().toLowerCase().replace(/\.$/, "")
-
-let requested = false
-
-/** The weekly list, loaded once if no screen has loaded it yet. */
-export async function ensureWeeklyLoaded() {
-    const user = useSettingsStore.getState().user
-    if (requested || !user || useWeeklyStore.getState().weeklyProducts.length) return
-    requested = true
-    const response = await weeklyClient.getWeeklyProductsByUser(user)
-    if (response) useWeeklyStore.getState().setWeeklyProducts(response)
-    else requested = false
-}
 
 const plural = (count: number) => `${count} item${count === 1 ? "" : "s"}`
 
@@ -34,8 +22,7 @@ async function createWeekly(names: string[]) {
         if (response) created.push(response)
     }
 
-    const { weeklyProducts, setWeeklyProducts } = useWeeklyStore.getState()
-    setWeeklyProducts([...weeklyProducts, ...created])
+    changeWeeklyProducts(user, (products) => [...products, ...created])
     return created
 }
 
@@ -45,8 +32,8 @@ async function deleteWeekly(items: WeeklyProduct[]) {
         const response = await weeklyClient.deleteWeeklyProduct(item.id)
         if (response) gone.add(item.id)
     }
-    const { weeklyProducts, setWeeklyProducts } = useWeeklyStore.getState()
-    setWeeklyProducts(weeklyProducts.filter((item) => !gone.has(item.id)))
+    const { user } = useSettingsStore.getState()
+    if (user) changeWeeklyProducts(user, (products) => products.filter((item) => !gone.has(item.id)))
     return items.filter((item) => gone.has(item.id))
 }
 
@@ -93,8 +80,8 @@ export const removeWeeklyProducts: AiAction<{ products?: string[] }, RemoveResul
         required: ["products"],
     },
     async run({ products }) {
-        await ensureWeeklyLoaded()
-        const all = useWeeklyStore.getState().weeklyProducts
+        await loadWeeklyProducts().catch(() => {})
+        const all = getWeeklyProducts()
         const found: WeeklyProduct[] = []
         const notFound: string[] = []
 

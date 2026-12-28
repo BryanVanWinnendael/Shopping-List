@@ -2,7 +2,7 @@ import { ImagePickerAsset } from "expo-image-picker"
 import uuid from "react-native-uuid"
 import { categoryClient } from "@/features/categories/api"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
-import { isConnected, startSync, submit } from "@/features/shopping-list/sync/sync"
+import { startSync, submit } from "@/features/shopping-list/sync/sync"
 import { Product } from "@/features/shopping-list/types"
 import { hideToast, showUndo, UNDO_MS } from "@/lib/toast"
 import { Category } from "@/types/generated/models/category"
@@ -50,17 +50,8 @@ export async function addProduct({ name, category, recipe = null, image, url }: 
 
 /** Puts a product on the list. Without a category, the model picks one. */
 export async function insertProduct(product: Product, photo?: ImagePickerAsset | null) {
-    let needsCategory = product.type === "text" && product.category === "remaining"
-
-    // Asked first, so the product lands in the right place. Without internet that has to wait.
-    if (needsCategory && isConnected()) {
-        const predicted = await categoryClient.getCategory(product.name)
-        if (predicted) {
-            product = { ...product, category: predicted.category }
-            needsCategory = false
-        }
-    }
-
+    // The category follows when it is sent, so nobody waits for that.
+    const needsCategory = product.type === "text" && product.category === "remaining"
     await submit(product.id, { kind: "add", product, photo, needsCategory })
 }
 

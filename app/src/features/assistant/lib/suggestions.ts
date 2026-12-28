@@ -1,6 +1,7 @@
 import { findCustomTheme, isLightGround } from "@/theme/customTheme"
 import { useAiContextStore } from "@/features/assistant/useAiContextStore"
 import { useProductsListStore } from "@/features/shopping-list/useProductsListStore"
+import { getUserRecipes } from "@/features/recipes/recipeQueries"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { isAdminPage } from "@/features/assistant/lib/context"
@@ -17,12 +18,12 @@ export function getSuggestions(pathname: string): string[] {
 
     const { products } = useProductsListStore.getState()
     const { searchSnapshot } = useAiContextStore.getState()
-    const { userRecipes, favoriteRecipes } = useRecipesStore.getState()
+    const { favoriteRecipes } = useRecipesStore.getState()
     const { theme, customThemes } = useSettingsStore.getState()
     const custom = findCustomTheme(customThemes, theme)
     const isLight = custom ? isLightGround(custom.background) : theme === "light"
     const listCount = Object.keys(products ?? {}).length
-    const someRecipe = (favoriteRecipes[0] ?? userRecipes[0])?.title
+    const someRecipe = (favoriteRecipes[0] ?? getUserRecipes()[0])?.title
 
     if (pathname === "/") {
         return listCount

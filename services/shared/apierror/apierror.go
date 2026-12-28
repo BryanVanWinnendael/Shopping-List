@@ -47,6 +47,10 @@ func Unavailable(message string) error {
 	return newError(http.StatusServiceUnavailable, models.ErrorUnavailable, message)
 }
 
+func RateLimited(message string) error {
+	return newError(http.StatusTooManyRequests, models.ErrorRateLimited, message)
+}
+
 func WebsiteUnavailable(message string) error {
 	return newError(http.StatusServiceUnavailable, models.ErrorWebsiteUnavailable, message)
 }

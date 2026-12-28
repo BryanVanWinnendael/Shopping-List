@@ -127,8 +127,6 @@ function setConnected(isConnected: boolean) {
 
 // ---- Changing
 
-export const isConnected = () => connected
-
 /** Shows the change at once, and sends it as soon as that is possible. */
 export async function submit(id: string, next: Change) {
     await load()

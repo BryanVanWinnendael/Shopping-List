@@ -11,8 +11,9 @@ import {
     isAdminPage,
     prepareAiContext,
 } from "@/features/assistant/lib/context"
-import { CloudError } from "@/features/assistant/lib/fallbackChat"
 import { AIProvider } from "@/features/assistant/types"
+import { explainError } from "@/lib/errors"
+import { RequestError } from "@/lib/query"
 
 const RECIPE_DETAIL_REGEX = /^\/recipes\/[^/]+$/
 
@@ -35,29 +36,11 @@ export type UndoHandler = (messageId: string, index: number) => void
 export type CardActionHandler = (messageId: string, name: string, args: Record<string, unknown>) => Promise<boolean>
 
 const friendlyError = (error: unknown) => {
-    if (error instanceof CloudError) {
-        const name = error.target.provider.name
-
-        if (error.status === 401 || error.status === 403) {
-            return `${name} rejected the API key. Check it in Settings.`
-        }
-
-        if (error.status === 402) {
-            return `${name} is out of credit. Resend to try again later.`
-        }
-
-        if (error.status === 429) {
-            return `${name} is rate limited. Wait a moment and resend.`
-        }
-
-        return `${name} failed (${error.status}). Resend to try again.`
-    }
-
-    if (error instanceof Error && error.message === "No cloud AI provider is configured") {
-        return "No cloud key set. Add one in Settings under AI Assistant."
-    }
-
-    return "Couldn't reach the AI. Resend to try again."
+    const code = error instanceof RequestError ? error.code : "internal"
+    if (code === "rate_limited") return "The AI is at its limit. Wait a moment and resend."
+    if (code === "unavailable") return "No AI can answer right now. Resend to try again."
+    if (code === "not_found") return "The server doesn't have the assistant yet."
+    return `${explainError(code)} Resend to try again.`
 }
 
 /** The conversation with the assistant. There is one for the whole app: it stays when the user changes screen. */
@@ -73,6 +56,7 @@ export function useChat(pathname: string, provider: AIProvider) {
     const idCounter = useRef(0)
     const messagesRef = useRef<Message[]>([])
     const sendingRef = useRef(false)
+    const stopRef = useRef<AbortController | null>(null)
 
     messagesRef.current = messages
     sendingRef.current = sending
@@ -127,6 +111,7 @@ export function useChat(pathname: string, provider: AIProvider) {
                 ? [...messagesRef.current]
                 : [...messagesRef.current, { id: messageId, role: "user" as const, content }]
 
+            const { signal } = (stopRef.current = new AbortController())
             setSending(true)
             setStage("Thinking…")
             setDownloadProgress(null)
@@ -144,6 +129,7 @@ export function useChat(pathname: string, provider: AIProvider) {
                     provider,
                     onDownloadProgress: setDownloadProgress,
                     onStage: setStage,
+                    signal,
                 })
 
                 setMessages((current) => [
@@ -154,17 +140,23 @@ export function useChat(pathname: string, provider: AIProvider) {
                         // No text but cards or receipts: those are the answer, so no error and no empty bubble.
                         content:
                             reply.text ||
-                            (reply.receipts.length || reply.cards.length ? "" : "I couldn't generate a response."),
+                            (reply.receipts.length || reply.cards.length
+                                ? ""
+                                : signal.aborted
+                                  ? "Stopped."
+                                  : "I couldn't generate a response."),
                         receipts: reply.receipts,
                         cards: reply.cards,
                     },
                 ])
             } catch (error) {
-                console.error("AI chat failed:", error)
+                // Quiet: the message shows it, and the models being at their limit is nothing special.
+                if (__DEV__) console.log("AI chat failed:", error)
+                const reason = signal.aborted ? "Stopped. Resend to try again." : friendlyError(error)
 
                 setMessages((current) =>
                     current.map((message) =>
-                        message.id === messageId ? { ...message, failed: true, error: friendlyError(error) } : message
+                        message.id === messageId ? { ...message, failed: true, error: reason } : message
                     )
                 )
             } finally {
@@ -175,6 +167,8 @@ export function useChat(pathname: string, provider: AIProvider) {
         },
         [pageTitle, pathname, provider]
     )
+
+    const stop = useCallback(() => stopRef.current?.abort(), [])
 
     const resend = useCallback((id: string, content: string) => sendContent(content, id), [sendContent])
 
@@ -238,5 +232,5 @@ export function useChat(pathname: string, provider: AIProvider) {
           ? (stage ?? "Thinking…")
           : `Downloading the offline model… ${downloadProgress}%`
 
-    return { messages, sending, status, pageTitle, newChat, send: sendContent, resend, undo, runCardAction }
+    return { messages, sending, status, pageTitle, newChat, send: sendContent, stop, resend, undo, runCardAction }
 }

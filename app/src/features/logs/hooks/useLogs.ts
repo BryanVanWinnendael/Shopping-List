@@ -1,10 +1,12 @@
-import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useFocusEffect } from "expo-router"
 import { logsClient } from "@/features/logs/api"
 import { LogEntry, toLogEntries } from "@/features/logs/logView"
-import { useHeaderStore } from "@/features/navigation/useHeaderStore"
-import { useLoadError } from "@/hooks/useLoadError"
-import { Trace } from "@/types/generated/models/trace"
+import { useHeaderCount } from "@/features/navigation/useHeaderCount"
+import { useQueryError } from "@/hooks/useQueryError"
+import { useRefresh } from "@/hooks/useRefresh"
+import { orThrow } from "@/lib/query"
 
 /** "all", "errors", "slow", or the name of a service. */
 export type LogFilter = string
@@ -26,102 +28,64 @@ const matches = (entry: LogEntry, filter: LogFilter) => {
     return entry.service === filter
 }
 
+const LOGS = ["logs"]
+
 /** Loads every log, so searching, filtering and counting are instant and complete. */
 export function useLogs() {
-    const setHeaderText = useHeaderStore((state) => state.setHeaderText)
+    const client = useQueryClient()
+    const query = useInfiniteQuery({
+        queryKey: LOGS,
+        queryFn: ({ pageParam, signal }) => orThrow(signal, (onError) => logsClient.getLogs(pageParam, onError)),
+        initialPageParam: 1,
+        getNextPageParam: ({ page, hasNext }) => (hasNext && page < MAX_PAGES ? page + 1 : undefined),
+    })
+    const { data, refetch, hasNextPage, isFetching, isError, fetchNextPage } = query
+    const error = useQueryError(query, "Couldn't load the logs")
+    const { refreshing, refresh } = useRefresh(refetch)
 
-    const [entries, setEntries] = useState<LogEntry[]>([])
-    const [loading, setLoading] = useState(true)
-    const [refreshing, setRefreshing] = useState(false)
-    const [deleting, setDeleting] = useState(false)
-    const [query, setQuery] = useState("")
-    const [filter, setFilter] = useState<LogFilter>("all")
-    // Null shows everyone.
-    const [user, setUser] = useState<string | null>(null)
-
-    const requestRef = useRef(0)
-    const hasEntries = useRef(false)
-    const { error, onError, clearError } = useLoadError("Couldn't load the logs", !entries.length)
-
-    const show = useCallback(
-        (next: LogEntry[]) => {
-            hasEntries.current = next.length > 0
-            setEntries(next)
-            setHeaderText("logs", `${next.length} ${next.length === 1 ? "Log" : "Logs"}`)
-        },
-        [setHeaderText]
-    )
-
-    const load = useCallback(async () => {
-        const request = ++requestRef.current
-        const isLatest = () => request === requestRef.current
-        // The first time, pages show as they come in. After that the list is
-        // replaced in one go, so it never shrinks for a moment.
-        const isFirstTime = !hasEntries.current
-        // New logs move the pages along, which can bring a request twice.
-        const traces = new Map<string, Trace>()
-
-        setLoading(true)
-
-        try {
-            for (let page = 1; page <= MAX_PAGES; page++) {
-                const response = await logsClient.getLogs(page, (code) => isLatest() && onError(code))
-                if (!isLatest()) return
-                if (!response) {
-                    if (page > 1) show(toLogEntries([...traces.values()]))
-                    return
-                }
-
-                clearError()
-
-                for (const trace of response.traces ?? []) traces.set(trace.traceId, trace)
-
-                const isLast = !response.hasNext || page === MAX_PAGES
-                if (isFirstTime || isLast) show(toLogEntries([...traces.values()]))
-                if (isLast) return
-            }
-        } finally {
-            if (isLatest()) setLoading(false)
-        }
-    }, [show, onError, clearError])
+    // The first time, pages show as they come in. After that the list is replaced in one go.
+    useEffect(() => {
+        if (hasNextPage && !isFetching && !isError) void fetchNextPage()
+    }, [hasNextPage, isFetching, isError, fetchNextPage])
 
     // Every visit shows what happened since the last one.
     useFocusEffect(
         useCallback(() => {
-            void load()
-        }, [load])
+            void refetch()
+        }, [refetch])
     )
 
-    const refresh = useCallback(async () => {
-        setRefreshing(true)
-        try {
-            await load()
-        } finally {
-            setRefreshing(false)
-        }
-    }, [load])
+    const entries = useMemo(() => {
+        // New logs move the pages along, which can bring a request twice.
+        const traces = (data?.pages ?? []).flatMap((page) => page.traces ?? [])
+        return toLogEntries([...new Map(traces.map((trace) => [trace.traceId, trace])).values()])
+    }, [data])
+    useHeaderCount("logs", data ? entries.length : null, "Log")
 
-    const deleteLogs = useCallback(async () => {
+    const [deleting, setDeleting] = useState(false)
+    const [search, setSearch] = useState("")
+    const [filter, setFilter] = useState<LogFilter>("all")
+    // Null shows everyone.
+    const [user, setUser] = useState<string | null>(null)
+
+    const deleteLogs = async () => {
         setDeleting(true)
-        try {
-            if (!(await logsClient.deleteLogs())) return
+        if (await logsClient.deleteLogs()) {
             // Whatever is still loading is from before.
-            requestRef.current++
-            setLoading(false)
+            await client.cancelQueries({ queryKey: LOGS })
+            client.setQueryData(LOGS, { pages: [], pageParams: [] })
             setFilter("all")
             setUser(null)
-            show([])
-        } finally {
-            setDeleting(false)
         }
-    }, [show])
+        setDeleting(false)
+    }
 
     // Typing stays smooth; the list follows a moment later.
-    const search = useDeferredValue(query).trim().toLowerCase()
+    const wanted = useDeferredValue(search).trim().toLowerCase()
 
     const matched = useMemo(
-        () => (search ? entries.filter((entry) => entry.searchText.includes(search)) : entries),
-        [entries, search]
+        () => (wanted ? entries.filter((entry) => entry.searchText.includes(wanted)) : entries),
+        [entries, wanted]
     )
 
     /** Everyone in the logs, always in the same order. Empty when no user is known at all. */
@@ -142,7 +106,20 @@ export function useLogs() {
     const visible = useMemo(() => found.filter((entry) => matches(entry, filter)), [found, filter])
 
     return {
-        states: { entries, users, user, ofUser, found, visible, loading, error, refreshing, deleting, query, filter },
-        actions: { refresh, deleteLogs, setQuery, setFilter, setUser },
+        states: {
+            entries,
+            users,
+            user,
+            ofUser,
+            found,
+            visible,
+            loading: isFetching,
+            error,
+            refreshing,
+            deleting,
+            query: search,
+            filter,
+        },
+        actions: { refresh, deleteLogs, setQuery: setSearch, setFilter, setUser },
     }
 }

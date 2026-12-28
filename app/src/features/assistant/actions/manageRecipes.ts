@@ -7,7 +7,7 @@ import { Ingredient } from "@/types/generated/models/ingredient"
 import { ASSISTANT_MEAL_TYPES } from "@/features/assistant/actions/mealTypes"
 import { MealType } from "@/types/generated/models/meal_type"
 import { Recipe } from "@/types/generated/models/recipe"
-import { toRecipeSummary } from "@/features/recipes/recipeActions"
+import { addRecipe, changeRecipe, removeRecipe } from "@/features/recipes/recipeQueries"
 import { scaleIngredientName } from "@/features/assistant/actions/amounts"
 import { findSavedRecipe, RecipeQuery } from "@/features/assistant/actions/recipeLookup"
 import { ActionContext, AiAction } from "@/features/assistant/actions/types"
@@ -39,9 +39,7 @@ async function writeRecipe(recipe: Recipe) {
     const { id, isSaved: _isSaved, ...fields } = recipe
     const response = await recipesClient.updateRecipe(id, fields)
     if (!response) throw new Error("The server didn't accept the change.")
-    const store = useRecipesStore.getState()
-    store.updateRecipe(toRecipeSummary(response))
-    store.markRecipeChanged(recipe.id)
+    changeRecipe(response)
     return response
 }
 
@@ -221,12 +219,12 @@ export const deleteRecipe: AiAction<DeleteArgs, DeleteResult> = {
             }
         }
 
-        const storage = await storageClient.deleteRecipeStorage(recipe.id)
-        if (!storage) return { error: "Deleting the recipe's photos failed, so the recipe was kept." }
         const response = await recipesClient.deleteRecipe(recipe.id)
         if (!response) return { error: "Deleting the recipe failed." }
 
-        useRecipesStore.getState().deleteRecipe(recipe.id)
+        removeRecipe(recipe.id)
+        // Last, so a recipe never loses its photos when it can't be deleted.
+        void storageClient.deleteRecipeStorage(recipe.id)
         // Don't leave the user on the details screen of a recipe that's gone.
         if (context.openRecipe?.id === recipe.id) router.replace("/recipes")
 
@@ -242,7 +240,7 @@ export const deleteRecipe: AiAction<DeleteArgs, DeleteResult> = {
                       ? async () => {
                             const response = await recipesClient.createRecipe(deleted)
                             if (!response) throw new Error("Restoring failed")
-                            useRecipesStore.getState().addRecipe(response)
+                            addRecipe(response)
                         }
                       : undefined,
               }

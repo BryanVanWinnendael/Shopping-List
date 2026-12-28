@@ -3,6 +3,7 @@ import { StatusBar, StyleSheet } from "react-native"
 import { usePathname } from "expo-router"
 import * as Haptics from "expo-haptics"
 import { PressablesConfig } from "pressto"
+import { QueryClientProvider } from "@tanstack/react-query"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 import Toast from "react-native-toast-message"
 import ErrorScreen from "@/components/errorScreen"
@@ -22,8 +23,9 @@ import ThemesSheet from "@/features/themes/components/themesSheet"
 import ThemeTransition from "@/features/themes/components/themeTransition"
 import SelectUser from "@/features/users/components/selectUser"
 import UsersSheet from "@/features/users/components/usersSheet"
-import { useNetworkMonitor } from "@/hooks/useNetworkMonitor"
+import { useOfflineToast } from "@/hooks/useOfflineToast"
 import { useShake } from "@/hooks/useShake"
+import { queryClient } from "@/lib/query"
 import useThemes from "@/theme/useThemes"
 
 // A mistake on one screen shows an error there, and the menu keeps working. Outside the screens it takes the place of
@@ -81,39 +83,41 @@ export default function RootLayout() {
 
     useLoadAppData()
     useShake(openAssistant)
-    useNetworkMonitor()
+    useOfflineToast()
 
     return (
-        <PressablesConfig
-            animationType="spring"
-            animationConfig={PRESSABLES_ANIMATION_CONFIG}
-            config={PRESSABLES_CONFIG}
-            globalHandlers={PRESSABLES_HANDLERS}
-        >
-            <GestureHandlerRootView style={[styles.fill, { backgroundColor: vars.backgroundColor }]}>
-                {/* Everything inside is captured for the circular theme reveal. */}
-                <ThemeTransition>
-                    <SelectUser />
-                    <StatusBar barStyle={isLight ? "dark-content" : "light-content"} animated />
+        <QueryClientProvider client={queryClient}>
+            <PressablesConfig
+                animationType="spring"
+                animationConfig={PRESSABLES_ANIMATION_CONFIG}
+                config={PRESSABLES_CONFIG}
+                globalHandlers={PRESSABLES_HANDLERS}
+            >
+                <GestureHandlerRootView style={[styles.fill, { backgroundColor: vars.backgroundColor }]}>
+                    {/* Everything inside is captured for the circular theme reveal. */}
+                    <ThemeTransition>
+                        <SelectUser />
+                        <StatusBar barStyle={isLight ? "dark-content" : "light-content"} animated />
 
-                    {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
-                    <SheetBackdrop>
-                        <AppDrawer
-                            openThemes={themesSheet.open}
-                            openUsers={usersSheet.open}
-                            openAssistant={assistantEnabled ? openAssistant : undefined}
-                        />
-                        <PhotoFlight />
-                    </SheetBackdrop>
+                        {/* No keyboard handling here: docks move themselves (KeyboardDock). */}
+                        <SheetBackdrop>
+                            <AppDrawer
+                                openThemes={themesSheet.open}
+                                openUsers={usersSheet.open}
+                                openAssistant={assistantEnabled ? openAssistant : undefined}
+                            />
+                            <PhotoFlight />
+                        </SheetBackdrop>
 
-                    <ThemesSheet sheetRef={themesSheet.sheetRef} />
-                    <UsersSheet sheetRef={usersSheet.sheetRef} />
-                    <AssistantSheet pathname={pathname} sheetRef={assistantSheet.sheetRef} />
+                        <ThemesSheet sheetRef={themesSheet.sheetRef} />
+                        <UsersSheet sheetRef={usersSheet.sheetRef} />
+                        <AssistantSheet pathname={pathname} sheetRef={assistantSheet.sheetRef} />
 
-                    <Toast config={TOAST_CONFIG} topOffset={100} />
-                </ThemeTransition>
-            </GestureHandlerRootView>
-        </PressablesConfig>
+                        <Toast config={TOAST_CONFIG} topOffset={100} />
+                    </ThemeTransition>
+                </GestureHandlerRootView>
+            </PressablesConfig>
+        </QueryClientProvider>
     )
 }
 

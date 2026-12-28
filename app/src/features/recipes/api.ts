@@ -44,10 +44,12 @@ export const recipesClient = {
     },
 
     /** Quiet: the screens work without them. */
-    getUserRecipes: (user: User) => request<GetRecipesByUserResponse>({ url: `${RECIPES_PATH}/users/${user}` }),
+    getUserRecipes: (user: User, onError?: ErrorHandler) =>
+        request<GetRecipesByUserResponse>({ url: `${RECIPES_PATH}/users/${user}` }, onError),
 
     /** The countries that recipes have. Quiet: the other filters work without them. */
-    getRecipesCountries: () => request<GetDistinctCountriesResponse>({ url: `${RECIPES_PATH}/countries` }),
+    getRecipesCountries: (onError?: ErrorHandler) =>
+        request<GetDistinctCountriesResponse>({ url: `${RECIPES_PATH}/countries` }, onError),
 
     getRecipe: (id: string, onError?: ErrorHandler) =>
         request<GetRecipeResponse>({ url: `${RECIPES_PATH}/${id}` }, onError ?? "Couldn't load the recipe"),

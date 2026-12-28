@@ -5,6 +5,7 @@ import {
 } from "@/types/generated/contracts/recipes"
 import { Ingredient as GeneratedIngredient } from "@/types/generated/models/ingredient"
 import { MealType } from "@/types/generated/models/meal_type"
+import { Recipe } from "@/types/generated/models/recipe"
 
 /** With a photo that still has to be uploaded. */
 export type Ingredient = GeneratedIngredient & { image?: ImagePickerAsset }
@@ -16,6 +17,12 @@ type WithPhotos<Request> = Omit<Request, "ingredients"> & {
 }
 export type NewRecipe = WithPhotos<GeneratedCreateRecipeRequest>
 export type ChangedRecipe = WithPhotos<GeneratedUpdateRecipeRequest> & { id: string }
+
+/** What the page of a recipe shows: one of the user's app, or one from the internet. */
+export type RecipePage = Pick<
+    Recipe,
+    "id" | "title" | "public" | "ingredients" | "instructions" | "source" | "mealType" | "country" | "time" | "persons"
+>
 
 export type FilterStates = {
     country?: string

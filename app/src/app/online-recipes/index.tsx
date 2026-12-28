@@ -4,7 +4,7 @@ import { useLocalSearchParams } from "expo-router"
 import KeyboardDock from "@/components/keyboardDock"
 import { useDrawerSettled } from "@/hooks/useDrawerSettled"
 import useThemes from "@/theme/useThemes"
-import useOnlineRecipes from "@/features/online-recipes/hooks/useOnlineRecipes"
+import useOnlineRecipes, { NO_FILTER } from "@/features/online-recipes/hooks/useOnlineRecipes"
 import { List } from "@/features/online-recipes/components/onlineRecipeList"
 import StyleButton from "@/features/online-recipes/components/styleButton"
 import OnlineRecipeSearchBar from "@/features/online-recipes/components/onlineRecipeSearchBar"
@@ -15,43 +15,43 @@ export default function OnlineRecipes() {
     const { vars } = useThemes()
     const settled = useDrawerSettled()
     const { q, t } = useLocalSearchParams<{ q?: string; t?: string }>()
-    const { actions, states } = useOnlineRecipes(q, t)
+    const list = useOnlineRecipes(q, t)
     const [searchFocused, setSearchFocused] = useState(false)
 
-    useShareWithAssistant("onlineRecipes", states.recipes)
+    useShareWithAssistant("onlineRecipes", list.recipes)
 
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <List
-                loading={states.loading}
-                replacing={states.replacing}
-                error={states.error}
+                loading={list.loadingMore}
+                replacing={list.replacing}
+                error={list.error}
                 ready={settled}
-                refreshing={states.refreshing}
-                onEndReached={actions.getNextPage}
-                onRefresh={actions.refresh}
-                results={states.recipes}
-                variant={states.style}
-                onClearFilters={states.filtered ? actions.clearFilters : undefined}
+                refreshing={list.refreshing}
+                onEndReached={list.getNextPage}
+                onRefresh={list.refresh}
+                results={list.recipes}
+                variant={list.style}
+                onClearFilters={list.isFiltered ? () => list.setFilter(NO_FILTER) : undefined}
             />
 
             <KeyboardDock>
                 <OnlineRecipeSearchBar
-                    value={states.query}
-                    onChange={actions.updateQuery}
-                    loading={states.replacing}
+                    value={list.query}
+                    onChange={list.setQuery}
+                    loading={list.replacing}
                     focused={searchFocused}
                     onFocus={() => setSearchFocused(true)}
                     onBlur={() => setSearchFocused(false)}
                 />
 
-                <StyleButton value={states.style} setStyle={actions.setStyle} collapsed={searchFocused} />
+                <StyleButton value={list.style} setStyle={list.setStyle} collapsed={searchFocused} />
 
                 <OnlineRecipeFilters
                     ready={settled}
-                    filter={states.filter}
-                    total={states.totalRecipes}
-                    onChange={actions.setFilters}
+                    filter={list.filter}
+                    total={list.total}
+                    onChange={list.setFilter}
                 />
             </KeyboardDock>
         </View>

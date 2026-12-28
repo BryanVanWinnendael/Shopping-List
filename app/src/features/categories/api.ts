@@ -8,7 +8,7 @@ import {
 
 const CATEGORIES_PATH = "products/categories"
 
-// Adding a product waits for its category, so not for long.
+// A product is only sent after this, so it doesn't wait for long.
 const PREDICT_TIMEOUT_MS = 3_000
 
 export const categoryClient = {

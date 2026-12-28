@@ -6,12 +6,12 @@ import { addProduct } from "@/features/shopping-list/productActions"
 import { showProblem, showProgress, showSuccess } from "@/lib/toast"
 import useThemes from "@/theme/useThemes"
 import CustomImage from "@/components/customImage"
-import { Recipe } from "@/types/generated/models/recipe"
+import { RecipePage } from "@/features/recipes/types"
 import { Card, DisplayText, RowDivider, TintBadge } from "@/components/ui"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_S, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 
 type Props = {
-    recipe: Recipe
+    recipe: RecipePage
 }
 
 const CARD_PADDING = 18

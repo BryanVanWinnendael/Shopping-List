@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { StyleSheet, View } from "react-native"
+import { NativeSyntheticEvent, StyleSheet, View } from "react-native"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
-import { useRecipesStore } from "@/features/recipes/useRecipesStore"
+import { useUserRecipes } from "@/features/recipes/recipeQueries"
 import { useSuggestionsStore } from "@/features/suggestions/useSuggestionsStore"
-import ContextMenu from "react-native-context-menu-view"
+import ContextMenu, { ContextMenuOnPressNativeEvent } from "react-native-context-menu-view"
 import * as Haptics from "expo-haptics"
 import useThemes from "@/theme/useThemes"
 import { addProduct, cleanName } from "@/features/shopping-list/productActions"
@@ -25,7 +25,7 @@ type Props = {
 export default function AddButton({ product, mode }: Props) {
     const { vars } = useThemes()
     const user = useSettingsStore((state) => state.user)
-    const userRecipes = useRecipesStore((state) => state.userRecipes)
+    const userRecipes = useUserRecipes()
 
     const [addedToList, setAddedToList] = useState(false)
 
@@ -76,20 +76,15 @@ export default function AddButton({ product, mode }: Props) {
         await updateRecipe({ ...details, ingredients: [...(details.ingredients ?? []), ingredient] })
     }
 
-    const handlePress = async (e: any) => {
+    const handlePress = async ({ nativeEvent }: NativeSyntheticEvent<ContextMenuOnPressNativeEvent>) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)
 
-        const { name } = e.nativeEvent
+        // By place in the menu: two recipes can have the same title.
+        const [section, index] = nativeEvent.indexPath
+        if (section === 0) return addToList()
 
-        if (name === "Add to List") {
-            await addToList()
-            return
-        }
-
-        const recipe = userRecipes.find((r) => r.title === name)
-        if (recipe) {
-            await addToRecipe(recipe)
-        }
+        const recipe = userRecipes[index]
+        if (recipe) await addToRecipe(recipe)
     }
 
     const isAdded = addedToList

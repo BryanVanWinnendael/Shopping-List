@@ -23,7 +23,7 @@ type Props = {
 
 export default function ChatView({ pathname, provider }: Props) {
     const { vars } = useThemes()
-    const { messages, sending, status, pageTitle, newChat, send, resend, undo, runCardAction } = useChat(
+    const { messages, sending, status, pageTitle, newChat, send, stop, resend, undo, runCardAction } = useChat(
         pathname,
         provider
     )
@@ -150,6 +150,7 @@ export default function ChatView({ pathname, provider }: Props) {
                         sendLabel="Send message"
                         canSend={!!input.trim() && !sending}
                         loading={sending}
+                        onStop={stop}
                     />
                 </View>
             </KeyboardPadding>

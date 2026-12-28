@@ -33,8 +33,8 @@ export const storageClient = {
     deleteListImage: (id: string, body: DeleteImageRequest, onError?: ErrorHandler) =>
         deleteImage(`${LIST_IMAGES_PATH}/${id}`, body, onError),
 
-    uploadRecipeImage: (file: ImagePickerAsset, id: string) =>
-        uploadImage(`${RECIPE_IMAGES_PATH}/${id}`, file, "Couldn't upload the photo"),
+    uploadRecipeImage: (file: ImagePickerAsset, id: string, onError?: ErrorHandler) =>
+        uploadImage(`${RECIPE_IMAGES_PATH}/${id}`, file, onError ?? "Couldn't upload the photo"),
 
     deleteRecipeImage: (id: string, body: DeleteImageRequest) => deleteImage(`${RECIPE_IMAGES_PATH}/${id}`, body),
 

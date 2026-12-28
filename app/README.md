@@ -24,7 +24,6 @@ All of them go in `.env`. For the builds, also add the ones marked with ✓ to t
 | `API_KEY` | ✓ | The same token as `API_TOKEN` of the API gateway. |
 | `USERS` | ✓ | Everybody who uses the app, like `["Test"]`. |
 | `ADMIN_USERS` | ✓ | Who also sees the logs and categories. |
-| `GROQ_API_KEY`, `OPENROUTER_API_KEY` | ✓ | For the assistant. One is enough. With both, OpenRouter takes over when Groq fails. |
 | `*_DEV` | | Firebase, only for development. See below. |
 | `EXPO_*` | | Apple, only to build from your computer. See below. |
 

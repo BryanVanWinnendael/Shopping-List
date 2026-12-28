@@ -20,14 +20,13 @@ type Props = {
     recipe: Recipe | null
     /** What the list knows about it. */
     summary: RecipeSummary | null
-    setRecipe: (recipe: Recipe) => void
     /** Why the recipe isn't there. */
     error: AppErrorCode | null
     onRetry: () => void
     openInstructions: () => void
 }
 
-export default function DetailsScreen({ id, recipe, summary, setRecipe, error, onRetry, openInstructions }: Props) {
+export default function DetailsScreen({ id, recipe, summary, error, onRetry, openInstructions }: Props) {
     const { vars } = useThemes()
     const editSheet = useBottomSheet()
 
@@ -67,9 +66,7 @@ export default function DetailsScreen({ id, recipe, summary, setRecipe, error, o
                 <RecipePageSkeleton />
             )}
 
-            {recipe && arrived && (
-                <EditRecipeSheet sheetRef={editSheet.sheetRef} recipe={recipe} onChanged={setRecipe} />
-            )}
+            {recipe && arrived && <EditRecipeSheet sheetRef={editSheet.sheetRef} recipe={recipe} />}
 
             <Buttons
                 recipe={recipe}

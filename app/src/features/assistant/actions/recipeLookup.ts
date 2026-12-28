@@ -1,8 +1,7 @@
 import { recipesClient } from "@/features/recipes/api"
-import { useRecipesStore } from "@/features/recipes/useRecipesStore"
+import { getKnownRecipes } from "@/features/recipes/recipeQueries"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { Recipe } from "@/types/generated/models/recipe"
-import { RecipeSummary } from "@/types/generated/models/recipe_summary"
 import { ActionContext } from "@/features/assistant/actions/types"
 
 /** A recipe in the one shape every action works with. */
@@ -37,17 +36,6 @@ async function loadSaved(id: string, context: ActionContext): Promise<Lookup> {
     if (context.openRecipe?.id === id) return { recipe: fromSaved(context.openRecipe) }
     const recipe = await recipesClient.getRecipe(id)
     return recipe ? { recipe: fromSaved(recipe) } : { error: `Could not load the recipe with id ${id}.` }
-}
-
-/** Every recipe summary the app already has in memory, without duplicates. */
-export function knownSummaries(): RecipeSummary[] {
-    const { recipes, userRecipes, favoriteRecipes } = useRecipesStore.getState()
-    const seen = new Set<string>()
-    return [...userRecipes, ...favoriteRecipes, ...recipes].filter((recipe) => {
-        if (!recipe.id || seen.has(recipe.id)) return false
-        seen.add(recipe.id)
-        return true
-    })
 }
 
 /** Like findRecipe, but only saved recipes, loaded in full (owner, images, everything). */
@@ -102,7 +90,7 @@ export async function findRecipe({ recipeId, recipeTitle }: RecipeQuery, context
     }
 
     // Recipes the app already has, then the server.
-    let matches = knownSummaries().filter((recipe) => norm(recipe.title).includes(title))
+    let matches = getKnownRecipes().filter((recipe) => norm(recipe.title).includes(title))
 
     if (!matches.length) {
         const user = useSettingsStore.getState().user

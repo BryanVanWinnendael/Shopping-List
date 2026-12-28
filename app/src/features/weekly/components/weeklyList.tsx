@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { FlatList, StyleSheet, Text, View } from "react-native"
 import { CalendarPlus, Trash2 } from "lucide-react-native"
 import { PressableScale } from "pressto"
@@ -15,39 +14,27 @@ import { WeeklyProduct } from "@/types/generated/models/weekly_product"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_L, DISPLAY_FONT, SPACING, HEADER_HEIGHT } from "@/theme/tokens"
 
 type Props = {
-    deleteWeeklyProduct: (id: string | null | undefined) => void
-    weeklyProducts: WeeklyProduct[]
-    getWeeklyProducts: () => Promise<void>
+    products: WeeklyProduct[]
+    remove: (id: string) => void
+    /** For the first time. */
     loading: boolean
     /** Why there is nothing to show. */
     error: AppErrorCode | null
     /** False while the screen slides in: only the placeholder shows then, to keep that smooth. */
     ready: boolean
+    refreshing: boolean
+    refresh: () => void
 }
 
 const SKELETON_ROWS = Array.from({ length: 7 }, (_, index) => index)
 const NO_PRODUCTS: WeeklyProduct[] = []
 const DELETE_SIZE = 40
 
-export default function WeeklyList({
-    deleteWeeklyProduct,
-    weeklyProducts,
-    getWeeklyProducts,
-    loading,
-    error,
-    ready,
-}: Props) {
+export default function WeeklyList({ products, remove, loading, error, ready, refreshing, refresh }: Props) {
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
 
-    const [refreshing, setRefreshing] = useState(false)
-    const isInitialLoading = loading && !refreshing && weeklyProducts.length === 0
-
-    const onRefresh = async () => {
-        setRefreshing(true)
-        await getWeeklyProducts()
-        setRefreshing(false)
-    }
+    const showPlaceholder = loading || !ready
 
     const renderItem = (weeklyProduct: WeeklyProduct) => (
         <View style={[styles.row, { backgroundColor: vars.surfaceColor }, vars.cardShadow]}>
@@ -56,7 +43,7 @@ export default function WeeklyList({
                 {weeklyProduct.product}
             </Text>
             <PressableScale
-                onPress={() => deleteWeeklyProduct(weeklyProduct.id)}
+                onPress={() => remove(weeklyProduct.id)}
                 hitSlop={6}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${weeklyProduct.product} from the weekly list`}
@@ -83,15 +70,15 @@ export default function WeeklyList({
                     showsVerticalScrollIndicator={false}
                     automaticallyAdjustKeyboardInsets
                     contentContainerStyle={styles.content}
-                    data={ready ? weeklyProducts : NO_PRODUCTS}
+                    data={ready ? products : NO_PRODUCTS}
                     renderItem={({ item }) => renderItem(item)}
-                    keyExtractor={(_, index) => String(index)}
+                    keyExtractor={({ id }) => id}
                     ListEmptyComponent={
-                        isInitialLoading || !ready ? undefined : error ? (
+                        showPlaceholder ? undefined : error ? (
                             <LoadError
                                 title="Couldn't load the weekly list"
                                 error={error}
-                                onRetry={onRefresh}
+                                onRetry={refresh}
                                 style={styles.empty}
                             />
                         ) : (
@@ -103,10 +90,10 @@ export default function WeeklyList({
                             />
                         )
                     }
-                    refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} offset={0} />}
+                    refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={refresh} offset={0} />}
                 />
 
-                {(isInitialLoading || !ready) && (
+                {showPlaceholder && (
                     <ScreenPlaceholder top={SPACING.xs}>
                         {SKELETON_ROWS.map((index) => (
                             <ProductRowSkeleton key={index} index={index} detail={false} />

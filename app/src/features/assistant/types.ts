@@ -20,6 +20,8 @@ export type ChatOptions = {
     provider: AIProvider
     onDownloadProgress?: (progress: number) => void
     onStage?: (stage: string | null) => void
+    /** For when the user stops the answer. */
+    signal: AbortSignal
 }
 
 export type ChatReply = {

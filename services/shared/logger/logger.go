@@ -49,6 +49,11 @@ func Saves(path string) bool {
 	return !strings.Contains(path, "/api/logs") && !strings.Contains(path, "backup")
 }
 
+// SavesBodies tells whether what is sent and answered is saved too. What someone tells the assistant is private.
+func SavesBodies(path string) bool {
+	return Saves(path) && !strings.Contains(path, "/api/assistant")
+}
+
 // Log prints the entry and sends it in the background, so the request doesn't wait for it.
 func (l *Logger) Log(ctx context.Context, entry Entry) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)

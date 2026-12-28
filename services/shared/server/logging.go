@@ -36,7 +36,7 @@ func Logging(log *logger.Logger) echo.MiddlewareFunc {
 			var requestBody string
 			var requestSize int64
 			answer := &recorder{ResponseWriter: response.Writer}
-			if logger.Saves(path) {
+			if logger.SavesBodies(path) {
 				requestBody, requestSize = readRequest(request)
 				response.Writer = answer
 			}

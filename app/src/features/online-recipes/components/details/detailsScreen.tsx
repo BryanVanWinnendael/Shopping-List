@@ -1,7 +1,9 @@
+import { useMemo } from "react"
 import { StyleSheet, View } from "react-native"
 import { useSharedValue } from "react-native-reanimated"
 import Buttons from "@/features/online-recipes/components/details/buttons"
-import Content from "@/features/online-recipes/components/details/content"
+import Content from "@/features/recipes/components/details/content"
+import { RecipePage } from "@/features/recipes/types"
 import ParallaxPhoto from "@/components/parallaxPhoto"
 import { useFlightTarget } from "@/components/photo-flight/usePhotoFlight"
 import useThemes from "@/theme/useThemes"
@@ -20,9 +22,19 @@ type Props = {
     openInstructions: () => void
 }
 
+/** As a recipe of the app, so both have the same page. */
+const toPage = ({ ingredients, source, ...recipe }: OnlineRecipeDetails): RecipePage => ({
+    ...recipe,
+    id: source,
+    source,
+    public: true,
+    ingredients: (ingredients ?? []).map((product) => ({ product, type: "text" })),
+})
+
 export default function DetailsScreen({ url, recipe, error, onRetry, openInstructions }: Props) {
     const { vars } = useThemes()
 
+    const page = useMemo(() => recipe && toPage(recipe), [recipe])
     const scrollY = useSharedValue(0)
     // The card already knows the photo and the title, so those are there at once.
     const { preview, hidden, arrived, flyBack } = useFlightTarget(url)
@@ -41,7 +53,7 @@ export default function DetailsScreen({ url, recipe, error, onRetry, openInstruc
                     <Content
                         title={title}
                         titleHidden={hidden}
-                        recipe={recipe}
+                        recipe={page}
                         error={error}
                         onRetry={onRetry}
                         ready={arrived}

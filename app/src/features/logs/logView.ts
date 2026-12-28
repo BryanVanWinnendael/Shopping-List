@@ -218,6 +218,18 @@ function toLogEntry(trace: Trace, user: string | null): LogEntry | null {
     }
 }
 
+/** What was worked out before, since a trace never changes. */
+const known = new WeakMap<Trace, LogEntry | null>()
+
+function readLogEntry(trace: Trace, user: string | null) {
+    let entry = known.get(trace)
+    if (entry === undefined || (entry && entry.user !== user)) {
+        entry = toLogEntry(trace, user)
+        known.set(trace, entry)
+    }
+    return entry
+}
+
 /** Newest first. */
 export function toLogEntries(traces: Trace[]) {
     // The first requests can leave before the app has read who uses it. The others of that session know.
@@ -225,7 +237,7 @@ export function toLogEntries(traces: Trace[]) {
     for (const { sessionId, user } of traces) if (sessionId && user) users.set(sessionId, user)
 
     return traces
-        .map((trace) => toLogEntry(trace, trace.user || users.get(trace.sessionId ?? "") || null))
+        .map((trace) => readLogEntry(trace, trace.user || users.get(trace.sessionId ?? "") || null))
         .filter((entry): entry is LogEntry => entry !== null)
         .sort((a, b) => b.time - a.time)
 }

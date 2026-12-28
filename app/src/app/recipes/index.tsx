@@ -17,7 +17,7 @@ import useThemes from "@/theme/useThemes"
 
 export default function RecipesScreen() {
     const { vars } = useThemes()
-    const { states, actions } = useRecipeList()
+    const list = useRecipeList()
     const { countries, fetchCountries } = useRecipesCountries()
 
     const settled = useDrawerSettled()
@@ -33,22 +33,22 @@ export default function RecipesScreen() {
     return (
         <View style={[styles.container, { backgroundColor: vars.backgroundColor }]}>
             <RecipeList
-                loading={states.loading}
-                replacing={states.replacing}
-                error={states.error}
+                loading={list.loadingMore}
+                replacing={list.replacing}
+                error={list.error}
                 ready={settled}
-                refreshing={states.refreshing}
-                refresh={actions.refresh}
-                sections={states.sections}
-                getNextPage={actions.getNextPage}
-                query={states.query}
+                refreshing={list.refreshing}
+                refresh={list.refresh}
+                sections={list.sections}
+                getNextPage={list.getNextPage}
+                query={list.query}
             />
 
             <KeyboardDock>
                 <RecipeSearchBar
-                    value={states.query}
-                    onChange={actions.updateQuery}
-                    loading={states.replacing}
+                    value={list.query}
+                    onChange={list.setQuery}
+                    loading={list.replacing}
                     collapsed={filterExpanded}
                     onExpand={() => setFilterExpanded(false)}
                 />
@@ -58,7 +58,7 @@ export default function RecipesScreen() {
 
             {settled && (
                 <>
-                    <RecipeFilterSheet sheetRef={filterSheet.sheetRef} countries={countries} />
+                    <RecipeFilterSheet sheetRef={filterSheet.sheetRef} countries={countries} total={list.total} />
                     <CreateRecipeSheet sheetRef={createSheet.sheetRef} />
                 </>
             )}

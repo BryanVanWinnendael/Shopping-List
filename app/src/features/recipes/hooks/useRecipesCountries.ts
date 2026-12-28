@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { recipesClient } from "@/features/recipes/api"
+import { orThrow } from "@/lib/query"
 
 /** The countries that recipes have, for the filter. */
 export default function useRecipesCountries() {
-    const [countries, setCountries] = useState<string[]>([])
+    const { data, refetch } = useQuery({
+        queryKey: ["recipes", "countries"],
+        queryFn: async ({ signal }) => {
+            const countries = await orThrow(signal, recipesClient.getRecipesCountries)
+            return countries.filter((country) => country?.trim())
+        },
+    })
 
-    const fetchCountries = useCallback(async () => {
-        const response = await recipesClient.getRecipesCountries()
-        if (response) setCountries(response.filter((country) => country?.trim()))
-    }, [])
-
-    useEffect(() => {
-        void fetchCountries()
-    }, [fetchCountries])
-
-    return { countries, fetchCountries }
+    return { countries: data ?? [], fetchCountries: refetch }
 }

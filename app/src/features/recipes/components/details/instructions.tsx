@@ -2,13 +2,13 @@ import { Fragment } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Expand } from "lucide-react-native"
 import useThemes from "@/theme/useThemes"
-import { Recipe } from "@/types/generated/models/recipe"
+import { RecipePage } from "@/features/recipes/types"
 import StartCooking from "@/features/cooking/components/startCooking"
 import { Card, RoundButton, RowDivider, SectionTitle } from "@/components/ui"
 import { DISPLAY_FONT, SPACING } from "@/theme/tokens"
 
 type Props = {
-    recipe: Recipe
+    recipe: RecipePage
     open: () => void
 }
 

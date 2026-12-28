@@ -10,7 +10,7 @@ import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/th
 import { AIProvider } from "@/features/assistant/types"
 import { useAiContextStore } from "@/features/assistant/useAiContextStore"
 import { supportsOnDeviceAI } from "@/features/assistant/lib/settings"
-import { CLOUD_PROVIDERS } from "@/features/assistant/lib/cloudProviders"
+import { useAiUsage } from "@/features/assistant/lib/usage"
 import UsagePanel from "@/features/assistant/components/usagePanel"
 import { TintKey } from "@/theme/palettes"
 
@@ -37,35 +37,17 @@ export default function AssistantSetting() {
     const [supportsBuiltInAI, setSupportsBuiltInAI] = useState(false)
     const [checkingBuiltInSupport, setCheckingBuiltInSupport] = useState(true)
 
+    const usage = useAiUsage(provider === "cloud")
+
     const aiEnabled = provider !== "disabled"
     const expanded = provider !== "disabled"
 
     useEffect(() => {
-        let mounted = true
-
-        const initialize = async () => {
-            try {
-                const supported = await supportsOnDeviceAI()
-
-                if (mounted) {
-                    setSupportsBuiltInAI(supported)
-                }
-            } catch (error) {
-                if (mounted) {
-                    setSupportsBuiltInAI(false)
-                }
-            } finally {
-                if (mounted) {
-                    setCheckingBuiltInSupport(false)
-                }
-            }
-        }
-
-        initialize()
-
-        return () => {
-            mounted = false
-        }
+        // Never fails: without an answer it isn't supported.
+        void supportsOnDeviceAI().then((supported) => {
+            setSupportsBuiltInAI(supported)
+            setCheckingBuiltInSupport(false)
+        })
     }, [])
 
     const handleToggle = async () => {
@@ -95,12 +77,10 @@ export default function AssistantSetting() {
           ? "Use the AI model provided by the device."
           : "Built-in AI is not supported on this device."
 
-    // Name the providers we can actually reach, so the row reflects reality
-    // rather than assuming every service is wired up.
-    const hasCloudKey = CLOUD_PROVIDERS.some((entry) => entry.apiKey)
-    const cloudDescription = hasCloudKey
-        ? "Free cloud AI with automatic fallback when one is busy."
-        : "No cloud provider key found."
+    const cloudDescription =
+        usage?.hasKey === false
+            ? "The server has no key for a cloud AI."
+            : "Free cloud AI with automatic fallback when one is busy."
 
     return (
         <SettingsRow

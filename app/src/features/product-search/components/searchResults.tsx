@@ -7,11 +7,12 @@ import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import useHeaderInset from "@/hooks/useHeaderInset"
 import { AppErrorCode } from "@/lib/errors"
-import { ProductsSearchResponse } from "@/types/generated/contracts/products-search"
+import { Product } from "@/types/generated/models/product"
 import { SPACING } from "@/theme/tokens"
 
 type Props = {
-    results: ProductsSearchResponse
+    products: Product[]
+    /** The next page is on its way. */
     loading: boolean
     /** Other results are on their way: the placeholder shows until they are there. */
     replacing: boolean
@@ -26,10 +27,10 @@ type Props = {
     searching?: boolean
 }
 
-const NO_PRODUCTS: ProductsSearchResponse["products"] = []
+const NO_PRODUCTS: Product[] = []
 
 export default function SearchResults({
-    results,
+    products,
     loading,
     replacing,
     error,
@@ -72,14 +73,14 @@ export default function SearchResults({
     return (
         <View style={styles.container}>
             <FlatList
-                data={showPlaceholder ? NO_PRODUCTS : results.products}
+                data={showPlaceholder ? NO_PRODUCTS : products}
                 keyExtractor={(product, index) => product.name + index}
                 renderItem={({ item }) => <SearchResult product={item} />}
                 onEndReached={showPlaceholder ? undefined : getNextPage}
                 onEndReachedThreshold={0.5}
                 refreshControl={<ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 ListFooterComponent={
-                    !showPlaceholder && loading && results.products.length > 0 ? (
+                    !showPlaceholder && loading && products.length > 0 ? (
                         <ActivityIndicator color={vars.secondaryTextColor} style={styles.footerLoader} />
                     ) : undefined
                 }

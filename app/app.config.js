@@ -58,6 +58,11 @@ export default {
             bundler: "metro",
         },
 
+        experiments: {
+            // Remembers what didn't change, so less has to render again.
+            reactCompiler: true,
+        },
+
         plugins: [
             "expo-router",
             "expo-image",

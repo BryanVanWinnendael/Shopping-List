@@ -2,12 +2,12 @@ import { listenToProducts } from "@/features/shopping-list/productActions"
 import { findCustomTheme } from "@/theme/customTheme"
 import { useAiContextStore } from "@/features/assistant/useAiContextStore"
 import { useProductsListStore } from "@/features/shopping-list/useProductsListStore"
-import { useWeeklyStore } from "@/features/weekly/useWeeklyStore"
+import { getWeeklyProducts, loadWeeklyProducts } from "@/features/weekly/weeklyQueries"
+import { getListedRecipes, getUserRecipes, loadUserRecipes } from "@/features/recipes/recipeQueries"
 import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { selectAccent, useSettingsStore } from "@/features/settings/useSettingsStore"
 import { ChatContext } from "@/features/assistant/types"
 import { ActionContext } from "@/features/assistant/actions"
-import { ensureWeeklyLoaded } from "@/features/assistant/actions/weekly"
 
 // Cap list snapshots so requests stay far under per-minute token budgets
 // and on-device models stay within their context window.
@@ -48,25 +48,15 @@ export function getActionContext(pathname: string): ActionContext {
     }
 }
 
-let userRecipesRequested = false
-
 /**
  * Make sure the app-wide data is there before the first question, also when
  * the user never opened those screens: the list listener and their recipes.
  */
 export async function prepareAiContext() {
     listenToProducts()
-    void ensureWeeklyLoaded().catch(() => {})
+    void loadWeeklyProducts().catch(() => {})
 
-    if (userRecipesRequested || useRecipesStore.getState().userRecipes.length) return
-    userRecipesRequested = true
-
-    const load = useRecipesStore
-        .getState()
-        .loadUserRecipes()
-        .catch(() => {
-            userRecipesRequested = false
-        })
+    const load = loadUserRecipes().catch(() => {})
     // Never hold the answer up for long on a slow network.
     await Promise.race([load, new Promise((resolve) => setTimeout(resolve, 2500))])
 }
@@ -78,8 +68,11 @@ function getScreen(pathname: string): Record<string, unknown> {
     const { recipe, onlineRecipes, onlineRecipe, searchSnapshot } = useAiContextStore.getState()
 
     if (pathname === "/recipes") {
-        const { recipes } = useRecipesStore.getState()
-        return { visibleRecipes: recipes.slice(0, MAX_ITEMS).map(({ id, title }) => ({ id, title })) }
+        return {
+            visibleRecipes: getListedRecipes("active")
+                .slice(0, MAX_ITEMS)
+                .map(({ id, title }) => ({ id, title })),
+        }
     }
 
     if (RECIPE_DETAIL.test(pathname) && recipe) {
@@ -112,8 +105,7 @@ function getScreen(pathname: string): Record<string, unknown> {
  */
 export function getAiContext(pathname: string): ChatContext {
     const { products } = useProductsListStore.getState()
-    const { weeklyProducts } = useWeeklyStore.getState()
-    const { userRecipes, favoriteRecipes } = useRecipesStore.getState()
+    const { favoriteRecipes } = useRecipesStore.getState()
     const settings = useSettingsStore.getState()
     const { user, theme, customThemes, fontSize } = settings
 
@@ -135,8 +127,12 @@ export function getAiContext(pathname: string): ChatContext {
         shoppingList: Object.values(products ?? {})
             .slice(0, MAX_ITEMS * 2)
             .map((item) => (item.recipe?.title ? `${item.name} (for ${item.recipe.title})` : item.name)),
-        weeklyList: weeklyProducts.slice(0, MAX_ITEMS).map((item) => item.product),
-        myRecipes: userRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
+        weeklyList: getWeeklyProducts()
+            .slice(0, MAX_ITEMS)
+            .map((item) => item.product),
+        myRecipes: getUserRecipes()
+            .slice(0, MAX_ITEMS)
+            .map((item) => ({ id: item.id, title: item.title })),
         favorites: favoriteRecipes.slice(0, MAX_ITEMS).map((item) => ({ id: item.id, title: item.title })),
     }
 }

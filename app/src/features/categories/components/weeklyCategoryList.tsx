@@ -26,6 +26,7 @@ export default function WeeklyCategoryList({ weeklyProducts, error, ready, refre
     const { vars } = useThemes()
     const headerInset = useHeaderInset()
     const shown = ready ? weeklyProducts : null
+    const shownError = ready ? error : null
 
     return (
         <View style={styles.container}>
@@ -36,14 +37,14 @@ export default function WeeklyCategoryList({ weeklyProducts, error, ready, refre
                     <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={vars.secondaryTextColor} />
                 }
             >
-                {!shown ? null : error ? (
+                {shownError ? (
                     <LoadError
                         title="Couldn't load the weekly products"
-                        error={error}
+                        error={shownError}
                         onRetry={refresh}
                         tint="butter"
                     />
-                ) : shown.length === 0 ? (
+                ) : !shown ? null : shown.length === 0 ? (
                     <EmptyState
                         mood="sleepy"
                         tint="butter"
@@ -70,7 +71,7 @@ export default function WeeklyCategoryList({ weeklyProducts, error, ready, refre
                 )}
             </ScrollView>
 
-            {!shown && <CategoryListSkeleton top={headerInset} />}
+            {!shown && !shownError && <CategoryListSkeleton top={headerInset} />}
         </View>
     )
 }

@@ -1,7 +1,7 @@
 import { ReactNode, Ref } from "react"
 import { ActivityIndicator, StyleSheet, TextInput, TextInputInstance, TextInputProps, View } from "react-native"
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated"
-import { ArrowUp } from "lucide-react-native"
+import { ArrowUp, Square } from "lucide-react-native"
 import { PressableScale } from "pressto"
 import LiquidGlassView from "@/components/liquidGlassView"
 import useThemes from "@/theme/useThemes"
@@ -27,6 +27,8 @@ type Props = Omit<TextInputProps, "style"> & {
     sendLabel: string
     canSend: boolean
     loading: boolean
+    /** Turns the send button into a stop button while loading. */
+    onStop?: () => void
 }
 
 const EMPTY_OPACITY = 0.45
@@ -36,10 +38,20 @@ const EMPTY_OPACITY = 0.45
  * assistant. The send button always wears the accent, softer while there is
  * nothing to send.
  */
-export default function Composer({ inputRef, leading, onSend, sendLabel, canSend, loading, ...inputProps }: Props) {
+export default function Composer({
+    inputRef,
+    leading,
+    onSend,
+    sendLabel,
+    canSend,
+    loading,
+    onStop,
+    ...inputProps
+}: Props) {
     const { vars, appearance } = useThemes()
 
-    const enabled = canSend && !loading
+    const stop = loading ? onStop : undefined
+    const enabled = !!stop || (canSend && !loading)
     const isFilled = canSend || loading
 
     const sendStyle = useAnimatedStyle(() => ({
@@ -63,15 +75,17 @@ export default function Composer({ inputRef, leading, onSend, sendLabel, canSend
 
                 <Animated.View style={[styles.sendWrapper, sendStyle]}>
                     <PressableScale
-                        onPress={onSend}
+                        onPress={stop ?? onSend}
                         enabled={enabled}
                         hitSlop={8}
                         accessibilityRole="button"
-                        accessibilityLabel={sendLabel}
+                        accessibilityLabel={stop ? "Stop" : sendLabel}
                         accessibilityState={{ disabled: !enabled, busy: loading }}
                         style={[styles.send, { backgroundColor: vars.accentColor }]}
                     >
-                        {loading ? (
+                        {stop ? (
+                            <Square size={14} color={vars.onAccentColor} fill={vars.onAccentColor} />
+                        ) : loading ? (
                             <ActivityIndicator size="small" color={vars.onAccentColor} />
                         ) : (
                             <ArrowUp size={20} color={vars.onAccentColor} strokeWidth={2.6} />

@@ -11,7 +11,6 @@ import { ROW_DIVIDER_INSET, SettingsRow } from "@/features/settings/components/r
 import { Card, RowDivider, TintBadge } from "@/components/ui"
 import { useRecipesFilter } from "@/features/recipes/hooks/useRecipesFilter"
 import { SPACING } from "@/theme/tokens"
-import { useRecipesStore } from "@/features/recipes/useRecipesStore"
 import { MealType } from "@/types/generated/models/meal_type"
 import { TintKey } from "@/theme/palettes"
 import { COUNTRIES } from "@/features/recipes/constants"
@@ -30,11 +29,12 @@ const FLAGS = new Map(COUNTRIES.map(({ name, flag }) => [name.toLowerCase(), fla
 type Props = {
     sheetRef: RefObject<BottomSheetRef | null>
     countries: string[]
+    /** How many recipes match, null while that isn't known. */
+    total: number | null
 }
 
-export default function RecipeFilterSheet({ sheetRef, countries }: Props) {
+export default function RecipeFilterSheet({ sheetRef, countries, total }: Props) {
     const { filter, count, update, clear } = useRecipesFilter()
-    const total = useRecipesStore((state) => state.total)
 
     const country = filter.country && filter.country !== "Any" ? filter.country : null
     // A remembered country that no recipe has anymore still has to be visible to take off.

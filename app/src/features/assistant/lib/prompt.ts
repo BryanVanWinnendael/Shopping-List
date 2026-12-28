@@ -57,7 +57,7 @@ Language: always reply in the language of the user's latest message (Dutch -> Du
 The user is on: ${page}
 
 What you know about the app right now (read fresh for this message):
-${JSON.stringify(context, null, 2)}
+${JSON.stringify(context)}
 
 - shoppingList is the whole shopping list. An item may read "name (for Recipe)": the bracket part is the recipe it was added for.
 - weeklyList holds the products that repeat every week.

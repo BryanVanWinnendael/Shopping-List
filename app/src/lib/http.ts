@@ -21,7 +21,8 @@ type RequestOptions = {
     timeout?: number
 }
 
-export type ErrorHandler = (code: AppErrorCode) => void
+/** Gets the code of the error. With a signal, the request stops as soon as that says so. */
+export type ErrorHandler = ((code: AppErrorCode) => void) & { signal?: AbortSignal }
 
 /**
  * Asks the API gateway for something. Never throws: when it fails, the answer is null.
@@ -48,10 +49,13 @@ export async function request<Response>(
             headers,
             data: body,
             timeout,
+            signal: typeof onError === "function" ? onError.signal : undefined,
             paramsSerializer: (values) => qs.stringify(values, { arrayFormat: "repeat" }),
         })
         return response.data.data as Response
     } catch (error) {
+        if (axios.isCancel(error)) return null
+
         const code = toErrorCode(error)
         // Not the whole error: that holds the API key.
         if (__DEV__) console.warn(`${method} ${url} failed: ${code}`, readMessage(error))

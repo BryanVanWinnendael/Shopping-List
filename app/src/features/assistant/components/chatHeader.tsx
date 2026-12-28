@@ -27,8 +27,8 @@ export default function ChatHeader({ mood, provider, newChat, disabled }: Header
     const { vars } = useThemes()
 
     // Short usage line in the header; tap it for the full overview.
-    const usageSummary = useUsageSummary()
     const showsUsage = provider === "cloud"
+    const usageSummary = useUsageSummary(showsUsage)
     const [usageOpen, setUsageOpen] = useState(false)
 
     return (
