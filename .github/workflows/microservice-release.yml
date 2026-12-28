@@ -133,12 +133,22 @@ jobs:
           ssh "$SERVER" "SERVICE='$SERVICE' VERSION='$VERSION' PREVIOUS_VERSION='$PREVIOUS_VERSION' bash -s" << 'EOF'
           set -euo pipefail
           cd ~/projects/shopping-list/services
+          # The other services are in the same group, but each has its own file.
+          export COMPOSE_IGNORE_ORPHANS=true
 
           start() {
             IMAGE_TAG="$1" docker compose -f "$SERVICE/docker-compose.yml" up -d --wait --wait-timeout 90 < /dev/null
           }
 
           IMAGE_TAG="$VERSION" docker compose -f "$SERVICE/docker-compose.yml" pull < /dev/null
+
+          # A container of before they were one group has the same name, so it has to go first.
+          CONTAINER="shopping-list-$SERVICE"
+          GROUP=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project" }}' "$CONTAINER" 2> /dev/null || true)
+          if [ -n "$GROUP" ] && [ "$GROUP" != shopping-list ]; then
+            docker rm -f "$CONTAINER"
+          fi
+
           if ! start "$VERSION"; then
             echo "$SERVICE $VERSION doesn't start:"
             IMAGE_TAG="$VERSION" docker compose -f "$SERVICE/docker-compose.yml" logs --tail 50 < /dev/null || true

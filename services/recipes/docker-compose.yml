@@ -1,5 +1,7 @@
+# The same for all services, so they are one group in Docker.
+name: shopping-list
 services:
-  shopping-list:
+  recipes:
     container_name: shopping-list-recipes
     image: ghcr.io/bryanvanwinnendael/shopping-list-recipes:${IMAGE_TAG:-latest}
     expose:

@@ -1,5 +1,7 @@
+# The same for all services, so they are one group in Docker.
+name: shopping-list
 services:
-  shopping-list:
+  notifications:
     container_name: shopping-list-notifications
     image: ghcr.io/bryanvanwinnendael/shopping-list-notifications:${IMAGE_TAG:-latest}
     expose:

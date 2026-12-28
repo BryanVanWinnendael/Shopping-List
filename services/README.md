@@ -101,8 +101,8 @@ On the server, the API gateway also saves one every Monday at 3 o'clock at night
 
 To put a backup back:
 
-1. Stop the service: `docker compose -f products/docker-compose.yml down`.
+1. Stop the service: `docker stop shopping-list-products`.
 2. Unpack its zip over the `data` folder of the service. For `storage` that is the `storage` folder.
-3. Start it again: `docker compose -f products/docker-compose.yml up -d`.
+3. Start it again: `docker start shopping-list-products`.
 
 The shopping list itself is in Firebase, and isn't part of the backup.

@@ -183,7 +183,8 @@ A deploy waits until the service answers. When it doesn't within 90 seconds, the
 fails. To go back yourself, deploy with a version of your own that exists already: that image isn't built again. The images are
 made for ARM servers (`linux/arm64`).
 
-A changed `docker-compose.yml` isn't copied to the server. Do that yourself, before you push.
+A changed `docker-compose.yml` isn't copied to the server. Do that yourself, before you push. All services are in the Docker group
+`shopping-list`, so don't use `--remove-orphans` with one of those files: that removes the other services.
 
 ### Checks
 
