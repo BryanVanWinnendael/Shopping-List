@@ -23,7 +23,7 @@ import ThemesSheet from "@/features/themes/components/themesSheet"
 import ThemeTransition from "@/features/themes/components/themeTransition"
 import SelectUser from "@/features/users/components/selectUser"
 import UsersSheet from "@/features/users/components/usersSheet"
-import { useOfflineToast } from "@/hooks/useOfflineToast"
+import { useConnectionToast } from "@/hooks/useConnectionToast"
 import { useShake } from "@/hooks/useShake"
 import { reportCrashes } from "@/lib/crashReports"
 import { queryClient } from "@/lib/query"
@@ -86,7 +86,7 @@ export default function RootLayout() {
 
     useLoadAppData()
     useShake(openAssistant)
-    useOfflineToast()
+    useConnectionToast()
 
     return (
         <QueryClientProvider client={queryClient}>
