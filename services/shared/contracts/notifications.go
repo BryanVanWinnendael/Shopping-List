@@ -24,6 +24,11 @@ type PushUserNotificationByTypeResponse struct {
 	User    string                  `json:"user,omitempty"`
 }
 
+type DeleteUserNotificationRequest struct {
+	// Token is the phone to stop. Without one, all phones of the user stop.
+	Token string `json:"token,omitempty"`
+}
+
 type DeleteUserNotificationResponse struct {
 	Message string                  `json:"message"`
 	Type    models.NotificationType `json:"type,omitempty"`

@@ -2,7 +2,11 @@ package images
 
 import (
 	"bytes"
+	"encoding/binary"
+	"hash/crc32"
 	"image"
+	"image/color"
+	"image/gif"
 	"image/png"
 	"math/rand/v2"
 	"net/http"
@@ -80,6 +84,17 @@ func TestUpload(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, send("/list/images/..", "image", "a.jpg", newPNG(t, 1)))
 		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.jpg", []byte("text")))
 		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.unknown", newPNG(t, 1)))
+
+		var animation bytes.Buffer
+		require.NoError(t, gif.Encode(&animation, image.NewPaletted(image.Rect(0, 0, 1, 1), color.Palette{color.Black}), nil))
+		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.gif", animation.Bytes()))
+
+		// The size is in the header, which is all that is read of a picture this large.
+		huge := newPNG(t, 1)
+		binary.BigEndian.PutUint32(huge[16:], 50_000)
+		binary.BigEndian.PutUint32(huge[20:], 50_000)
+		binary.BigEndian.PutUint32(huge[29:], crc32.ChecksumIEEE(huge[12:29]))
+		assert.Equal(t, http.StatusUnsupportedMediaType, send("/list/images/1", "image", "a.png", huge))
 	})
 }
 

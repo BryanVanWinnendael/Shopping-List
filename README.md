@@ -185,7 +185,7 @@ An image that already exists isn't built again. The images are made for ARM serv
 For development:
 
 - [Node.js 22](https://nodejs.org/en) or newer and [Yarn](https://classic.yarnpkg.com/lang/en/docs/install/)
-- [Go 1.25](https://go.dev/doc/install) or newer and [Air](https://github.com/air-verse/air)
+- [Go 1.26](https://go.dev/doc/install) or newer and [Air](https://github.com/air-verse/air)
 - [Expo Go](https://expo.dev/go) on your phone
 - A [Firebase](https://console.firebase.google.com) project
 
@@ -227,7 +227,7 @@ The [nginx](nginx) folder has a file for each domain:
     sudo certbot certonly --nginx -d shopping-list.example.com -d www.shopping-list.example.com
     ```
 
-2. Both files limit the number of requests with `api_limit`. Add it to the `http` part of `/etc/nginx/nginx.conf`, for example
+2. The files limit the number of requests with `api_limit`. Add it to the `http` part of `/etc/nginx/nginx.conf`, for example
    with 10 requests per second for each visitor:
 
     ```nginx

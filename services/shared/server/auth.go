@@ -28,10 +28,13 @@ func Token(token string) echo.MiddlewareFunc {
 	}
 }
 
-// Login makes the browser ask for a name and a password.
+// Login makes the browser ask for a name and a password. Without a password nobody gets in.
 func Login(user, password string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
+			if password == "" {
+				return errors.New("Server misconfiguration: the password is missing")
+			}
 			givenUser, givenPassword, _ := c.Request().BasicAuth()
 			if !same(givenUser, user) || !same(givenPassword, password) {
 				c.Response().Header().Set(echo.HeaderWWWAuthenticate, `Basic realm="admin"`)

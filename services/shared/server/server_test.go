@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"shopping-list/shared/apierror"
@@ -11,6 +12,7 @@ import (
 	"shopping-list/shared/server"
 	"shopping-list/shared/testkit"
 	"shopping-list/shared/trace"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,6 +52,18 @@ func TestAnswers(t *testing.T) {
 	api.Check(t, "Given a name with special characters", http.MethodGet, "/users/Jan%26Piet%2F100%25", "", 200, `"Jan&Piet/100%"`)
 }
 
+func TestLimits(t *testing.T) {
+	api := testkit.NewAPI(func(routes *echo.Group) {
+		routes.POST("/", func(c echo.Context) error {
+			_, err := io.ReadAll(c.Request().Body)
+			return server.Reply(c, "ok", err)
+		})
+	})
+	assert.Equal(t, http.StatusOK, api.Call(http.MethodPost, "/", "a").Code)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, api.Call(http.MethodPost, "/", strings.Repeat("a", 21<<20)).Code)
+	assert.Equal(t, "ok", api.Call(http.MethodGet, "/health", "").Body.String())
+}
+
 func TestToken(t *testing.T) {
 	for _, tc := range []struct {
 		name, token, header string
@@ -76,6 +90,8 @@ func TestLogin(t *testing.T) {
 	assert.Equal(t, http.StatusOK, login("admin", "secret").Code)
 	assert.Equal(t, http.StatusUnauthorized, login("admin", "").Code)
 	assert.Equal(t, http.StatusUnauthorized, login("other", "secret").Code)
+	assert.Equal(t, http.StatusInternalServerError, callProtected(server.Login("admin", ""), "Authorization", "Basic YWRtaW46").Code,
+		"without a password nobody gets in")
 	assert.Equal(t, `Basic realm="admin"`, login("other", "secret").Header().Get("WWW-Authenticate"))
 }
 
@@ -109,20 +125,19 @@ func TestLogging(t *testing.T) {
 		}
 		routes.POST("/recipes", echoBody)
 		routes.POST("/backup", echoBody)
+		routes.POST("/protected", echoBody, server.Token("secret"))
 		routes.POST("/upload", func(c echo.Context) error { return errors.New("oops") })
 		routes.POST("/panic", func(c echo.Context) error { panic("oops") })
 	})
-	receive := func(t *testing.T) map[string]contracts.CreateLogRequest {
-		received := map[string]contracts.CreateLogRequest{}
-		for range 2 {
-			select {
-			case log := <-sent:
-				received[*log.Phase] = log
-			case <-time.After(2 * time.Second):
-				require.Fail(t, "no log was sent")
-			}
+	receive := func(t *testing.T) contracts.CreateLogRequest {
+		select {
+		case log := <-sent:
+			assert.Equal(t, "RESPONSE", *log.Phase)
+			return log
+		case <-time.After(2 * time.Second):
+			require.Fail(t, "no log was sent")
+			return contracts.CreateLogRequest{}
 		}
-		return received
 	}
 
 	t.Run("Given a request, Then it and its answer are logged in one trace", func(t *testing.T) {
@@ -131,16 +146,14 @@ func TestLogging(t *testing.T) {
 		request.Header.Set(trace.SpanIDHeader, "caller")
 		response := api.Do(request)
 
-		received := receive(t)
-		in, out := received["REQUEST"], received["RESPONSE"]
-		assert.Equal(t, "/recipes?a=b", *in.Path)
-		assert.Equal(t, "/recipes", *out.Path)
-		assert.Equal(t, http.StatusOK, *out.StatusCode)
-		assert.Equal(t, "null\n", *out.ResponseBody)
-		assert.Equal(t, "trace", in.TraceId)
-		assert.Equal(t, "caller", *in.ParentSpanId)
-		assert.Equal(t, response.Header().Get(trace.SpanIDHeader), *in.SpanId)
-		assert.Equal(t, "Test", in.Service)
+		log := receive(t)
+		assert.Equal(t, "/recipes?a=b", *log.Path)
+		assert.Equal(t, http.StatusOK, *log.StatusCode)
+		assert.Equal(t, "null\n", *log.ResponseBody)
+		assert.Equal(t, "trace", log.TraceId)
+		assert.Equal(t, "caller", *log.ParentSpanId)
+		assert.Equal(t, response.Header().Get(trace.SpanIDHeader), *log.SpanId)
+		assert.Equal(t, "Test", log.Service)
 	})
 
 	t.Run("Given a user and session, Then they are logged", func(t *testing.T) {
@@ -149,10 +162,9 @@ func TestLogging(t *testing.T) {
 		request.Header.Set(trace.SessionIDHeader, "session")
 		api.Do(request)
 
-		for _, log := range receive(t) {
-			assert.Equal(t, "Zoë B", *log.User)
-			assert.Equal(t, "session", *log.SessionId)
-		}
+		log := receive(t)
+		assert.Equal(t, "Zoë B", *log.User)
+		assert.Equal(t, "session", *log.SessionId)
 	})
 
 	t.Run("Given an older app or a broken name, Then no user is logged", func(t *testing.T) {
@@ -160,13 +172,13 @@ func TestLogging(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/recipes", http.NoBody)
 			request.Header.Set(trace.UserHeader, user)
 			assert.Equal(t, http.StatusOK, api.Do(request).Code)
-			assert.Empty(t, *receive(t)["REQUEST"].User)
+			assert.Empty(t, *receive(t).User)
 		}
 	})
 
 	t.Run("Given a body, Then it is logged and can still be read", func(t *testing.T) {
 		assert.JSONEq(t, `{"a":1}`, api.Call(http.MethodPost, "/recipes", `{"a":1}`).Body.String())
-		assert.Equal(t, `{"a":1}`, *receive(t)["REQUEST"].RequestBody)
+		assert.Equal(t, `{"a":1}`, *receive(t).RequestBody)
 	})
 
 	t.Run("Given a file and an error, Then only the size and the error are logged", func(t *testing.T) {
@@ -174,15 +186,28 @@ func TestLogging(t *testing.T) {
 		assert.Equal(t, http.StatusInternalServerError, response.Code)
 
 		received := receive(t)
-		assert.Empty(t, *received["REQUEST"].RequestBody)
-		assert.Equal(t, 1.0, *received["REQUEST"].RequestBodySize)
-		assert.Equal(t, http.StatusInternalServerError, *received["RESPONSE"].StatusCode)
-		assert.True(t, *received["RESPONSE"].Error)
+		assert.Empty(t, *received.RequestBody)
+		assert.InDelta(t, 1.0, *received.RequestBodySize, 0.01)
+		assert.Equal(t, http.StatusInternalServerError, *received.StatusCode)
+		assert.True(t, *received.Error)
+	})
+
+	t.Run("Given a wrong token, Then the body isn't logged", func(t *testing.T) {
+		assert.Equal(t, http.StatusUnauthorized, api.Call(http.MethodPost, "/protected", `{"a":1}`).Code)
+		assert.Empty(t, *receive(t).RequestBody)
+	})
+
+	t.Run("Given a very large body, Then only the start is logged", func(t *testing.T) {
+		body := `{"a":"` + strings.Repeat("x", 1<<20) + `"}`
+		assert.Equal(t, http.StatusOK, api.Call(http.MethodPost, "/recipes", body).Code)
+		received := receive(t)
+		assert.Equal(t, body[:256<<10], *received.RequestBody)
+		assert.Len(t, *received.ResponseBody, 256<<10)
 	})
 
 	t.Run("Given a panic, Then it is logged as an error", func(t *testing.T) {
 		assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodPost, "/panic", "").Code)
-		assert.True(t, *receive(t)["RESPONSE"].Error)
+		assert.True(t, *receive(t).Error)
 	})
 
 	t.Run("Given a backup, Then it is not logged", func(t *testing.T) {

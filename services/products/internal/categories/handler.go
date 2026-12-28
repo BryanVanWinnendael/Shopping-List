@@ -32,7 +32,7 @@ func (h handler) predict(c echo.Context) error {
 	return server.Reply(c, models.CategoryProduct{Product: product, Category: h.model.Predict(product)}, nil)
 }
 
-// create adds a product to the known ones. The model uses it after the next training.
+// create teaches the model a product.
 func (h handler) create(c echo.Context) error {
 	request, err := server.Body[contracts.CreateCategoryRequest](c)
 	if err != nil {

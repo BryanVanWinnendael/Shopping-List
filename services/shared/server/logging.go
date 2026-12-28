@@ -12,7 +12,8 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-const maxFormMemory = 32 << 20
+// maxSavedBody is how much of a body is saved. That is plenty to see what went wrong.
+const maxSavedBody = 256 << 10
 
 // Trace gives every request a span, which the logs and the calls to other services carry along.
 func Trace(next echo.HandlerFunc) echo.HandlerFunc {
@@ -25,7 +26,7 @@ func Trace(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
-// Logging logs every request and its answer.
+// Logging logs every request with its answer.
 func Logging(log *logger.Logger) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
@@ -33,12 +34,14 @@ func Logging(log *logger.Logger) echo.MiddlewareFunc {
 			request, response := c.Request(), c.Response()
 			path := request.URL.Path
 
-			var requestBody string
-			var requestSize int64
-			answer := &recorder{ResponseWriter: response.Writer}
+			sent, received := &recorder{}, &recorder{}
 			if logger.SavesBodies(path) {
-				requestBody, requestSize = readRequest(request)
-				response.Writer = answer
+				response.Writer = recordingWriter{response.Writer, received}
+				// Files are too large to save.
+				if !strings.HasPrefix(request.Header.Get(echo.HeaderContentType), echo.MIMEMultipartForm) {
+					// Only what is read ends up in the logs. Without a valid token that is nothing.
+					request.Body = recordingReader{io.TeeReader(request.Body, sent), request.Body}
+				}
 			}
 
 			// Answer with the error now, so that is logged too.
@@ -46,32 +49,22 @@ func Logging(log *logger.Logger) echo.MiddlewareFunc {
 				c.Error(err)
 			}
 
-			duration := time.Since(start)
 			failed := response.Status >= http.StatusBadRequest
 			text := "request completed"
 			if failed {
 				text = "request completed with error"
 			}
-
 			log.Log(request.Context(), logger.Entry{
 				Text:         text,
-				Phase:        logger.Response,
 				Method:       request.Method,
-				Path:         path,
+				Path:         withQuery(request),
 				Status:       response.Status,
-				Duration:     duration,
-				ResponseBody: answer.body.String(),
-				ResponseSize: int64(answer.body.Len()),
+				Duration:     time.Since(start),
+				RequestBody:  sent.String(),
+				RequestSize:  max(request.ContentLength, 0),
+				ResponseBody: received.String(),
+				ResponseSize: response.Size,
 				IsError:      failed,
-			})
-			log.Log(request.Context(), logger.Entry{
-				Text:        "incoming request",
-				Phase:       logger.Request,
-				Method:      request.Method,
-				Path:        withQuery(request),
-				Duration:    duration,
-				RequestBody: requestBody,
-				RequestSize: requestSize,
 			})
 			return nil
 		}
@@ -85,41 +78,31 @@ func withQuery(request *http.Request) string {
 	return request.URL.Path + "?" + request.URL.RawQuery
 }
 
-// readRequest returns the body and its size, and leaves the body to be read again. Files are too large to log, so of
-// those only the size is returned.
-func readRequest(request *http.Request) (string, int64) {
-	if strings.HasPrefix(request.Header.Get(echo.HeaderContentType), echo.MIMEMultipartForm) {
-		if err := request.ParseMultipartForm(maxFormMemory); err != nil {
-			return "", 0
-		}
-		var size int64
-		for _, files := range request.MultipartForm.File {
-			for _, file := range files {
-				size += file.Size
-			}
-		}
-		return "", size
-	}
-
-	body, err := io.ReadAll(request.Body)
-	if err != nil {
-		return "", 0
-	}
-	request.Body = io.NopCloser(bytes.NewReader(body))
-	return string(body), int64(len(body))
-}
-
-// recorder remembers what is written to the caller.
+// recorder remembers the start of what is written to it.
 type recorder struct {
-	http.ResponseWriter
-	body bytes.Buffer
+	bytes.Buffer
 }
 
 func (r *recorder) Write(data []byte) (int, error) {
-	r.body.Write(data)
-	return r.ResponseWriter.Write(data)
+	r.Buffer.Write(data[:min(len(data), maxSavedBody-r.Len())])
+	return len(data), nil
 }
 
-func (r *recorder) Unwrap() http.ResponseWriter {
-	return r.ResponseWriter
+type recordingReader struct {
+	io.Reader
+	io.Closer
+}
+
+type recordingWriter struct {
+	http.ResponseWriter
+	recorder *recorder
+}
+
+func (w recordingWriter) Write(data []byte) (int, error) {
+	w.recorder.Write(data)
+	return w.ResponseWriter.Write(data)
+}
+
+func (w recordingWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }

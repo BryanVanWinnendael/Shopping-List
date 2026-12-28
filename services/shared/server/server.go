@@ -9,14 +9,29 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 )
+
+// maxBody is enough for a photo from an older app, which didn't make them smaller.
+const maxBody = "20M"
 
 // New returns a server that turns the errors of its handlers into answers.
 func New() *echo.Echo {
 	e := echo.New()
 	e.HTTPErrorHandler = answerError
-	e.Use(recoverPanic)
+	e.Pre(health)
+	e.Use(recoverPanic, middleware.BodyLimit(maxBody))
 	return e
+}
+
+// health tells Docker that the service runs. It comes before everything else, so it isn't logged.
+func health(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if c.Request().URL.Path == "/health" {
+			return c.String(http.StatusOK, "ok")
+		}
+		return next(c)
+	}
 }
 
 // Run answers requests on PORT until the service stops.

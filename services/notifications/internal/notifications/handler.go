@@ -2,10 +2,13 @@
 package notifications
 
 import (
+	"context"
+	"log"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/database"
 	"shopping-list/shared/models"
 	"shopping-list/shared/server"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v4"
@@ -44,6 +47,17 @@ func (h handler) subscribe(c echo.Context) error {
 		return err
 	}
 
+	// Asked twice, or on again after it was only turned off on the phone.
+	same, err := h.subscriptions.Filter(func(n models.Notification) bool {
+		return n.User == request.User && n.Type == request.Type && n.Token == request.Token
+	})
+	if err != nil {
+		return err
+	}
+	if len(same) > 0 {
+		return server.Reply(c, same[0], nil)
+	}
+
 	subscription := models.Notification{
 		Id:    uuid.NewString(),
 		User:  request.User,
@@ -53,9 +67,17 @@ func (h handler) subscribe(c echo.Context) error {
 	return server.Reply(c, subscription, h.subscriptions.Put(subscription.Id, subscription))
 }
 
+// unsubscribe only stops the phone with the token. Older apps don't send one, and stop every phone of the user.
 func (h handler) unsubscribe(c echo.Context) error {
+	request, err := server.Body[contracts.DeleteUserNotificationRequest](c)
+	if err != nil {
+		return err
+	}
+
 	user, kind := server.Param(c, "user"), models.NotificationType(server.Param(c, "type"))
-	err := h.subscriptions.DeleteWhere(func(n models.Notification) bool { return n.User == user && n.Type == kind })
+	err = h.subscriptions.DeleteWhere(func(n models.Notification) bool {
+		return n.User == user && n.Type == kind && (request.Token == "" || n.Token == request.Token)
+	})
 	return server.Reply(c, contracts.DeleteUserNotificationResponse{
 		User:    user,
 		Type:    kind,
@@ -78,6 +100,13 @@ func (h handler) push(c echo.Context) error {
 		return err
 	}
 
-	h.expo.push(receivers, message)
+	// Without the context of the caller, who may not wait until all are sent.
+	gone := h.expo.push(context.Background(), receivers, message)
+	if len(gone) > 0 {
+		err = h.subscriptions.DeleteWhere(func(n models.Notification) bool { return slices.Contains(gone, n.Token) })
+		if err != nil {
+			log.Printf("Failed to forget phones: %v", err)
+		}
+	}
 	return server.Reply(c, message.answer, nil)
 }

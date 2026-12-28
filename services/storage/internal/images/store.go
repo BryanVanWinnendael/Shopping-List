@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"io"
 	"io/fs"
 	"log"
 	"mime/multipart"
@@ -21,6 +22,9 @@ import (
 const (
 	smallPrefix = "small-"
 	largePrefix = "large-"
+
+	// maxPixels is a bit more than the largest photo of an iPhone.
+	maxPixels = 60_000_000
 )
 
 // Store keeps every image twice, small and large, in <dir>/<category>/images/<id>.
@@ -46,7 +50,7 @@ func (s *Store) Save(file *multipart.FileHeader, category, id string) (*models.I
 	}
 	defer source.Close()
 
-	original, _, err := image.Decode(source)
+	original, err := decode(source)
 	if err != nil {
 		return nil, apierror.InvalidImage("invalid image: " + err.Error())
 	}
@@ -67,6 +71,26 @@ func (s *Store) Save(file *multipart.FileHeader, category, id string) (*models.I
 	}
 
 	return &models.Image{Small: s.url(small), Large: s.url(large)}, nil
+}
+
+// decode reads a JPEG or PNG. The app doesn't send anything else, and other formats had more security problems.
+func decode(source io.ReadSeeker) (image.Image, error) {
+	config, format, err := image.DecodeConfig(source)
+	if err != nil {
+		return nil, err
+	}
+	if format != "jpeg" && format != "png" {
+		return nil, fmt.Errorf("%s is not supported", format)
+	}
+	// A small file can hold an image that doesn't fit in memory.
+	if config.Width*config.Height > maxPixels {
+		return nil, errors.New("too many pixels")
+	}
+	if _, err := source.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	original, _, err := image.Decode(source)
+	return original, err
 }
 
 // Has tells whether the URL is one of this store.

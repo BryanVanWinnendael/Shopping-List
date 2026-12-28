@@ -23,11 +23,18 @@ rode appel,fruit/vegetables
 nothing,
 `
 
+const shop = `PID,Name,Brand,Category,Image
+1,Gruyère kaasblokje,Merk,dairy,a.jpg
+2,Pompoenpitten,Merk,fruit/vegetables,b.jpg
+3,Capsules,Merk,16 capsules,c.jpg
+`
+
 func setup(t *testing.T, csv string) (testkit.API, *Model) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "categories.csv")
+	path, catalog := filepath.Join(dir, "categories.csv"), filepath.Join(dir, "products.csv")
 	require.NoError(t, os.WriteFile(path, []byte(csv), 0600))
-	model, err := LoadModel(path, filepath.Join(dir, "model.pkl"))
+	require.NoError(t, os.WriteFile(catalog, []byte(shop), 0600))
+	model, err := LoadModel(path, catalog)
 	require.NoError(t, err)
 	return testkit.NewAPI(func(routes *echo.Group) { Register(routes, model) }), model
 }
@@ -43,6 +50,9 @@ func TestPredict(t *testing.T) {
 		"Volle Melk.":  "dairy",
 		"appel":        "fruit/vegetables",
 		"groene appel": "fruit/vegetables",
+		"appelsap":     "fruit/vegetables",
+		"gruyère":      "dairy",
+		"pompoen":      "fruit/vegetables",
 	} {
 		assert.Equal(t, category, model.Predict(product), product)
 	}
@@ -59,31 +69,33 @@ func TestPredict(t *testing.T) {
 
 func TestCreateAndTrain(t *testing.T) {
 	api, model := setup(t, known)
+	// Of a product that it doesn't know, like "kaas", the model has to guess.
 	assert.Equal(t, contracts.TrainModelResponse{Model: "NaiveBayes", Accuracy: 1}, train(t, api))
 
 	api.Check(t, "Given a new product, Then it is saved", http.MethodPost, "/", `{"product":" soja, naturel ","category":" drinks "}`, 200, `{"product":"soja, naturel","category":"drinks"}`)
-	api.Check(t, "Given it is not trained yet, Then it is not predicted", http.MethodGet, "/predict?product=soja", "", 200, `{"product":"soja","category":"dairy"}`)
-	api.Check(t, "When trained again, Then it is", http.MethodPost, "/train", "", 200, `{"model":"NaiveBayes","accuracy":1}`)
-	api.Check(t, "And it is predicted", http.MethodGet, "/predict?product=soja", "", 200, `{"product":"soja","category":"drinks"}`)
-	assert.Equal(t, 6, model.bayes.TotalDocs, "every product should count once, also after another training")
+	api.Check(t, "And it is known right away", http.MethodGet, "/predict?product=Soja+naturel", "", 200, `{"product":"Soja naturel","category":"drinks"}`)
+	api.Check(t, "Given a correction, Then the last one counts", http.MethodPost, "/", `{"product":"kaas","category":"fridge"}`, 200, `{"product":"kaas","category":"fridge"}`)
+	assert.Equal(t, models.Category("fridge"), model.Predict("Kaas"))
+	assert.Equal(t, 6*knownWeight+2, model.bayes.total, "every product should count once, also after a correction")
+
+	train(t, api)
+	assert.Equal(t, models.Category("fridge"), model.Predict("Kaas"), "it is still known after another start")
+	assert.Equal(t, 6*knownWeight+2, model.bayes.total)
 }
 
-func TestModelFile(t *testing.T) {
+func TestFiles(t *testing.T) {
 	_, model := setup(t, known)
 
-	t.Run("Given a saved model, Then it is used without training", func(t *testing.T) {
-		loaded, err := LoadModel("missing.csv", model.path)
+	t.Run("Given no products of the shop, Then it still works", func(t *testing.T) {
+		model, err := LoadModel(model.knownPath, "missing.csv")
 		require.NoError(t, err)
-		assert.Equal(t, model.bayes, loaded.bayes)
+		assert.Equal(t, models.CategoryDairy, model.Predict("melk"))
 	})
 
 	t.Run("Given files that can't be read, Then return an error", func(t *testing.T) {
-		dir := t.TempDir()
-		_, err := LoadModel(filepath.Join(dir, "missing.csv"), filepath.Join(dir, "missing.pkl"))
+		_, err := LoadModel("missing.csv", model.catalogPath)
 		assert.Error(t, err)
-		_, err = LoadModel(model.productsPath, model.productsPath)
-		assert.Error(t, err)
-		_, err = LoadModel(model.productsPath, dir)
+		_, err = LoadModel(model.knownPath, t.TempDir())
 		assert.Error(t, err)
 	})
 }
@@ -94,12 +106,12 @@ func TestErrors(t *testing.T) {
 	api.Check(t, "Given an invalid body, Then 400", http.MethodPost, "/", `{`, 400, `{"error":"Invalid body","code":"invalid_request"}`)
 	api.Check(t, "Given no category, Then 400", http.MethodPost, "/", `{"product":"melk"}`, 400, `{"error":"both 'product' and 'category' are required","code":"invalid_request"}`)
 
-	require.NoError(t, os.WriteFile(model.productsPath, []byte("product,category\n"), 0600))
+	require.NoError(t, os.WriteFile(model.knownPath, []byte("product,category\n"), 0600))
 	api.Check(t, "Given no known products, When training, Then return an error", http.MethodPost, "/train", "", 500, `{"error":"error training model: csv must have header + data","code":"internal"}`)
-	require.NoError(t, os.WriteFile(model.productsPath, []byte("a,b\nc\n"), 0600))
+	require.NoError(t, os.WriteFile(model.knownPath, []byte("a,b\nc\n"), 0600))
 	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodPost, "/train", "").Code)
 
-	require.NoError(t, os.Remove(model.productsPath))
-	require.NoError(t, os.Mkdir(model.productsPath, 0700))
+	require.NoError(t, os.Remove(model.knownPath))
+	require.NoError(t, os.Mkdir(model.knownPath, 0700))
 	assert.Equal(t, http.StatusInternalServerError, api.Call(http.MethodPost, "/", `{"product":"a","category":"b"}`).Code)
 }

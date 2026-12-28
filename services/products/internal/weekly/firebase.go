@@ -3,11 +3,14 @@ package weekly
 import (
 	"context"
 	"log"
+	"net/http"
+	"os"
+	"shopping-list/shared/httpclient"
 	"shopping-list/shared/models"
+	"strings"
+	"time"
 
-	firebase "firebase.google.com/go/v4"
-	"firebase.google.com/go/v4/db"
-	"google.golang.org/api/option"
+	"golang.org/x/oauth2/google"
 )
 
 // ListProduct is a product on the shopping list, as the app saves it in Firebase.
@@ -21,29 +24,34 @@ type ListProduct struct {
 }
 
 type firebaseList struct {
-	client *db.Client
+	client *httpclient.Client
+	url    string
 }
 
-// MustConnect returns the shopping list in Firebase.
+// MustConnect returns the shopping list in Firebase. The file holds the key of a service account.
 func MustConnect(credentialsFile, url string) List {
-	ctx := context.Background()
-	app, err := firebase.NewApp(ctx, &firebase.Config{DatabaseURL: url}, option.WithCredentialsFile(credentialsFile))
+	key, err := os.ReadFile(credentialsFile)
 	if err != nil {
-		log.Fatalf("Failed to start Firebase: %v", err)
+		log.Fatalf("Failed to read the key for Firebase: %v", err)
 	}
-	client, err := app.Database(ctx)
+	config, err := google.JWTConfigFromJSON(key,
+		"https://www.googleapis.com/auth/firebase.database", "https://www.googleapis.com/auth/userinfo.email")
 	if err != nil {
-		log.Fatalf("Failed to connect to Firebase: %v", err)
+		log.Fatalf("Failed to read the key for Firebase: %v", err)
 	}
-	return firebaseList{client}
+	return newFirebaseList(httpclient.NewWith(config.Client(context.Background()), 30*time.Second), url)
+}
+
+func newFirebaseList(client *httpclient.Client, url string) firebaseList {
+	return firebaseList{client, strings.TrimRight(url, "/") + "/products"}
 }
 
 func (l firebaseList) Add(ctx context.Context, product ListProduct) error {
-	return l.client.NewRef("products/"+product.Id).Set(ctx, product)
+	return l.client.JSON(ctx, http.MethodPut, l.url+"/"+product.Id+".json", product, nil)
 }
 
 func (l firebaseList) All(ctx context.Context) (map[string]ListProduct, error) {
 	var products map[string]ListProduct
-	err := l.client.NewRef("products").Get(ctx, &products)
+	err := l.client.JSON(ctx, http.MethodGet, l.url+".json", nil, &products)
 	return products, err
 }

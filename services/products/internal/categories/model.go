@@ -2,102 +2,122 @@ package categories
 
 import (
 	"encoding/csv"
-	"encoding/gob"
 	"errors"
-	"io/fs"
 	"os"
 	"shopping-list/shared/models"
 	"strings"
 	"sync"
 )
 
-// Model learns from a CSV file with known products and is saved in a file of its own.
-type Model struct {
-	productsPath string
-	path         string
+// knownWeight is how much more a product of the users counts than one of the shop.
+const knownWeight = 10
 
-	// Guards the files and bayes, which training replaces while others predict with it.
+// Model knows the category of the products that the users taught it, and guesses that of others.
+type Model struct {
+	// knownPath holds what the users taught, catalogPath all products of the shop.
+	knownPath   string
+	catalogPath string
+
 	mu    sync.RWMutex
-	bayes *naiveBayes
+	known map[string]models.CategoryProduct
+	bayes *bayes
 }
 
-// LoadModel reads the saved model, or trains a new one when there is none.
-func LoadModel(productsPath, path string) (*Model, error) {
-	m := &Model{productsPath: productsPath, path: path}
-
-	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		_, err := m.Train()
-		return m, err
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	m.bayes = newNaiveBayes()
-	return m, gob.NewDecoder(file).Decode(m.bayes)
+// LoadModel learns everything in both files. That takes less than a second, so the model isn't saved.
+func LoadModel(knownPath, catalogPath string) (*Model, error) {
+	m := &Model{knownPath: knownPath, catalogPath: catalogPath}
+	return m, m.load()
 }
 
 func (m *Model) Predict(product string) models.Category {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+
+	if known, ok := m.known[clean(product)]; ok {
+		return known.Category
+	}
 	return m.bayes.predict(product)
 }
 
-// Train learns all known products again, and returns the part of them that is predicted right.
-func (m *Model) Train() (float64, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	products, err := readProducts(m.productsPath)
-	if err != nil {
-		return 0, err
-	}
-
-	bayes := newNaiveBayes()
-	for _, product := range products {
-		bayes.learn(product)
-	}
-	if err := save(m.path, bayes); err != nil {
-		return 0, err
-	}
-	m.bayes = bayes
-
-	correct := 0
-	for _, product := range products {
-		if bayes.predict(product.Product) == product.Category {
-			correct++
-		}
-	}
-	return float64(correct) / float64(len(products)), nil
-}
-
-// Add adds a product to the known ones.
+// Add teaches the model a product, and remembers it.
 func (m *Model) Add(product models.CategoryProduct) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	file, err := os.OpenFile(m.productsPath, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0644)
+	file, err := os.OpenFile(m.knownPath, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0644)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
 
-	writer := csv.NewWriter(file)
-	return writer.WriteAll([][]string{{product.Product, string(product.Category)}})
+	if err := csv.NewWriter(file).WriteAll([][]string{{product.Product, string(product.Category)}}); err != nil {
+		return err
+	}
+	m.learn(product)
+	return nil
 }
 
-func save(path string, bayes *naiveBayes) error {
-	file, err := os.Create(path)
+// Train learns the files again, and returns which part of the known products the model guesses right when it doesn't
+// know that product itself.
+func (m *Model) Train() (float64, error) {
+	if err := m.load(); err != nil {
+		return 0, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	correct := 0
+	for _, product := range m.known {
+		m.bayes.learn(product, -knownWeight)
+		if m.bayes.predict(product.Product) == product.Category {
+			correct++
+		}
+		m.bayes.learn(product, knownWeight)
+	}
+	return float64(correct) / float64(len(m.known)), nil
+}
+
+func (m *Model) load() error {
+	known, err := readProducts(m.knownPath, 0, 1)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-	return gob.NewEncoder(file).Encode(bayes)
+	if len(known) == 0 {
+		return errors.New("csv must have header + data")
+	}
+	// The model also works without the products of the shop, only worse.
+	catalog, err := readProducts(m.catalogPath, 1, 3)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.known, m.bayes = map[string]models.CategoryProduct{}, newBayes()
+	for _, product := range known {
+		m.learn(product)
+	}
+	for _, product := range catalog {
+		// Some rows of the shop have something else in that column.
+		if m.bayes.products[product.Category] > 0 {
+			m.bayes.learn(product, 1)
+		}
+	}
+	return nil
 }
 
-func readProducts(path string) ([]models.CategoryProduct, error) {
+// learn replaces what it knew about the product.
+func (m *Model) learn(product models.CategoryProduct) {
+	name := clean(product.Product)
+	if old, ok := m.known[name]; ok {
+		m.bayes.learn(old, -knownWeight)
+	}
+	m.known[name] = product
+	m.bayes.learn(product, knownWeight)
+}
+
+// readProducts reads the name and category from these columns of a CSV file.
+func readProducts(path string, name, category int) ([]models.CategoryProduct, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -112,15 +132,12 @@ func readProducts(path string) ([]models.CategoryProduct, error) {
 	var products []models.CategoryProduct
 	for i, row := range rows {
 		// The first row holds the names of the columns.
-		if i == 0 || len(row) < 2 {
+		if i == 0 || len(row) <= max(name, category) {
 			continue
 		}
-		if category := strings.TrimSpace(row[1]); category != "" {
-			products = append(products, models.CategoryProduct{Product: row[0], Category: models.Category(category)})
+		if value := strings.TrimSpace(row[category]); value != "" {
+			products = append(products, models.CategoryProduct{Product: row[name], Category: models.Category(value)})
 		}
-	}
-	if len(products) == 0 {
-		return nil, errors.New("csv must have header + data")
 	}
 	return products, nil
 }

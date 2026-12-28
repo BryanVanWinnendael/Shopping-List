@@ -96,3 +96,13 @@ The settings with a default are only needed locally: `docker-compose.yml` sets t
 ## Backups
 
 Go to `/admin/backups` on the address of the API gateway for a zip with the data of all services. Sign in with `ADMIN_USER` and `ADMIN_PASS`.
+
+On the server, the API gateway also saves one every night in `api-gateway/backups`, and keeps the last 7. Those are on the same disk as the data, so now and then copy one to another computer.
+
+To put a backup back:
+
+1. Stop the service: `docker compose -f products/docker-compose.yml down`.
+2. Unpack its zip over the `data` folder of the service. For `storage` that is the `storage` folder.
+3. Start it again: `docker compose -f products/docker-compose.yml up -d`.
+
+The shopping list itself is in Firebase, and isn't part of the backup.

@@ -24,10 +24,17 @@ func cleanQuery(query string) string {
 	return stopwords.CleanString(strings.ToLower(strings.TrimSpace(query)), "nl", true)
 }
 
-func singularWords(text string) []string {
+// singulars remembers the singular of each word, since most words are in many products.
+type singulars map[string]string
+
+// of returns the words of the text, each in its singular.
+func (s singulars) of(text string) []string {
 	words := strings.Fields(strings.ToLower(text))
 	for i, word := range words {
-		words[i] = singular(word)
+		if _, ok := s[word]; !ok {
+			s[word] = singular(word)
+		}
+		words[i] = s[word]
 	}
 	return words
 }

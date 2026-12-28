@@ -26,6 +26,10 @@ export interface PushUserNotificationByTypeResponse {
   user?: string | null
 }
 
+export interface DeleteUserNotificationRequest {
+  token?: string | null
+}
+
 export interface DeleteUserNotificationResponse {
   message: string
   type?: NotificationType | null

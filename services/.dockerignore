@@ -1,0 +1,7 @@
+# Only the code goes into the images, never data or secrets.
+**/.env
+**/data
+**/tmp
+**/serviceAccountKey.json
+**/*_test.go
+storage/storage

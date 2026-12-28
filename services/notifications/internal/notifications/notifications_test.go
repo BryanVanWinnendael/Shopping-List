@@ -1,10 +1,12 @@
 package notifications
 
 import (
+	"encoding/json"
 	"net/http"
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/models"
 	"shopping-list/shared/testkit"
+	"strings"
 	"testing"
 	"time"
 
@@ -92,23 +94,69 @@ func TestPush(t *testing.T) {
 
 			api.Check(t, "answer", http.MethodPost, tc.path, tc.body, 200, tc.answer)
 
+			// All of them go in one request.
 			var sent []string
 			for _, request := range fake.Requests {
-				sent = append(sent, request.Text)
+				for _, message := range testkit.Parse[[]json.RawMessage](t, request.Text) {
+					sent = append(sent, string(message))
+				}
 			}
+			assert.Equal(t, min(len(tc.sent), 1), len(fake.Requests))
 			assert.ElementsMatch(t, tc.sent, sent)
 		})
 	}
 
-	t.Run("Given Expo fails, Then it still answers", func(t *testing.T) {
-		api, _, _ := setup(t, subscriptions...)
+	t.Run("Given a phone that is subscribed twice, Then it gets one message", func(t *testing.T) {
+		api, fake, _ := setup(t, subscriptions...)
+		same := testkit.OK[models.Notification](t, api, http.MethodPost, "/", subscriptions[2])
+		assert.Equal(t, getAll(t, api, "/users/Bob")[0].User, same.User)
+		assert.Len(t, getAll(t, api, "/"), len(subscriptions), "it is saved once")
+		testkit.OK[models.Notification](t, api, http.MethodPost, "/", `{"user":"Jan","type":"added","token":"bob"}`)
+
+		api.Call(http.MethodPost, "/push/added/Ann", `{}`)
+		require.Len(t, fake.Requests, 1)
+		assert.Equal(t, 1, strings.Count(fake.Requests[0].Text, `"to"`))
+	})
+
+	t.Run("Given a phone without the app, Then it is forgotten", func(t *testing.T) {
+		db := testkit.DB(t)
+		fake := testkit.NewFake(t, http.StatusOK,
+			`{"data":[{"status":"error","message":"gone","details":{"error":"DeviceNotRegistered"}}]}`)
+		expo := &Expo{client: httpclient.New(time.Second, ""), url: fake.URL}
+		api := testkit.NewAPI(func(routes *echo.Group) { Register(routes, db, bucket, expo) })
+		for _, subscription := range subscriptions {
+			testkit.OK[models.Notification](t, api, http.MethodPost, "/", subscription)
+		}
+
+		api.Call(http.MethodPost, "/push/added/Ann", `{}`)
+		assert.Empty(t, getAll(t, api, "/users/Bob"))
+		assert.Len(t, getAll(t, api, "/users/Ann"), 2)
+	})
+
+	t.Run("Given Expo fails, Then it tries each phone again", func(t *testing.T) {
+		retryAfter = []time.Duration{0}
 		failing := testkit.NewFake(t, http.StatusInternalServerError, "")
 		expo := &Expo{client: httpclient.New(time.Second, ""), url: failing.URL}
-		expo.push([]models.Notification{{User: "Ann"}, {User: "Bob"}}, message{})
 
-		require.Len(t, failing.Requests, 2)
+		assert.Empty(t, expo.push(t.Context(), []models.Notification{{Token: "1"}, {Token: "2"}}, message{}))
+		assert.Len(t, failing.Requests, 5, "together, and then twice for each")
+	})
+
+	t.Run("Given an invalid body, Then 400", func(t *testing.T) {
+		api, _, _ := setup(t)
 		assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodPost, "/push/added/Ann", `{`).Code)
 	})
+}
+
+func TestUnsubscribeOnePhone(t *testing.T) {
+	api, _, _ := setup(t, `{"user":"Ann","type":"added","token":"1"}`, `{"user":"Ann","type":"added","token":"2"}`)
+
+	assert.Equal(t, http.StatusOK, api.Call(http.MethodDelete, "/Ann/added", `{"token":"1"}`).Code)
+
+	left := getAll(t, api, "/users/Ann")
+	require.Len(t, left, 1)
+	assert.Equal(t, "2", left[0].Token)
+	assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodDelete, "/Ann/added", `{`).Code)
 }
 
 func TestDatabaseErrors(t *testing.T) {

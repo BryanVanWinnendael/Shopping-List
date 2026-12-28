@@ -3,6 +3,7 @@ import { User } from "@/types"
 import {
     CreateNotificationRequest,
     CreateNotificationResponse,
+    DeleteUserNotificationRequest,
     DeleteUserNotificationResponse,
     GetUserNotificationsResponse,
     PushUserNotificationByTypeRequest,
@@ -25,9 +26,14 @@ export const notificationsClient = {
             "Couldn't turn on the notification"
         ),
 
-    deleteNotification: (user: User, type: NotificationType, onError: ErrorHandler) =>
+    /** Only on the phone with this token. */
+    deleteNotification: (user: User, type: NotificationType, token: string, onError: ErrorHandler) =>
         request<DeleteUserNotificationResponse>(
-            { url: `${NOTIFICATIONS_PATH}/${user}/${type}`, method: "DELETE" },
+            {
+                url: `${NOTIFICATIONS_PATH}/${user}/${type}`,
+                method: "DELETE",
+                body: { token } satisfies DeleteUserNotificationRequest,
+            },
             onError
         ),
 

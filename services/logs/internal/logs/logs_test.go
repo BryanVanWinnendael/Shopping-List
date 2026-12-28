@@ -29,7 +29,12 @@ const (
 )
 
 func setup(t *testing.T, logs ...string) (testkit.API, *Store) {
-	store := NewStore(filepath.Join(t.TempDir(), "logs.txt"))
+	return setupFile(t, filepath.Join(t.TempDir(), "logs.txt"), logs...)
+}
+
+func setupFile(t *testing.T, path string, logs ...string) (testkit.API, *Store) {
+	store, err := OpenStore(path)
+	require.NoError(t, err)
 	api := testkit.NewAPI(func(routes *echo.Group) { Register(routes, store) })
 	for _, log := range logs {
 		testkit.OK[contracts.CreateLogResponse](t, api, http.MethodPost, "/", log)
@@ -73,14 +78,28 @@ func TestTraces(t *testing.T) {
 		assert.NotContains(t, answer, "sessionId")
 	})
 
+	t.Run("Given one log with the request and its answer, Then both are shown", func(t *testing.T) {
+		api, _ := setup(t, `{"text":"done","traceId":"t1","spanId":"a","phase":"RESPONSE","path":"/api/x?a=b","statusCode":200,"requestBody":"in","responseBody":"out","dateTime":"2026-12-21T10:00:00Z"}`)
+
+		root := getLogs(t, api, "/").Traces[0].Roots[0]
+
+		assert.Equal(t, "/api/x?a=b", *root.Request.Path)
+		assert.Equal(t, "in", unpack(t, *root.Request.RequestBodyCompressed))
+		assert.Nil(t, root.Request.StatusCode)
+		assert.Nil(t, root.Request.ResponseBodyCompressed)
+		assert.Equal(t, 200, *root.Response.StatusCode)
+		assert.Equal(t, "out", unpack(t, *root.Response.ResponseBodyCompressed))
+	})
+
 	t.Run("Given a log without a span, Then it gets a span of its own", func(t *testing.T) {
 		api, _ := setup(t, `{"text":"x","traceId":"t1"}`)
 		assert.Equal(t, "root-t1", getLogs(t, api, "/").Traces[0].Roots[0].SpanID)
 	})
 
 	t.Run("Given lines that can't be read, Then they are skipped", func(t *testing.T) {
-		api, store := setup(t)
-		require.NoError(t, os.WriteFile(store.path, []byte("{broken\n{\"text\":\"no trace\"}\n"+gatewayRequest+"\n"), 0600))
+		path := filepath.Join(t.TempDir(), "logs.txt")
+		require.NoError(t, os.WriteFile(path, []byte("{broken\n{\"text\":\"no trace\"}\n"+gatewayRequest+"\n"), 0600))
+		api, _ := setupFile(t, path)
 		assert.Equal(t, 1, getLogs(t, api, "/").TotalTraces)
 	})
 
@@ -141,9 +160,7 @@ func TestCreate(t *testing.T) {
 	t.Run("Given a body, Then it is saved compressed", func(t *testing.T) {
 		_, store := setup(t, `{"text":"x","traceId":"t1","requestBody":"hello","responseBody":"","statusCode":0,"path":" "}`)
 
-		logs, err := store.All()
-
-		require.NoError(t, err)
+		logs := store.All()
 		require.Len(t, logs, 1)
 		assert.Equal(t, "hello", unpack(t, *logs[0].RequestBodyCompressed))
 		assert.Nil(t, logs[0].ResponseBodyCompressed)
@@ -152,16 +169,17 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("Given more logs than are kept, Then the oldest are forgotten", func(t *testing.T) {
-		_, store := setup(t)
-		require.NoError(t, os.WriteFile(store.path, []byte(strings.Repeat(gatewayRequest+"\n", maxLogs+spareLogs)), 0600))
+		path := filepath.Join(t.TempDir(), "logs.txt")
+		require.NoError(t, os.WriteFile(path, []byte(strings.Repeat(gatewayRequest+"\n", maxLogs+spareLogs)), 0600))
+		_, store := setupFile(t, path)
 		require.NoError(t, store.Add(models.Log{TraceId: "newest"}))
 
-		logs, err := store.All()
-		lines, _ := store.lines()
+		logs := store.All()
+		_, reopened := setupFile(t, path)
 
-		require.NoError(t, err)
 		assert.Len(t, logs, maxLogs)
-		assert.Len(t, lines, maxLogs)
+		assert.Equal(t, logs, reopened.All())
+		assert.Equal(t, maxLogs, reopened.lines)
 		assert.Equal(t, "newest", logs[maxLogs-1].TraceId)
 	})
 
@@ -178,10 +196,12 @@ func TestClear(t *testing.T) {
 
 func TestFileErrors(t *testing.T) {
 	// A folder can't be read as a file.
-	store := NewStore(t.TempDir())
-	api := testkit.NewAPI(func(routes *echo.Group) { Register(routes, store) })
+	_, err := OpenStore(t.TempDir())
+	require.Error(t, err)
 
-	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete} {
+	api, store := setup(t)
+	store.path = filepath.Join(t.TempDir(), "missing", "logs.txt")
+	for _, method := range []string{http.MethodPost, http.MethodDelete} {
 		assert.Equal(t, http.StatusInternalServerError, api.Call(method, "/", gatewayRequest).Code, method)
 	}
 }

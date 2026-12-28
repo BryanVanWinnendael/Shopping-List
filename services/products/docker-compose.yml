@@ -12,10 +12,10 @@ services:
       DATA_DIR: /app/data
       PRODUCTS_FILE: products.csv
       CATEGORIES_FILE: categories.csv
-      MODEL_FILE: model.pkl
       BUCKET: cron
       DB: products.db
       GOOGLE_APPLICATION_CREDENTIALS: /serviceAccountKey.json
+      TIME_ZONE: Europe/Brussels
       CRON_TIME: "0 0 * * 5"
       CRON_TIME_REMINDER: "0 0 * * 0"
       PORT: 3000
@@ -23,6 +23,16 @@ services:
       LOGS_API_URL: http://shopping-list-logs:3000/api/logs
     env_file:
       - .env
+    # Runs with as few rights as possible: it can only write in its volumes.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     networks:
       - shopping-list-network

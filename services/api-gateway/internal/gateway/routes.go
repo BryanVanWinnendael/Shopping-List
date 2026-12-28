@@ -30,7 +30,8 @@ func Register(api *echo.Group, client *httpclient.Client, services Services) {
 	notifications.GET("", toNotifications.forward(""))
 	notifications.GET("/users/:user", toNotifications.forward("/users/:user"))
 	notifications.POST("", forwardBody[contracts.CreateNotificationRequest](toNotifications, ""))
-	notifications.DELETE("/:user/:notificationType", toNotifications.forward("/:user/:notificationType"))
+	notifications.DELETE("/:user/:notificationType",
+		forwardBody[contracts.DeleteUserNotificationRequest](toNotifications, "/:user/:notificationType"))
 	notifications.POST("/push/:notificationType/:user",
 		forwardBody[contracts.PushUserNotificationByTypeRequest](toNotifications, "/push/:notificationType/:user"))
 

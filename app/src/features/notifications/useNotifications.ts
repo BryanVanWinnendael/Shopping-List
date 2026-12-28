@@ -26,8 +26,11 @@ export async function pushNotification(type: NotificationType) {
 
 /** Gives false when it failed, and tells the user. */
 async function unsubscribe(user: User, type: NotificationType) {
+    const { expoToken } = useNotificationsStore.getState().subscribedNotifications
+    if (!expoToken) return true
+
     let isGone = false
-    const deleted = await notificationsClient.deleteNotification(user, type, (code) => {
+    const deleted = await notificationsClient.deleteNotification(user, type, expoToken, (code) => {
         // Not subscribed on the server either, so it is off already.
         isGone = code === "not_found"
         if (!isGone) showError("Couldn't turn off the notification", code)

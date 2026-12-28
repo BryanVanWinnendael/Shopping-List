@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { notificationsClient } from "@/features/notifications/api"
+import { getPushToken } from "@/features/notifications/registerForPush"
 import { NotificationSettings } from "@/features/notifications/types"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { User } from "@/types"
@@ -17,9 +18,10 @@ type NotificationsState = {
 
 const NOT_SUBSCRIBED: NotificationSettings = { added: false, removed: false, timed: false, expoToken: null }
 
-/** What this user is subscribed to, as the server knows it. */
+/** What this user is subscribed to on this phone, as the server knows it. */
 const getSubscribedNotifications = async (user: User): Promise<NotificationSettings> => {
-    const subscriptions = await notificationsClient.getUserNotifications(user)
+    const [all, token] = await Promise.all([notificationsClient.getUserNotifications(user), getPushToken()])
+    const subscriptions = all?.filter((subscription) => subscription.token === token)
     if (!subscriptions?.length) return NOT_SUBSCRIBED
 
     const isSubscribed = (type: string) => subscriptions.some((subscription) => subscription.type === type)
@@ -28,7 +30,7 @@ const getSubscribedNotifications = async (user: User): Promise<NotificationSetti
         added: isSubscribed("added"),
         removed: isSubscribed("removed"),
         timed: isSubscribed("timed"),
-        expoToken: subscriptions[0].token ?? null,
+        expoToken: token,
     }
 }
 

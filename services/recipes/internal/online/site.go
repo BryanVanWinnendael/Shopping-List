@@ -1,8 +1,11 @@
 package online
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"shopping-list/shared/apierror"
@@ -18,14 +21,39 @@ import (
 // recipesPerPage is how many recipes the website shows on a page.
 const recipesPerPage = 24
 
+// maxPageBytes is far more than a page with recipes needs.
+const maxPageBytes = 5 << 20
+
 // Site is the website with the recipes.
 type Site struct {
 	url    string
+	host   string
 	client *http.Client
+	pages  pages
 }
 
-func NewSite(url string) *Site {
-	return &Site{url: url, client: &http.Client{Timeout: 30 * time.Second}}
+func NewSite(address string) *Site {
+	s := &Site{url: address, pages: pages{saved: map[string]page{}}}
+	if parsed, err := url.Parse(address); err == nil {
+		s.host = parsed.Host
+	}
+	s.client = &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(request *http.Request, earlier []*http.Request) error {
+			if len(earlier) >= 5 || !s.owns(request.URL) {
+				return errors.New("the website sent us somewhere else")
+			}
+			return nil
+		},
+	}
+	return s
+}
+
+// owns tells whether the page is on the website. Otherwise this service could be used to open any page, also those
+// inside the network of the server.
+func (s *Site) owns(page *url.URL) bool {
+	withoutWWW := func(host string) string { return strings.TrimPrefix(strings.ToLower(host), "www.") }
+	return (page.Scheme == "https" || page.Scheme == "http") && withoutWWW(page.Host) == withoutWWW(s.host)
 }
 
 // Browse returns a page of all recipes. The first page is 0.
@@ -102,8 +130,11 @@ func (s *Site) list(ctx context.Context, url string, page int, isFirst bool) (*c
 }
 
 // Details reads the page of one recipe.
-func (s *Site) Details(ctx context.Context, url string) (*contracts.GetOnlineRecipeDetailsResponse, error) {
-	document, status, err := s.load(ctx, url)
+func (s *Site) Details(ctx context.Context, address string) (*contracts.GetOnlineRecipeDetailsResponse, error) {
+	if parsed, err := url.Parse(address); err != nil || !s.owns(parsed) {
+		return nil, apierror.BadRequest("the url is not on the website with the recipes", "url")
+	}
+	document, status, err := s.load(ctx, address)
 	if err != nil {
 		return nil, err
 	}
@@ -148,13 +179,26 @@ func (s *Site) Details(ctx context.Context, url string) (*contracts.GetOnlineRec
 			Protein:       property("proteinContent"),
 			Fiber:         property("fiberContent"),
 		},
-		Source:  url,
+		Source:  address,
 		Time:    minutes,
 		Persons: persons,
 	}, nil
 }
 
 func (s *Site) load(ctx context.Context, url string) (*goquery.Document, int, error) {
+	content, status, err := s.read(ctx, url)
+	if err != nil {
+		return nil, 0, err
+	}
+	document, err := goquery.NewDocumentFromReader(bytes.NewReader(content))
+	return document, status, err
+}
+
+func (s *Site) read(ctx context.Context, url string) ([]byte, int, error) {
+	if content, ok := s.pages.get(url); ok {
+		return content, http.StatusOK, nil
+	}
+
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, 0, apierror.BadRequest(err.Error(), "url")
@@ -165,8 +209,14 @@ func (s *Site) load(ctx context.Context, url string) (*goquery.Document, int, er
 	}
 	defer response.Body.Close()
 
-	document, err := goquery.NewDocumentFromReader(response.Body)
-	return document, response.StatusCode, err
+	content, err := io.ReadAll(io.LimitReader(response.Body, maxPageBytes))
+	if err != nil {
+		return nil, 0, apierror.WebsiteUnavailable(err.Error())
+	}
+	if response.StatusCode == http.StatusOK {
+		s.pages.add(url, content)
+	}
+	return content, response.StatusCode, nil
 }
 
 func unavailable(status int) error {

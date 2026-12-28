@@ -4,16 +4,30 @@ services:
     image: ghcr.io/bryanvanwinnendael/shopping-list-api-gateway:${IMAGE_TAG:-latest}
     ports:
       - "127.0.0.1:8000:3000"
+    volumes:
+      - ./backups:/app/backups
     environment:
       ENV: production
+      BACKUP_DIR: /app/backups
       LOGS_API_URL: http://shopping-list-logs:3000/api/logs
       NOTIFICATIONS_API_URL: http://shopping-list-notifications:3000/api/notifications
       PRODUCTS_API_URL: http://shopping-list-products:3000/api/products
       STORAGE_API_URL: http://shopping-list-storage:3000/api/storage
       RECIPES_API_URL: http://shopping-list-recipes:3000/api
       PORT: 3000
+      TZ: Europe/Brussels
     env_file:
       - .env
+    # Runs with as few rights as possible: it can only write in its volumes.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     networks:
       - shopping-list-network

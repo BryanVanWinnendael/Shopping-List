@@ -16,13 +16,27 @@ import (
 )
 
 type Client struct {
-	http  *http.Client
+	http *http.Client
+	// files has no limit for the whole download, only for the start of it.
+	files *http.Client
 	token string
 }
 
 // New makes a client. The token is sent along with every request, unless it is empty.
 func New(timeout time.Duration, token string) *Client {
-	return &Client{http: &http.Client{Timeout: timeout}, token: token}
+	c := NewWith(&http.Client{}, timeout)
+	c.token = token
+	return c
+}
+
+// NewWith makes a client of one that signs in by itself.
+func NewWith(client *http.Client, timeout time.Duration) *Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = timeout
+	return &Client{
+		http:  &http.Client{Transport: client.Transport, Timeout: timeout},
+		files: &http.Client{Transport: transport},
+	}
 }
 
 // JSON sends the body, if any, and reads the answer into result. Both may be nil.
@@ -63,13 +77,13 @@ func (c *Client) Upload(ctx context.Context, url, field string, header *multipar
 	return c.exchange(ctx, http.MethodPost, url, writer.FormDataContentType(), &form, result)
 }
 
-// Download returns the body of the answer. The caller closes it.
+// Download returns the body of the answer, however long that takes. The caller closes it.
 func (c *Client) Download(ctx context.Context, url string) (io.ReadCloser, error) {
-	return c.send(ctx, http.MethodGet, url, "application/json", nil)
+	return c.send(ctx, c.files, http.MethodGet, url, "application/json", nil)
 }
 
 func (c *Client) exchange(ctx context.Context, method, url, contentType string, body io.Reader, result any) error {
-	response, err := c.send(ctx, method, url, contentType, body)
+	response, err := c.send(ctx, c.http, method, url, contentType, body)
 	if err != nil {
 		return err
 	}
@@ -87,7 +101,7 @@ func (c *Client) exchange(ctx context.Context, method, url, contentType string, 
 }
 
 // send fails when the answer is an error.
-func (c *Client) send(ctx context.Context, method, url, contentType string, body io.Reader) (io.ReadCloser, error) {
+func (c *Client) send(ctx context.Context, client *http.Client, method, url, contentType string, body io.Reader) (io.ReadCloser, error) {
 	request, err := http.NewRequestWithContext(ctx, method, url, body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -98,7 +112,7 @@ func (c *Client) send(ctx context.Context, method, url, contentType string, body
 	}
 	trace.FromContext(ctx).SetHeaders(request.Header)
 
-	response, err := c.http.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		return nil, apierror.NoAnswer(err)
 	}

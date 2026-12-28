@@ -58,8 +58,20 @@ func (t *trace) add(log models.Log) {
 			span.Request = &log
 		case "RESPONSE":
 			span.Response = &log
+			// The older services log the request on its own. That one stays.
+			if span.Request == nil && log.Path != nil {
+				span.Request = requestOf(log)
+			}
 		}
 	}
+}
+
+// requestOf takes the part about the request out of the log that also has the answer.
+func requestOf(log models.Log) *models.Log {
+	phase := "REQUEST"
+	log.Phase = &phase
+	log.StatusCode, log.ResponseBodyCompressed, log.ResponseBodySize = nil, nil, nil
+	return &log
 }
 
 // buildTraces puts the logs of one request together, as a tree of the services that called each other. Newest first.

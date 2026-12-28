@@ -3,6 +3,7 @@ package search
 import (
 	"cmp"
 	"encoding/csv"
+	"log"
 	"os"
 	"shopping-list/shared/models"
 	"slices"
@@ -39,8 +40,13 @@ type Catalog struct {
 	modified time.Time
 }
 
+// NewCatalog reads the file right away, so the first search isn't slower.
 func NewCatalog(path string) *Catalog {
-	return &Catalog{path: path}
+	c := &Catalog{path: path}
+	if _, err := c.load(); err != nil {
+		log.Printf("Failed to read the products: %v", err)
+	}
+	return c
 }
 
 // Search returns the products with the text in their name, brand or category.
@@ -68,7 +74,7 @@ func (c *Catalog) FuzzySearch(query, category string) ([]models.Product, error) 
 		return nil, err
 	}
 
-	words := singularWords(query)
+	words := singulars{}.of(query)
 	var found []product
 	for _, p := range products {
 		if category != "" && category != p.category {
@@ -152,6 +158,7 @@ func readProducts(path string) ([]product, error) {
 		return nil, err
 	}
 
+	words := singulars{}
 	var products []product
 	for i, row := range rows {
 		// The first row holds the names of the columns.
@@ -169,8 +176,8 @@ func readProducts(path string) ([]product, error) {
 			name:       strings.ToLower(row[1]),
 			brand:      strings.ToLower(row[2]),
 			category:   strings.ToLower(row[3]),
-			nameWords:  singularWords(row[1]),
-			brandWords: singularWords(row[2]),
+			nameWords:  words.of(row[1]),
+			brandWords: words.of(row[2]),
 		}
 		if p.order = slices.Index(categoryOrder, p.category); p.order < 0 {
 			p.order = len(categoryOrder)

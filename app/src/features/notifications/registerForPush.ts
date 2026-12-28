@@ -4,6 +4,16 @@ import { showProblem } from "@/lib/toast"
 
 const { DENIED, GRANTED } = Notifications.PermissionStatus
 
+/** The push token of this phone, without asking for anything. Null when notifications are off, or it can't be read. */
+export async function getPushToken() {
+    try {
+        const { granted } = await Notifications.getPermissionsAsync()
+        return granted ? (await Notifications.getExpoPushTokenAsync()).data : null
+    } catch {
+        return null
+    }
+}
+
 /** Asks for permission if needed. Gives the push token of this phone, or null. */
 export async function registerForPush() {
     try {

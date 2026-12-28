@@ -22,7 +22,7 @@ func main() {
 	e.Use(server.Trace, server.Logging(log))
 
 	routes := e.Group("/api/recipes")
-	routes.GET("/backup", backup.Handler(dataDir, "recipes"))
+	routes.GET("/backup", backup.Handler(dataDir, "recipes", db))
 	recipes.Register(routes, recipes.NewStore(db, env.Get("BUCKET", "recipes")))
 
 	online.Register(e.Group("/api/online-recipes"), online.NewSite(env.Get("ONLINE_RECIPES_API_URL", "")))

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/testkit"
 	"testing"
@@ -29,12 +31,12 @@ func setup(t *testing.T, status int, answer string) (testkit.API, *testkit.Fake)
 	return testkit.NewAPI(func(routes *echo.Group) {
 		Register(routes, client, services)
 		RegisterDeprecated(routes, client, services)
-		routes.GET("/admin/backups", Backups(client, services))
+		routes.GET("/admin/backups", NewBackups(client, services).Download)
 	}), fake
 }
 
 const (
-	log          = `{"dateTime":"2026-12-21","text":"a","service":"b","traceId":"c"}`
+	newLog       = `{"dateTime":"2026-12-21","text":"a","service":"b","traceId":"c"}`
 	notification = `{"user":"Ann","type":"added","token":"t"}`
 	weekly       = `{"category":"dairy","user":"Ann","product":"milk"}`
 	category     = `{"category":"dairy"}`
@@ -48,7 +50,7 @@ const (
 var routes = []struct{ method, path, body, target string }{
 	{"GET", "/api/logs?page=2", "", "/logs?page=2"},
 	{"GET", "/api/logs/search?query=a%20b", "", "/logs/search?query=a%20b"},
-	{"POST", "/api/logs", log, "/logs"},
+	{"POST", "/api/logs", newLog, "/logs"},
 	{"DELETE", "/api/logs", "", "/logs"},
 
 	{"GET", "/api/notifications", "", "/notifications"},
@@ -191,6 +193,40 @@ func TestBackups(t *testing.T) {
 		}
 		assert.Equal(t, []string{"logs.zip", "notifications.zip", "products.zip", "recipes.zip", "storage.zip"}, names)
 		assert.Equal(t, []string{"/logs/backup", "/notifications/backup", "/products/backup", "/recipes/backup", "/storage/recipes/backup"}, asked)
+	})
+
+	t.Run("Given saved backups, Then only the newest are kept", func(t *testing.T) {
+		fake := testkit.NewFake(t, http.StatusOK, "backup")
+		backups, folder := NewBackups(httpclient.New(time.Second, ""), Services{Logs: fake.URL, Notifications: fake.URL, Products: fake.URL, Recipes: fake.URL, Storage: fake.URL}), t.TempDir()
+		for _, name := range []string{backupPrefix + "2020-01-01.zip", backupPrefix + "2020-01-02.zip", "other.zip"} {
+			require.NoError(t, os.WriteFile(filepath.Join(folder, name), nil, 0600))
+		}
+
+		require.NoError(t, backups.Save(t.Context(), folder, 2))
+
+		var names []string
+		files, _ := os.ReadDir(folder)
+		for _, file := range files {
+			names = append(names, file.Name())
+		}
+		assert.Equal(t, []string{"other.zip", backupPrefix + "2020-01-02.zip", backupName()}, names)
+		archive, err := zip.OpenReader(filepath.Join(folder, backupName()))
+		require.NoError(t, err)
+		defer archive.Close()
+		assert.Len(t, archive.File, 5)
+	})
+
+	t.Run("Given a service that fails, Then no backup is saved", func(t *testing.T) {
+		fake, folder := testkit.NewFake(t, http.StatusInternalServerError, "oops"), t.TempDir()
+		assert.Error(t, NewBackups(httpclient.New(time.Second, ""), Services{Logs: fake.URL}).Save(t.Context(), folder, 2))
+		files, _ := os.ReadDir(folder)
+		assert.Empty(t, files)
+	})
+
+	t.Run("Given any time, Then the next backup is at 3 o'clock", func(t *testing.T) {
+		at := func(day, hour int) time.Time { return time.Date(2026, 1, day, hour, 0, 0, 0, time.UTC) }
+		assert.Equal(t, at(1, 3), nextNight(at(1, 2)))
+		assert.Equal(t, at(2, 3), nextNight(at(1, 3)))
 	})
 
 	t.Run("Given a service that fails, Then 503", func(t *testing.T) {

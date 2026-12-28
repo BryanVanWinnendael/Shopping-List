@@ -7,7 +7,6 @@ import (
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/models"
 	"shopping-list/shared/testkit"
-	"strings"
 	"testing"
 	"time"
 
@@ -50,11 +49,18 @@ func TestProducts(t *testing.T) {
 type fakeList struct {
 	products map[string]ListProduct
 	err      error
+	// failing is the name of the product that fails, and times how often it does.
+	failing string
+	times   int
 }
 
 func (l *fakeList) Add(_ context.Context, product ListProduct) error {
+	if product.Name == l.failing && l.times > 0 {
+		l.times--
+		return errors.New("offline")
+	}
 	l.products[product.Id] = product
-	return l.err
+	return nil
 }
 
 func (l *fakeList) All(context.Context) (map[string]ListProduct, error) {
@@ -64,26 +70,34 @@ func (l *fakeList) All(context.Context) (map[string]ListProduct, error) {
 func setupJobs(t *testing.T, status int, list *fakeList) (Jobs, *testkit.Fake, *bbolt.DB) {
 	_, products, db := setup(t)
 	notifications := testkit.NewFake(t, status, "{}")
-	return Jobs{products, list, NewNotifier(httpclient.New(time.Second, ""), notifications.URL)}, notifications, db
+	return Jobs{products, list, NewNotifier(httpclient.New(time.Second, ""), notifications.URL), time.UTC}, notifications, db
 }
 
 func TestAddToList(t *testing.T) {
+	retryAfter = []time.Duration{0, 0}
+
 	for name, tc := range map[string]struct {
-		status int
-		err    error
+		status, times int
+		added, told   []string
 	}{
-		"Given weekly products, Then they are added and their users are told": {http.StatusOK, nil},
-		"Given notifications fail, Then the products are still added":         {http.StatusInternalServerError, nil},
-		"Given Firebase fails for one product, Then the others are tried":     {http.StatusOK, errors.New("offline")},
+		"Given weekly products, Then they are added and their users are told": {http.StatusOK, 0,
+			[]string{"milk", "bread", "eggs"}, []string{"/push/timed/Ann", "/push/timed/Jan & Piet"}},
+		"Given notifications fail, Then the products are still added": {http.StatusInternalServerError, 0,
+			[]string{"milk", "bread", "eggs"}, []string{"/push/timed/Ann", "/push/timed/Jan & Piet"}},
+		"Given Firebase fails for a moment, Then it tries again": {http.StatusOK, 2,
+			[]string{"milk", "bread", "eggs"}, []string{"/push/timed/Ann", "/push/timed/Jan & Piet"}},
+		"Given Firebase keeps failing for one product, Then its user isn't told": {http.StatusOK, 3,
+			[]string{"milk", "bread"}, []string{"/push/timed/Ann"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			list := &fakeList{products: map[string]ListProduct{}, err: tc.err}
+			list := &fakeList{products: map[string]ListProduct{}, failing: "eggs", times: tc.times}
 			jobs, notifications, _ := setupJobs(t, tc.status, list)
 			require.NoError(t, jobs.Products.Put("1", models.WeeklyProduct{User: "Ann", Product: "milk", Category: "dairy"}))
 			require.NoError(t, jobs.Products.Put("2", models.WeeklyProduct{User: "Ann", Product: "bread"}))
 			require.NoError(t, jobs.Products.Put("3", models.WeeklyProduct{User: "Jan & Piet", Product: "eggs"}))
 
-			require.NoError(t, jobs.addToList(t.Context()))
+			err := jobs.addToList(t.Context())
+			assert.Equal(t, len(tc.added) < 3, err != nil)
 
 			var names, paths []string
 			for id, product := range list.products {
@@ -97,8 +111,8 @@ func TestAddToList(t *testing.T) {
 				paths = append(paths, request.URL.Path)
 				assert.JSONEq(t, `{}`, request.Text)
 			}
-			assert.ElementsMatch(t, []string{"milk", "bread", "eggs"}, names)
-			assert.ElementsMatch(t, []string{"/push/timed/Ann", "/push/timed/Jan & Piet"}, paths)
+			assert.ElementsMatch(t, tc.added, names)
+			assert.ElementsMatch(t, tc.told, paths)
 		})
 	}
 }
@@ -139,8 +153,7 @@ func TestRemind(t *testing.T) {
 
 func TestFirebase(t *testing.T) {
 	firebase := testkit.NewFake(t, http.StatusOK, `{"1":{"id":"1","name":"milk","date":5}}`)
-	t.Setenv("FIREBASE_DATABASE_EMULATOR_HOST", strings.Replace(firebase.URL, "http://127.0.0.1", "localhost", 1)+"?ns=test")
-	list := MustConnect("", "")
+	list := newFirebaseList(httpclient.New(time.Second, ""), firebase.URL+"/")
 
 	require.NoError(t, list.Add(t.Context(), ListProduct{Id: "2", Name: "bread"}))
 	products, err := list.All(t.Context())
@@ -155,7 +168,7 @@ func TestFirebase(t *testing.T) {
 func TestSchedule(t *testing.T) {
 	list := &fakeList{products: map[string]ListProduct{"1": {}}}
 	jobs, _, _ := setupJobs(t, http.StatusOK, list)
-	assert.NotPanics(t, func() { jobs.MustSchedule("0 0 1 1 *", "0 0 1 1 *") })
+	assert.NotPanics(t, func() { jobs.MustSchedule("Europe/Brussels", "0 0 1 1 *", "0 0 1 1 *") })
 }
 
 func TestDatabaseErrors(t *testing.T) {

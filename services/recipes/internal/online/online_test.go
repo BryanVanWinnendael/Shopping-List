@@ -2,11 +2,14 @@ package online
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"shopping-list/shared/contracts"
 	"shopping-list/shared/models"
 	"shopping-list/shared/testkit"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
@@ -115,13 +118,41 @@ func TestDetails(t *testing.T) {
 	})
 }
 
+func TestOtherWebsite(t *testing.T) {
+	inside := testkit.NewFake(t, http.StatusOK, recipePage)
+	website := httptest.NewServer(http.RedirectHandler(inside.URL, http.StatusFound))
+	defer website.Close()
+	api := testkit.NewAPI(func(routes *echo.Group) { Register(routes, NewSite(website.URL)) })
+
+	assert.Equal(t, http.StatusServiceUnavailable, api.Call(http.MethodGet, "/details?url="+website.URL, "").Code)
+	assert.Empty(t, inside.Requests)
+}
+
+func TestSavedPages(t *testing.T) {
+	api, website := setup(t, http.StatusOK, listPage)
+	for range 2 {
+		testkit.OK[contracts.GetOnlineRecipesResponse](t, api, http.MethodGet, "/", "")
+	}
+	assert.Len(t, website.Requests, 1, "the second time it is remembered")
+
+	saved := pages{saved: map[string]page{}}
+	for i := range maxPages + 1 {
+		saved.add(strconv.Itoa(i), nil)
+	}
+	assert.Len(t, saved.saved, maxPages)
+	saved.saved["old"] = page{until: time.Now()}
+	_, ok := saved.get("old")
+	assert.False(t, ok)
+}
+
 func TestErrors(t *testing.T) {
 	api, website := setup(t, http.StatusNotFound, "")
 	api.Check(t, "Given no query or filter, Then 400", http.MethodGet, "/search", "", 400, `{"error":"query query parameter is required","code":"invalid_request"}`)
 	api.Check(t, "Given no url, Then 400", http.MethodGet, "/details", "", 400, `{"error":"url query parameter is required","code":"invalid_request"}`)
 	api.Check(t, "Given a page that doesn't exist, Then 404", http.MethodGet, "/details?url="+website.URL, "", 404, `{"error":"online recipe not found","code":"not_found"}`)
-	assert.Equal(t, http.StatusServiceUnavailable, api.Call(http.MethodGet, "/details?url=nothing", "").Code)
-	assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodGet, "/details?url=:", "").Code)
+	for _, other := range []string{"nothing", ":", "http://169.254.169.254/", "file:///etc/passwd", website.URL + "0", website.URL + "@evil.com"} {
+		assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodGet, "/details?url="+url.QueryEscape(other), "").Code, other)
+	}
 
 	failing, website := setup(t, http.StatusInternalServerError, "Oops")
 	down := `{"error":"the website answered with status 500","code":"website_unavailable"}`

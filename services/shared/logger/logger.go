@@ -12,17 +12,9 @@ import (
 	"time"
 )
 
-type Phase string
-
-const (
-	Request  Phase = "REQUEST"
-	Response Phase = "RESPONSE"
-)
-
 // Entry is one log. What is left out is not saved.
 type Entry struct {
 	Text         string
-	Phase        Phase
 	Method       string
 	Path         string
 	Status       int
@@ -64,7 +56,8 @@ func (l *Logger) Log(ctx context.Context, entry Entry) {
 		return
 	}
 
-	phase := string(entry.Phase)
+	// Everything is in one log. The logs service makes a request and an answer of it.
+	phase := "RESPONSE"
 	duration := int(entry.Duration.Milliseconds())
 	requestSize, responseSize := megabytes(entry.RequestSize), megabytes(entry.ResponseSize)
 	request := contracts.CreateLogRequest{

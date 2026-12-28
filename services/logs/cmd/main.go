@@ -17,11 +17,16 @@ func main() {
 		log.Fatalf("Failed to create data directory: %v", err)
 	}
 
+	store, err := logs.OpenStore(filepath.Join(dataDir, env.Get("LOGS_FILE", "logs.txt")))
+	if err != nil {
+		log.Fatalf("Failed to read the logs: %v", err)
+	}
+
 	// This service doesn't log its own requests: every log would lead to another one.
 	e := server.New()
 	routes := e.Group("/api/logs")
 	routes.GET("/backup", backup.Handler(dataDir, "logs"))
-	logs.Register(routes, logs.NewStore(filepath.Join(dataDir, env.Get("LOGS_FILE", "logs.txt"))))
+	logs.Register(routes, store)
 
 	server.Run(e)
 }

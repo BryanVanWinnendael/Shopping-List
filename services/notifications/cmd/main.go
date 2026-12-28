@@ -22,7 +22,7 @@ func main() {
 	e.Use(server.Trace, server.Logging(log))
 
 	routes := e.Group("/api/notifications")
-	routes.GET("/backup", backup.Handler(dataDir, "notifications"))
+	routes.GET("/backup", backup.Handler(dataDir, "notifications", db))
 	notifications.Register(routes, db, env.Get("BUCKET", "notifications"), notifications.NewExpo(client))
 
 	server.Run(e)

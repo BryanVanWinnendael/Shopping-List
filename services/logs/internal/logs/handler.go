@@ -29,14 +29,12 @@ func Register(routes *echo.Group, store *Store) {
 }
 
 func (h handler) list(c echo.Context) error {
-	logs, err := h.store.All()
-	return server.Reply(c, answer(buildTraces(logs), server.Page(c)), err)
+	return server.Reply(c, answer(buildTraces(h.store.All()), server.Page(c)), nil)
 }
 
 func (h handler) search(c echo.Context) error {
-	logs, err := h.store.All()
-	found := searchTraces(logs, c.QueryParam("query"))
-	return server.Reply(c, answer(buildTraces(found), server.Page(c)), err)
+	found := searchTraces(h.store.All(), c.QueryParam("query"))
+	return server.Reply(c, answer(buildTraces(found), server.Page(c)), nil)
 }
 
 func (h handler) create(c echo.Context) error {
