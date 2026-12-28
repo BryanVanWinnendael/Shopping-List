@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"shopping-list/shared/backup"
 	"shopping-list/shared/httpclient"
-	"slices"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -68,8 +67,8 @@ func (b *Backups) fill(ctx context.Context, archive *zip.Writer) error {
 	return nil
 }
 
-// Save puts a new backup in the folder, and only keeps the newest ones.
-func (b *Backups) Save(ctx context.Context, folder string, keep int) error {
+// Save puts a new backup in the folder. The old one only goes when the new one is complete.
+func (b *Backups) Save(ctx context.Context, folder string) error {
 	if err := os.MkdirAll(folder, 0700); err != nil {
 		return err
 	}
@@ -92,42 +91,51 @@ func (b *Backups) Save(ctx context.Context, folder string, keep int) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(file.Name(), filepath.Join(folder, backupName())); err != nil {
+	newest := filepath.Join(folder, backupName())
+	if err := os.Rename(file.Name(), newest); err != nil {
 		return err
 	}
 
-	// The names hold the date, so they are in order.
 	saved, err := filepath.Glob(filepath.Join(folder, backupPrefix+"*.zip"))
 	if err != nil {
 		return err
 	}
-	slices.Sort(saved)
-	for _, old := range saved[:max(0, len(saved)-keep)] {
-		if err := os.Remove(old); err != nil {
+	for _, path := range saved {
+		if path == newest {
+			continue
+		}
+		if err := os.Remove(path); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// SaveEveryNight saves a backup at 3 o'clock, for as long as the service runs.
-func (b *Backups) SaveEveryNight(folder string, keep int) {
+// SaveEveryWeek saves a backup in the night to Monday, for as long as the service runs. When that fails, it tries again
+// the next day.
+func (b *Backups) SaveEveryWeek(folder string) {
 	for {
-		time.Sleep(time.Until(nextNight(time.Now())))
-		if err := b.Save(context.Background(), folder, keep); err != nil {
+		time.Sleep(time.Until(nextMonday(time.Now())))
+		for {
+			err := b.Save(context.Background(), folder)
+			if err == nil {
+				break
+			}
 			log.Printf("Failed to save the backup: %v", err)
-			continue
+			time.Sleep(24 * time.Hour)
 		}
 		log.Println("Saved the backup")
 	}
 }
 
-func nextNight(now time.Time) time.Time {
-	night := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, now.Location())
-	if !night.After(now) {
-		night = night.AddDate(0, 0, 1)
+// nextMonday is the first Monday at 3 o'clock after now.
+func nextMonday(now time.Time) time.Time {
+	days := (int(time.Monday-now.Weekday()) + 7) % 7
+	monday := time.Date(now.Year(), now.Month(), now.Day()+days, 3, 0, 0, 0, now.Location())
+	if !monday.After(now) {
+		monday = monday.AddDate(0, 0, 7)
 	}
-	return night
+	return monday
 }
 
 func backupName() string {

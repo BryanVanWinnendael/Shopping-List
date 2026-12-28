@@ -195,38 +195,45 @@ func TestBackups(t *testing.T) {
 		assert.Equal(t, []string{"/logs/backup", "/notifications/backup", "/products/backup", "/recipes/backup", "/storage/recipes/backup"}, asked)
 	})
 
-	t.Run("Given saved backups, Then only the newest are kept", func(t *testing.T) {
+	t.Run("Given saved backups, Then the new one replaces them", func(t *testing.T) {
 		fake := testkit.NewFake(t, http.StatusOK, "backup")
 		backups, folder := NewBackups(httpclient.New(time.Second, ""), Services{Logs: fake.URL, Notifications: fake.URL, Products: fake.URL, Recipes: fake.URL, Storage: fake.URL}), t.TempDir()
 		for _, name := range []string{backupPrefix + "2020-01-01.zip", backupPrefix + "2020-01-02.zip", "other.zip"} {
 			require.NoError(t, os.WriteFile(filepath.Join(folder, name), nil, 0600))
 		}
 
-		require.NoError(t, backups.Save(t.Context(), folder, 2))
+		require.NoError(t, backups.Save(t.Context(), folder))
 
 		var names []string
 		files, _ := os.ReadDir(folder)
 		for _, file := range files {
 			names = append(names, file.Name())
 		}
-		assert.Equal(t, []string{"other.zip", backupPrefix + "2020-01-02.zip", backupName()}, names)
+		assert.Equal(t, []string{"other.zip", backupName()}, names)
 		archive, err := zip.OpenReader(filepath.Join(folder, backupName()))
 		require.NoError(t, err)
 		defer archive.Close()
 		assert.Len(t, archive.File, 5)
 	})
 
-	t.Run("Given a service that fails, Then no backup is saved", func(t *testing.T) {
+	t.Run("Given a service that fails, Then the old backup stays", func(t *testing.T) {
 		fake, folder := testkit.NewFake(t, http.StatusInternalServerError, "oops"), t.TempDir()
-		assert.Error(t, NewBackups(httpclient.New(time.Second, ""), Services{Logs: fake.URL}).Save(t.Context(), folder, 2))
+		old := backupPrefix + "2020-01-01.zip"
+		require.NoError(t, os.WriteFile(filepath.Join(folder, old), nil, 0600))
+
+		assert.Error(t, NewBackups(httpclient.New(time.Second, ""), Services{Logs: fake.URL}).Save(t.Context(), folder))
 		files, _ := os.ReadDir(folder)
-		assert.Empty(t, files)
+		require.Len(t, files, 1)
+		assert.Equal(t, old, files[0].Name())
 	})
 
-	t.Run("Given any time, Then the next backup is at 3 o'clock", func(t *testing.T) {
+	t.Run("Given any time, Then the next backup is on Monday at 3 o'clock", func(t *testing.T) {
 		at := func(day, hour int) time.Time { return time.Date(2026, 1, day, hour, 0, 0, 0, time.UTC) }
-		assert.Equal(t, at(1, 3), nextNight(at(1, 2)))
-		assert.Equal(t, at(2, 3), nextNight(at(1, 3)))
+		// 5 January 2026 is a Monday.
+		assert.Equal(t, at(5, 3), nextMonday(at(4, 23)))
+		assert.Equal(t, at(5, 3), nextMonday(at(5, 2)))
+		assert.Equal(t, at(12, 3), nextMonday(at(5, 3)))
+		assert.Equal(t, at(12, 3), nextMonday(at(10, 12)))
 	})
 
 	t.Run("Given a service that fails, Then 503", func(t *testing.T) {

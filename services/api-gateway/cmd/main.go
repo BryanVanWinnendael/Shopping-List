@@ -1,14 +1,12 @@
 package main
 
 import (
-	"log"
 	"shopping-list/api-gateway/internal/assistant"
 	"shopping-list/api-gateway/internal/gateway"
 	"shopping-list/shared/env"
 	"shopping-list/shared/httpclient"
 	"shopping-list/shared/logger"
 	"shopping-list/shared/server"
-	"strconv"
 	"time"
 	// The image of the service doesn't have the time zones.
 	_ "time/tzdata"
@@ -38,11 +36,7 @@ func main() {
 	backups := gateway.NewBackups(client, services)
 	admin.GET("/backups", backups.Download)
 	if folder := env.Get("BACKUP_DIR", ""); folder != "" {
-		keep, err := strconv.Atoi(env.Get("BACKUPS_KEPT", "7"))
-		if err != nil || keep < 1 {
-			log.Fatalf("BACKUPS_KEPT has to be 1 or more: %v", err)
-		}
-		go backups.SaveEveryNight(folder, keep)
+		go backups.SaveEveryWeek(folder)
 	}
 
 	server.Run(e)

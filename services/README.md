@@ -97,7 +97,7 @@ The settings with a default are only needed locally: `docker-compose.yml` sets t
 
 Go to `/admin/backups` on the address of the API gateway for a zip with the data of all services. Sign in with `ADMIN_USER` and `ADMIN_PASS`.
 
-On the server, the API gateway also saves one every night in `api-gateway/backups`, and keeps the last 7. Those are on the same disk as the data, so now and then copy one to another computer.
+On the server, the API gateway also saves one every Monday at 3 o'clock at night in `api-gateway/backups`. It replaces the one of the week before, but only when it is complete. It is on the same disk as the data, so now and then copy it to another computer.
 
 To put a backup back:
 
