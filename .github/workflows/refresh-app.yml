@@ -1,10 +1,10 @@
-# A TestFlight build stops working after 90 days, so every month the latest release is built again. When one of those
-# builds fails, there is still time for the next.
+# A TestFlight build stops working after 90 days, so the latest release is built again when the family's last build is
+# two months old. A release starts the count again. It looks every week, so a build that failed gets another try.
 name: Refresh App
 
 on:
   schedule:
-    - cron: "0 0 1 * *"
+    - cron: "0 0 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -15,8 +15,9 @@ concurrency:
 
 jobs:
   find:
-    name: Find the latest release
+    name: Find out if it is time
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       ref: ${{ steps.latest.outputs.ref }}
     permissions:
@@ -30,8 +31,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/refresh-app.yml/enable"
 
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: app/yarn.lock
+
+      - name: Install dependencies
+        working-directory: app
+        run: yarn install --frozen-lockfile
+
+      # Only builds that worked and went to the family count. Run workflow always builds.
+      - name: Look at the last build
+        id: last
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          REFRESH_AFTER_DAYS: 60
+        run: |
+          BUILDS=$(npx eas build:list --platform ios --channel production --status finished --limit 1 --json --non-interactive)
+          BUILT_AT=$(jq -r '.[0].completedAt // empty' <<< "$BUILDS")
+          if [ -z "$BUILT_AT" ]; then
+            RESULT="There is no build yet"
+            IS_TIME=false
+          else
+            DAYS=$(( ($(date +%s) - $(date -d "$BUILT_AT" +%s)) / 86400 ))
+            RESULT="The last build is $DAYS days old"
+            IS_TIME=$([ "$DAYS" -ge "$REFRESH_AFTER_DAYS" ] && echo true || echo false)
+          fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then IS_TIME=true; fi
+          echo "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          echo "is-time=$IS_TIME" >> "$GITHUB_OUTPUT"
+
       - name: Find the latest release
         id: latest
+        if: steps.last.outputs.is-time == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -51,6 +89,7 @@ jobs:
 
   build:
     needs: find
+    if: needs.find.outputs.ref != ''
     uses: ./.github/workflows/app-build.yml
     with:
       ref: ${{ needs.find.outputs.ref }}

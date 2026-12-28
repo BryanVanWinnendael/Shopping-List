@@ -114,7 +114,7 @@ The app is built with **EAS Build** and sent to **TestFlight**. There are three 
 | ------------------ | ---------------------------------------- | ------------------- | --------------- |
 | **Release App**    | you create a branch like `release/3.1.0` | that branch         | yes, `v3.1.0`   |
 | **Deploy App Dev** | you click _Run workflow_                 | the branch you pick | no              |
-| **Refresh App**    | every month, or _Run workflow_           | the latest release  | no              |
+| **Refresh App**    | the last build is two months old         | the latest release  | no              |
 
 ```mermaid
 flowchart LR
@@ -125,7 +125,7 @@ flowchart LR
     C --> D(["Tag v3.1.0 and<br/>GitHub release"])
 
     E(["Deploy App Dev"]) --> F["Start the build<br/>at Expo"]
-    G(["Every month"]) --> H["Take the latest<br/>release"] --> F
+    G(["Last build is<br/>2 months old"]) --> H["Take the latest<br/>release"] --> F
 ```
 
 #### Who gets a build
@@ -165,7 +165,8 @@ gh release delete v3.1.0 --cleanup-tag
 ```
 
 Expo counts the build numbers, so the workflows don't commit anything. The refresh is there because a TestFlight build stops
-working after 90 days.
+working after 90 days. It looks every week how old the last build of the family is, so a release starts the count again, and a
+refresh that failed gets another try a week later. _Run workflow_ always builds.
 
 ### Services
 
