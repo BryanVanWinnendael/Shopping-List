@@ -1,7 +1,6 @@
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native"
 import CategoryListSkeleton from "@/features/categories/components/categoryListSkeleton"
-import { CategoryRow } from "@/features/categories/components/categoryRow"
-import { CategoryRowGroup } from "@/features/categories/components/categoryRow"
+import { CategoryRow, CategoryRowGroup } from "@/features/categories/components/categoryRow"
 import LoadError from "@/components/loadError"
 import { EmptyState } from "@/components/ui"
 import useThemes from "@/theme/useThemes"

@@ -25,6 +25,7 @@ import SelectUser from "@/features/users/components/selectUser"
 import UsersSheet from "@/features/users/components/usersSheet"
 import { useOfflineToast } from "@/hooks/useOfflineToast"
 import { useShake } from "@/hooks/useShake"
+import { reportCrashes } from "@/lib/crashReports"
 import { queryClient } from "@/lib/query"
 import useThemes from "@/theme/useThemes"
 
@@ -32,6 +33,8 @@ import useThemes from "@/theme/useThemes"
 // the whole app.
 export const unstable_settings = { screenErrorBoundary: ErrorScreen }
 export { ErrorScreen as ErrorBoundary }
+
+if (!__DEV__) reportCrashes()
 
 const softHaptic = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)

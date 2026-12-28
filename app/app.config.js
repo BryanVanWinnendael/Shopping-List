@@ -1,4 +1,50 @@
+const { readFileSync } = require("fs")
 const [latest] = require("./assets/updates.json")
+
+/** What the app itself needs, see src/lib/env.ts. */
+function readEnv() {
+    const { API_GATEWAY, API_KEY, USERS = "[]", ADMIN_USERS = "[]", EAS_BUILD } = process.env
+    const firebase = readFirebase()
+
+    // Better no build than one that can't reach anything.
+    if (EAS_BUILD && !(API_GATEWAY && API_KEY && firebase.databaseURL)) {
+        throw new Error("API_GATEWAY, API_KEY or GOOGLE_SERVICES_PLIST is missing in the environment variables")
+    }
+    return {
+        apiGateway: API_GATEWAY,
+        apiKey: API_KEY,
+        users: JSON.parse(USERS),
+        adminUsers: JSON.parse(ADMIN_USERS),
+        firebase,
+    }
+}
+
+/** Builds use the real database, from the file that Firebase gives. Development has its own in `.env`. */
+function readFirebase() {
+    const { env } = process
+    if (!env.GOOGLE_SERVICES_PLIST) {
+        return {
+            apiKey: env.API_KEY_DEV,
+            authDomain: env.AUTH_DOMAIN_DEV,
+            projectId: env.PROJECT_ID_DEV,
+            storageBucket: env.STORAGE_BUCKET_DEV,
+            messagingSenderId: env.MESSAGING_SENDER_ID_DEV,
+            appId: env.APP_ID_DEV,
+            databaseURL: env.DATABASE_URL_DEV,
+        }
+    }
+
+    const plist = readFileSync(env.GOOGLE_SERVICES_PLIST, "utf8")
+    const read = (key) => plist.match(new RegExp(`<key>${key}</key>\\s*<string>(.*?)</string>`))?.[1]
+    return {
+        apiKey: read("API_KEY"),
+        projectId: read("PROJECT_ID"),
+        storageBucket: read("STORAGE_BUCKET"),
+        messagingSenderId: read("GCM_SENDER_ID"),
+        appId: read("GOOGLE_APP_ID"),
+        databaseURL: read("DATABASE_URL"),
+    }
+}
 
 export default {
     expo: {
@@ -34,7 +80,6 @@ export default {
                 // Let animations run at 120fps on ProMotion iPhones instead of the 60fps cap.
                 CADisableMinimumFrameDurationOnPhone: true,
             },
-            googleServicesFile: process.env.GOOGLE_SERVICES_PLIST,
             config: {
                 usesNonExemptEncryption: false,
             },
@@ -74,34 +119,17 @@ export default {
                 },
             ],
             [
-                "expo-document-picker",
-                {
-                    iCloudContainerEnvironment: "Production",
-                },
-            ],
-            "@react-native-firebase/app",
-            "./plugins/withFirebaseSceneFix",
-            [
-                "expo-build-properties",
-                {
-                    ios: {
-                        useFrameworks: "static",
-                        buildReactNativeFromSource: true,
-                    },
-                },
-            ],
-            [
                 "expo-sensors",
                 {
                     motionPermission: "Allow this app to detect when you shake your device to open the AI assistant.",
                 },
             ],
-            ["expo-ai-kit", { llm: true }],
             // Builds the targets folder: the countdown on the lock screen.
             "@bacons/apple-targets",
         ],
 
         extra: {
+            ...readEnv(),
             router: {},
             eas: {
                 projectId: "06fcfc72-3dba-4eaa-baed-ab078d5ddbd9",

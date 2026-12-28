@@ -1,6 +1,5 @@
 import { ImagePickerAsset } from "expo-image-picker"
 import uuid from "react-native-uuid"
-import { categoryClient } from "@/features/categories/api"
 import { useSettingsStore } from "@/features/settings/useSettingsStore"
 import { startSync, submit } from "@/features/shopping-list/sync/sync"
 import { Product } from "@/features/shopping-list/types"

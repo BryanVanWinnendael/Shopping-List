@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Bot, Cloud, Cpu, LucideIcon } from "lucide-react-native"
 import Accordion from "@/components/accordion"
@@ -9,7 +9,7 @@ import useThemes from "@/theme/useThemes"
 import { BORDER_RADIUS_FULL, BORDER_RADIUS_M, DISPLAY_FONT, SPACING } from "@/theme/tokens"
 import { AIProvider } from "@/features/assistant/types"
 import { useAiContextStore } from "@/features/assistant/useAiContextStore"
-import { supportsOnDeviceAI } from "@/features/assistant/lib/settings"
+import { supportsOnDeviceAI } from "@/features/assistant/lib/localChat"
 import { useAiUsage } from "@/features/assistant/lib/usage"
 import UsagePanel from "@/features/assistant/components/usagePanel"
 import { TintKey } from "@/theme/palettes"
@@ -34,21 +34,12 @@ export default function AssistantSetting() {
     const { vars } = useThemes()
     const { provider, setProvider } = useAiContextStore()
 
-    const [supportsBuiltInAI, setSupportsBuiltInAI] = useState(false)
-    const [checkingBuiltInSupport, setCheckingBuiltInSupport] = useState(true)
+    const [supportsBuiltInAI] = useState(supportsOnDeviceAI)
 
     const usage = useAiUsage(provider === "cloud")
 
     const aiEnabled = provider !== "disabled"
     const expanded = provider !== "disabled"
-
-    useEffect(() => {
-        // Never fails: without an answer it isn't supported.
-        void supportsOnDeviceAI().then((supported) => {
-            setSupportsBuiltInAI(supported)
-            setCheckingBuiltInSupport(false)
-        })
-    }, [])
 
     const handleToggle = async () => {
         if (aiEnabled) {
@@ -71,11 +62,9 @@ export default function AssistantSetting() {
         }
     }
 
-    const builtInDescription = checkingBuiltInSupport
-        ? "Checking device support..."
-        : supportsBuiltInAI
-          ? "Use the AI model provided by the device."
-          : "Built-in AI is not supported on this device."
+    const builtInDescription = supportsBuiltInAI
+        ? "Use the AI model provided by the device."
+        : "Built-in AI is not supported on this device."
 
     const cloudDescription =
         usage?.hasKey === false
@@ -108,7 +97,6 @@ export default function AssistantSetting() {
                         title="Cloud AI"
                         description={cloudDescription}
                         selected={provider === "cloud"}
-                        disabled={checkingBuiltInSupport}
                         onPress={(enabled) => handleSelectProvider("cloud", enabled)}
                         footer={
                             <View style={styles.usage}>
@@ -123,7 +111,7 @@ export default function AssistantSetting() {
                         title="Built-in AI"
                         description={builtInDescription}
                         selected={provider === "built-in"}
-                        disabled={checkingBuiltInSupport || !supportsBuiltInAI}
+                        disabled={!supportsBuiltInAI}
                         onPress={(enabled) => handleSelectProvider("built-in", enabled)}
                     />
                 </View>

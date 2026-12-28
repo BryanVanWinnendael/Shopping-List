@@ -1,6 +1,8 @@
+import { useEffect } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import { ErrorBoundaryProps } from "expo-router"
 import { MascotArt } from "@/components/mascotArt"
+import { reportError } from "@/lib/crashReports"
 import { BORDER_RADIUS_FULL, DISPLAY_FONT, SHEET_CTA_HEIGHT, SPACING } from "@/theme/tokens"
 import useThemes from "@/theme/useThemes"
 
@@ -10,6 +12,10 @@ import useThemes from "@/theme/useThemes"
  */
 export default function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
     const { vars } = useThemes()
+
+    useEffect(() => {
+        void reportError(error, "Screen couldn't be shown")
+    }, [error])
 
     return (
         <View style={[styles.screen, { backgroundColor: vars.backgroundColor }]}>

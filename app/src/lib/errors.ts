@@ -1,4 +1,3 @@
-import { isAxiosError } from "axios"
 import { ErrorCode } from "@/types/generated/models/error_code"
 
 /** What the server answered, or why there was no answer. */
@@ -35,16 +34,10 @@ const CODES_BY_STATUS: Record<number, AppErrorCode> = {
 
 const isKnown = (code: unknown): code is AppErrorCode => typeof code === "string" && code in EXPLANATIONS
 
-/** The code for anything that a request can throw. */
-export function toErrorCode(error: unknown): AppErrorCode {
-    if (!isAxiosError(error)) return "internal"
-
-    const { response } = error
-    if (!response) return error.code === "ECONNABORTED" || error.code === "ETIMEDOUT" ? "timeout" : "offline"
-
-    const code = response.data?.code
+/** The code of an answer that says no. Without a code of the server itself, the status has to tell. */
+export function toErrorCode(status: number, code?: unknown): AppErrorCode {
     if (isKnown(code)) return code
-    return CODES_BY_STATUS[response.status] ?? (response.status >= 500 ? "internal" : "invalid_request")
+    return CODES_BY_STATUS[status] ?? (status >= 400 && status < 500 ? "invalid_request" : "internal")
 }
 
 export const explainError = (code: AppErrorCode) => EXPLANATIONS[code]

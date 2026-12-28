@@ -32,8 +32,8 @@ All of them go in `.env`. For the builds, also add the ones marked with ✓ to t
 1. Create a project with a Realtime Database, and turn on _Anonymous_ in Authentication → Sign-in method.
 2. Copy the `*_DEV` values from Project settings → General → Your apps. Use another database than the real one here, so you can
    try things out.
-3. For the builds, download `GoogleService-Info.plist` and `google-services.json`. Add them to expo.dev as the file variables
-   `GOOGLE_SERVICES_PLIST` and `GOOGLE_SERVICES_JSON`.
+3. For the builds, download `GoogleService-Info.plist` and add it to expo.dev as the file variable `GOOGLE_SERVICES_PLIST`.
+   The app reads the address and keys of the real database from it.
 
 ### Apple
 
@@ -61,6 +61,8 @@ npx eas credentials:configure-build -p ios -e production
 | --- | --- |
 | `yarn start` | Starts the app for phones on the same Wi-Fi. |
 | `yarn tunnel` | Starts it for phones on another network. |
+| `yarn test` | Runs the tests. |
+| `yarn lint` | Looks for mistakes in the code. |
 | `yarn generate` | Makes the types again after a change in `services/shared`. |
 
 ## Example data
@@ -99,7 +101,8 @@ src/
 Next to it:
 
 - `targets/cooking-timer`: the timer on the lock screen, in Swift. `modules/kitchen-timer` starts it from the app.
-- `plugins`: changes to the iOS project while building.
+- `modules/on-device-ai`: lets the assistant use the AI model of the iPhone. Expo Go has neither of these modules.
+- `scripts/babel-lucide.js`: puts only the icons in the app that it uses.
 - `assets/updates.json`: the release notes, and the version of the app.
 
 A feature holds everything it needs, and leaves out what it doesn't:

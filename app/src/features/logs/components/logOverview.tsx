@@ -28,7 +28,7 @@ export const Overview = memo(function Overview({ entries }: { entries: LogEntry[
 
     const errors = entries.filter((entry) => entry.error).length
     const usual = usualDuration(entries)
-    const latest = useMemo(() => entries.slice(0, BARS).reverse(), [entries])
+    const latest = entries.slice(0, BARS).reverse()
 
     const summary = [plural(entries.length, "request"), usual !== null && `usually ${formatDuration(usual)}`]
         .filter(Boolean)

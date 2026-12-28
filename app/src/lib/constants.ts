@@ -1,11 +1,10 @@
-import { ADMIN_USERS, USERS } from "@env"
 import Constants from "expo-constants"
+import { env } from "@/lib/env"
 import { User } from "@/types"
 
-export const USERS_ARRAY = JSON.parse(USERS) as User[]
-const ADMIN_USERS_ARRAY = JSON.parse(ADMIN_USERS) as User[]
+export const USERS_ARRAY: User[] = env.users
 
-export const isAdminUser = (user: User | null) => ADMIN_USERS_ARRAY.includes(user ?? "")
+export const isAdminUser = (user: User | null) => env.adminUsers.includes(user ?? "")
 
 export const VERSION = Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? "Unknown"
 

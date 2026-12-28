@@ -9,27 +9,21 @@
         "android": "DARK_MODE=media expo start --android",
         "ios": "DARK_MODE=media expo start --ios",
         "web": "DARK_MODE=media expo start --web",
-        "generate": "cd ../services && go run ./tools/contractgen"
+        "generate": "cd ../services && go run ./tools/contractgen",
+        "lint": "eslint --max-warnings 0 src scripts",
+        "test": "jest"
     },
     "dependencies": {
         "@expo/metro-runtime": "~58.0.15",
         "@expo/ui": "^58.0.23",
         "@react-native-async-storage/async-storage": "2.2.0",
         "@react-native-community/slider": "5.2.1",
-        "@react-native-firebase/app": "^22.4.0",
-        "@react-native-firebase/auth": "^22.4.0",
-        "@react-native-firebase/database": "^22.4.0",
         "@tanstack/react-query": "^5.109.0",
-        "axios": "^1.10.0",
-        "dotenv": "^17.2.3",
         "expo": "^58.0.0",
-        "expo-ai-kit": "^0.18.2",
         "expo-blur": "~58.0.5",
-        "expo-build-properties": "~58.0.11",
         "expo-camera": "~58.0.12",
         "expo-constants": "~58.0.13",
         "expo-dev-client": "~58.0.15",
-        "expo-document-picker": "~58.0.4",
         "expo-file-system": "~58.0.11",
         "expo-haptics": "~58.0.7",
         "expo-image": "~58.0.17",
@@ -48,11 +42,9 @@
         "lucide-react-native": "^0.525.0",
         "pako": "^3.0.0",
         "pressto": "^0.6.0",
-        "qs": "^6.15.0",
         "react": "19.3.0",
         "react-native": "0.88.0",
         "react-native-context-menu-view": "^1.21.0",
-        "react-native-dotenv": "^3.4.11",
         "react-native-gesture-handler": "~3.3.0",
         "react-native-markdown-display": "^7.0.2",
         "react-native-reanimated": "4.7.1",
@@ -68,11 +60,26 @@
     "devDependencies": {
         "@babel/core": "^7.29.0",
         "@bacons/apple-targets": "5.0.0",
-        "@types/qs": "^6.15.0",
+        "@react-native/jest-preset": "0.88.0",
+        "@types/jest": "^30.0.0",
         "@types/react": "~19.2.4",
         "eas-cli": "^21.4.0",
+        "eslint": "^9",
+        "eslint-config-expo": "~58.0.4",
+        "jest": "^30.5.2",
+        "jest-expo": "~58.0.18",
         "prettier": "3.8.3",
         "typescript": "~6.0.3"
     },
-    "private": true
+    "private": true,
+    "jest": {
+        "preset": "jest-expo/ios",
+        "moduleNameMapper": {
+            "^@/assets/(.*)$": "<rootDir>/assets/$1",
+            "^@/(.*)$": "<rootDir>/src/$1"
+        },
+        "setupFiles": [
+            "<rootDir>/scripts/jest-setup.js"
+        ]
+    }
 }

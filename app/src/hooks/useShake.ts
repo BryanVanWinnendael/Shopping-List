@@ -8,7 +8,7 @@ const RESUME_IGNORE_MS = 800 // ignore readings right after returning to the app
 
 export function useShake(onShake: () => void) {
     const lastShake = useRef(0)
-    const activeSince = useRef(AppState.currentState === "active" ? Date.now() : Infinity)
+    const activeSince = useRef(Infinity)
 
     // Keep the latest callback without resubscribing the sensor
     const onShakeRef = useRef(onShake)
@@ -21,6 +21,7 @@ export function useShake(onShake: () => void) {
 
         const start = () => {
             if (subscription) return
+            activeSince.current = Date.now()
 
             Accelerometer.setUpdateInterval(100)
 

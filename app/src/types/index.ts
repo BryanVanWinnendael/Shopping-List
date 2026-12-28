@@ -1,6 +1,5 @@
-import { USERS } from "@env"
-
-export type User = (typeof USERS)[number] | "None"
+/** The name of one of the users in the settings, or "None". */
+export type User = string
 
 export type Theme = "light" | "dark" | "true dark"
 

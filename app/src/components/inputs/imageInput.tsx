@@ -24,8 +24,9 @@ import {
     SPACING,
 } from "@/theme/tokens"
 import CameraModal from "@/components/inputs/cameraModal"
-import { useCompressedImage } from "@/components/inputs/useCompressedImage"
+import { compressImage } from "@/components/inputs/compressImage"
 import LiquidGlassView from "@/components/liquidGlassView"
+import { showProblem } from "@/lib/toast"
 
 type Props = {
     onPick: (uri: string, image: ImagePicker.ImagePickerAsset) => void
@@ -59,7 +60,15 @@ export default function ImageInput({ onPick, type, onFocus = () => {}, onBlur = 
     const isIconOnly = type !== "recipe"
     const { vars, theme } = useThemes()
 
-    const compress = useCompressedImage(onPick)
+    const compress = async (uri: string) => {
+        try {
+            const image = await compressImage(uri)
+            onPick(image.uri, image)
+        } catch (error) {
+            if (__DEV__) console.warn("Couldn't make the photo smaller", error)
+            showProblem("Couldn't use this photo", "Try another one.")
+        }
+    }
     const [permission, requestPermission] = useCameraPermissions()
 
     // The recipe forms can hold many of these, so they mount the menu on the

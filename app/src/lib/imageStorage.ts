@@ -1,3 +1,4 @@
+import { File } from "expo-file-system"
 import { ImagePickerAsset } from "expo-image-picker"
 import { ErrorHandler, LONG_TIMEOUT_MS, request } from "@/lib/http"
 import {
@@ -12,11 +13,8 @@ const RECIPE_IMAGES_PATH = "storage/recipes/images"
 
 const uploadImage = (url: string, file: ImagePickerAsset, onError: string | ErrorHandler) => {
     const body = new FormData()
-    body.append("image", {
-        uri: file.uri,
-        name: file.fileName || "upload.jpg",
-        type: file.mimeType || "image/jpeg",
-    } as any)
+    // The types are those for the web, where a file is another thing.
+    body.append("image", new File(file.uri) as unknown as Blob)
 
     return request<UploadImageResponse>({ url, method: "POST", body, timeout: LONG_TIMEOUT_MS }, onError)
 }

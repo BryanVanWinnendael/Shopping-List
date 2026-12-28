@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { StyleSheet, Text, View } from "react-native"
 import { Cloud, LucideIcon, Power, Smartphone } from "lucide-react-native"
 import ProviderOption from "@/features/assistant/components/providerOption"
@@ -6,7 +6,7 @@ import Mascot from "@/components/mascot"
 import { DisplayText } from "@/components/ui"
 import useThemes from "@/theme/useThemes"
 import { SPACING } from "@/theme/tokens"
-import { supportsOnDeviceAI } from "@/features/assistant/lib/settings"
+import { supportsOnDeviceAI } from "@/features/assistant/lib/localChat"
 import { AIProvider } from "@/features/assistant/types"
 import { TintKey } from "@/theme/palettes"
 
@@ -54,40 +54,16 @@ export default function ProviderSetup({ onSelectProvider }: Props) {
     const { vars } = useThemes()
 
     const [selectedProvider, setSelectedProvider] = useState<AIProvider | null>(null)
-    const [supportsBuiltInAI, setSupportsBuiltInAI] = useState(false)
-    const [checkingSupport, setCheckingSupport] = useState(true)
-
-    useEffect(() => {
-        let mounted = true
-
-        supportsOnDeviceAI()
-            .catch((error) => {
-                console.error("Failed to check built-in AI support:", error)
-                return false
-            })
-            .then((supported) => {
-                if (!mounted) return
-
-                setSupportsBuiltInAI(supported)
-                setCheckingSupport(false)
-            })
-
-        return () => {
-            mounted = false
-        }
-    }, [])
-
-    const builtInUnavailable = checkingSupport || !supportsBuiltInAI
+    const [supportsBuiltInAI] = useState(supportsOnDeviceAI)
 
     const getDescription = (option: Option) => {
         if (option.id !== "built-in") return option.description
-        if (checkingSupport) return "Checking device support..."
         if (!supportsBuiltInAI) return "Built-in AI is not supported on this device."
         return option.description
     }
 
     const handleSelect = async (provider: AIProvider) => {
-        if (provider === "built-in" && builtInUnavailable) return
+        if (provider === "built-in" && !supportsBuiltInAI) return
 
         setSelectedProvider(provider)
 
@@ -121,7 +97,7 @@ export default function ProviderSetup({ onSelectProvider }: Props) {
                         Icon={option.Icon}
                         tint={option.tint}
                         selected={selectedProvider === option.id}
-                        disabled={option.id === "built-in" && builtInUnavailable}
+                        disabled={option.id === "built-in" && !supportsBuiltInAI}
                         onPress={() => handleSelect(option.id)}
                     />
                 ))}

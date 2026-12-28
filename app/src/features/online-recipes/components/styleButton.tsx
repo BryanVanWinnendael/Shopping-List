@@ -70,6 +70,8 @@ export default function StyleButton({ value, setStyle, collapsed }: Props) {
         translateX.set(withSpring(SEGMENT_WIDTH * selectedIndex, THUMB_SPRING))
     }, [selectedIndex, translateX])
 
+    // The pulse is made of shared values only, which never change.
+    /* eslint-disable react-hooks/exhaustive-deps */
     useEffect(() => {
         width.set(withTiming(collapsed ? COLLAPSED_WIDTH : STYLE_BUTTON_WIDTH, { duration: 250, easing: EASE_OUT }))
 
@@ -82,6 +84,7 @@ export default function StyleButton({ value, setStyle, collapsed }: Props) {
         prevValue.current = value
         pulse(100, 150)
     }, [value])
+    /* eslint-enable react-hooks/exhaustive-deps */
 
     const containerStyle = useAnimatedStyle(() => ({
         width: width.get(),

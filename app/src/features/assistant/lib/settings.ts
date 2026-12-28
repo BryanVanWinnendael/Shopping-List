@@ -21,16 +21,3 @@ export const setAIProvider = async (provider: AIProvider | null): Promise<void> 
 
     await AsyncStorage.setItem(AI_PROVIDER_KEY, provider)
 }
-
-export async function supportsOnDeviceAI(): Promise<boolean> {
-    if (__DEV__) return false
-
-    try {
-        const { isAvailable } = await import("expo-ai-kit")
-
-        return await isAvailable()
-    } catch (error) {
-        console.error("Failed to check on-device AI support:", error)
-        return false
-    }
-}
