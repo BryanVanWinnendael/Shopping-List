@@ -11,6 +11,7 @@ See the [README of the services](../README.md) for how to run and test it.
 | `API_TOKEN` | | Token the app has to send. Generate one yourself. |
 | `ADMIN_USER` | `admin` | User for the backups. |
 | `ADMIN_PASS` | | Password for the backups. Without one, nobody can download them. |
+| `DOMAIN` | | Domain of the API, for Traefik. Only needed on the server. |
 | `BACKUP_DIR` | | Folder for a backup every Monday at 3 o'clock at night. Left out, none are made. |
 | `GROQ_API_KEY`, `OPENROUTER_API_KEY` | | For the assistant. One is enough. With both, OpenRouter takes over when Groq can't answer. |
 | `NOTIFICATIONS_API_URL` | `http://shopping-list-notifications:3000/api/notifications` | |

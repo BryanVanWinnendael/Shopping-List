@@ -28,6 +28,19 @@ func Register(routes *echo.Group, store *Store) {
 	routes.DELETE("/list/images/:id", h.deleteListImage)
 }
 
+// Cache lets the app keep an image: it never changes, since a new one gets another name.
+func Cache(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		header := c.Response().Header()
+		header.Set(echo.HeaderCacheControl, "public, max-age=31536000, immutable")
+		err := next(c)
+		if err != nil {
+			header.Del(echo.HeaderCacheControl)
+		}
+		return err
+	}
+}
+
 func (h handler) upload(category string) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		file, err := c.FormFile("image")

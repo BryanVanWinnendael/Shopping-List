@@ -1,0 +1,65 @@
+# The entry from the internet. It finds the services with their labels, and gets the HTTPS certificates itself.
+# The same name as the services, so they are one group in Docker.
+name: shopping-list
+services:
+  traefik:
+    container_name: shopping-list-traefik
+    image: traefik:v3.8
+    command:
+      - --providers.docker.endpoint=tcp://docker-socket:2375
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=shopping-list-network
+      # HTTP always goes to HTTPS
+      - --entrypoints.http.address=:80
+      - --entrypoints.http.http.redirections.entrypoint.to=:443
+      - --entrypoints.http.http.redirections.entrypoint.scheme=https
+      - --entrypoints.https.address=:443
+      - --entrypoints.https.http.tls.certresolver=letsencrypt
+      # Time for a photo over a slow connection
+      - --entrypoints.https.transport.respondingtimeouts.readtimeout=5m
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http
+      - --certificatesresolvers.letsencrypt.acme.storage=/certificates/acme.json
+      - --global.checknewversion=false
+    ports:
+      - "0.0.0.0:${HTTP_PORT:-80}:80"
+      - "0.0.0.0:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./certificates:/certificates
+    depends_on:
+      - docker-socket
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - shopping-list-network
+      - docker-socket
+
+  # Who can use Docker can do everything on the server. So Traefik may only read the containers, through this.
+  docker-socket:
+    container_name: shopping-list-docker-socket
+    image: ghcr.io/tecnativa/docker-socket-proxy:lts
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    networks:
+      - docker-socket
+networks:
+  shopping-list-network:
+    external: true
+  # Without internet, and only for these two
+  docker-socket:
+    internal: true

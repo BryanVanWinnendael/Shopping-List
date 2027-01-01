@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	// The app and nginx give up after a minute.
+	// The app gives up after a minute.
 	totalTimeout = 55 * time.Second
 	modelTimeout = 25 * time.Second
 

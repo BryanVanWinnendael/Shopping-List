@@ -95,7 +95,7 @@ All services also send their logs to the logs service.
 | --- | --- |
 | [App](app/README.md) | The iPhone app, made with Expo and React Native. |
 | [Services](services/README.md) | The API gateway and the services behind it, made with Go. |
-| [Nginx](nginx) | The entry from the internet: HTTPS, the domain and a limit on the number of requests. |
+| [Traefik](traefik) | The entry from the internet: HTTPS, the domains and a limit on the number of requests. |
 | Firebase Realtime Database | Keeps the shopping list. |
 | bbolt | A database in a file. The products, recipes and notifications services each have their own. |
 
@@ -223,7 +223,7 @@ git clone https://github.com/BryanVanWinnendael/shopping-list
 2. For each service, put its `docker-compose.yml` and `.env` in `~/projects/shopping-list/services/<service>`. The rest of the
    repository isn't needed.
 3. Put the files that the [products service](services/products/README.md#files) needs in its folder.
-4. Set up Nginx, see below.
+4. Set up Traefik, see below.
 5. Deploy each service with **Deploy Microservice**.
 
 ### Firebase
@@ -232,34 +232,22 @@ Only the app may read and change the list. Copy [firebase/database.rules.json](f
 Console → Realtime Database → Rules, and turn on _Anonymous_ in Authentication → Sign-in method. The database for development
 can stay open: the script with example data doesn't sign in.
 
-### Nginx
+### Traefik
 
-The [nginx](nginx) folder has a file for each domain:
+[Traefik](https://traefik.io/traefik) sends the requests from the internet to the right service. It finds the services by the
+`labels` in their `docker-compose.yml`, and gets and renews the HTTPS certificates itself.
 
-| File | Domain | Sends to |
+| Domain | Service | What gets through |
 | --- | --- | --- |
-| [api-gateway.conf](nginx/api-gateway.conf) | `shopping-list.example.com` | the API gateway, on port 8000 |
-| [storage.conf](nginx/storage.conf) | `storage.example.com` | the storage service, on port 8010 |
+| `shopping-list.example.com` | API gateway | `/api/`, only with a token, and `/admin/` |
+| `storage.example.com` | storage | `/storage/` |
 
-1. Get a certificate for each domain, also for `www`:
+1. Let both domains, also with `www` in front, point to your server, and open ports 80 and 443.
+2. Put your own domain as `DOMAIN` in the `.env` of the API gateway, and the one for the images in the `.env` of storage.
+3. Put [traefik/docker-compose.yml](traefik/docker-compose.yml) in `~/projects/shopping-list/traefik`, and start it there with
+   `docker compose up -d`.
 
-    ```bash
-    sudo certbot certonly --nginx -d shopping-list.example.com -d www.shopping-list.example.com
-    ```
-
-2. The files limit the number of requests with `api_limit`. Add it to the `http` part of `/etc/nginx/nginx.conf`, for example
-   with 10 requests per second for each visitor:
-
-    ```nginx
-    limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
-    ```
-
-3. Put your own domains in the files, and copy them to `/etc/nginx/sites-enabled`.
-4. Check the files and load them:
-
-    ```bash
-    sudo nginx -t && sudo systemctl reload nginx
-    ```
+To try it next to another web server, give it other ports with the [.env](traefik/.env.example).
 
 ### Secrets for GitHub Actions
 

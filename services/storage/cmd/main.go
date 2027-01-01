@@ -17,7 +17,7 @@ func main() {
 
 	e := server.New()
 	// Anyone can see the images, so the app can show them.
-	e.Static("/storage", storageDir)
+	e.Group("/storage", images.Cache).Static("/", storageDir)
 
 	routes := e.Group("/api/storage", server.Trace, server.Logging(log), server.Token(env.Get("API_TOKEN", "")))
 	routes.GET("/recipes/backup", backup.Handler(storageDir, "storage"))

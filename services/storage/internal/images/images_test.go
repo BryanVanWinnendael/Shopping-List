@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"math/rand/v2"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -156,6 +157,32 @@ func TestDeleteAll(t *testing.T) {
 			assert.Equal(t, http.StatusBadRequest, api.Call(http.MethodDelete, "/recipes/"+id, "").Code, id)
 		}
 		assert.DirExists(t, filepath.Join(dir, "recipes", "images", "2"))
+	})
+}
+
+func TestCache(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "1.jpg"), []byte("image"), 0o600))
+	e := echo.New()
+	e.Group("/storage", Cache).Static("/", dir)
+	get := func(path string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		e.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		return response
+	}
+
+	t.Run("Given an image, Then it can be kept", func(t *testing.T) {
+		response := get("/storage/1.jpg")
+
+		assert.Equal(t, "image", response.Body.String())
+		assert.Contains(t, response.Header().Get("Cache-Control"), "immutable")
+	})
+
+	t.Run("Given an image that doesn't exist, Then the answer isn't kept", func(t *testing.T) {
+		response := get("/storage/2.jpg")
+
+		assert.Equal(t, http.StatusNotFound, response.Code)
+		assert.Empty(t, response.Header().Get("Cache-Control"))
 	})
 }
 

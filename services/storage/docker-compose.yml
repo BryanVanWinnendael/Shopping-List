@@ -15,6 +15,15 @@ services:
       LOGS_API_URL: http://shopping-list-logs:3000/api/logs
     env_file:
       - .env
+    labels:
+      traefik.enable: true
+      traefik.http.services.storage.loadbalancer.server.port: 3000
+      traefik.http.routers.images.rule: (Host(`${DOMAIN:?}`) || Host(`www.${DOMAIN}`)) && PathPrefix(`/storage/`)
+      traefik.http.routers.images.entrypoints: https
+      traefik.http.routers.images.middlewares: images-limit
+      # Requests per second for each visitor. A list shows many images at once.
+      traefik.http.middlewares.images-limit.ratelimit.average: 50
+      traefik.http.middlewares.images-limit.ratelimit.burst: 200
     # Runs with as few rights as possible: it can only write in its volumes.
     read_only: true
     tmpfs:
