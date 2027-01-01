@@ -1,14 +1,14 @@
-# The entry from the internet. It finds the services with their labels, and gets the HTTPS certificates itself.
-# The same name as the services, so they are one group in Docker.
-name: shopping-list
+# The entry from the internet, for all projects on the server. It finds the containers with their labels, and gets the
+# HTTPS certificates itself.
+name: traefik
 services:
   traefik:
-    container_name: shopping-list-traefik
+    container_name: traefik
     image: traefik:v3.8
     command:
       - --providers.docker.endpoint=tcp://docker-socket:2375
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=shopping-list-network
+      - --providers.docker.network=traefik
       # HTTP always goes to HTTPS
       - --entrypoints.http.address=:80
       - --entrypoints.http.http.redirections.entrypoint.to=:443
@@ -37,12 +37,12 @@ services:
       - no-new-privileges:true
     restart: unless-stopped
     networks:
-      - shopping-list-network
+      - traefik
       - docker-socket
 
   # Who can use Docker can do everything on the server. So Traefik may only read the containers, through this.
   docker-socket:
-    container_name: shopping-list-docker-socket
+    container_name: traefik-docker-socket
     image: ghcr.io/tecnativa/docker-socket-proxy:lts
     environment:
       CONTAINERS: 1
@@ -58,7 +58,8 @@ services:
     networks:
       - docker-socket
 networks:
-  shopping-list-network:
+  # Every container that Traefik sends requests to is in this one
+  traefik:
     external: true
   # Without internet, and only for these two
   docker-socket:

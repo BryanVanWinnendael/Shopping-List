@@ -4,12 +4,12 @@ One Go module with a folder for each service:
 
 | Folder | What it does |
 | --- | --- |
-| [api-gateway](api-gateway/README.md) | The only service the app talks to. Checks the requests and sends them to the other services. |
+| [api-gateway](api-gateway/README.md) | What the app talks to, except for showing photos. Checks the requests and sends them to the other services. |
 | [logs](logs/README.md) | Keeps the last requests of all services. |
 | [notifications](notifications/README.md) | Sends push notifications. |
 | [products](products/README.md) | Search, weekly products, categories and suggestions. |
 | [recipes](recipes/README.md) | The recipes of the users, and recipes from a website. |
-| [storage](storage/README.md) | The images of recipes and products. |
+| [storage](storage/README.md) | The images of recipes and products. The app loads them straight from here. |
 | [shared](shared/README.md) | Code that more than one service uses. |
 | `tools` | Programs for development: generating the types of the app and checking the test coverage. |
 
@@ -56,10 +56,11 @@ To run them with example data instead of your own, see the [README of the app](.
 
 ## Run with Docker
 
-Create the network once, then start a service from its folder:
+Create the networks once, then start a service from its folder. The API gateway and storage need a `DOMAIN` in their `.env`, for [Traefik](../README.md#traefik):
 
 ```bash
 docker network create shopping-list-network
+docker network create traefik
 docker compose up -d
 ```
 

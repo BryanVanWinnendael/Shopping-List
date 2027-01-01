@@ -24,13 +24,13 @@ services:
       traefik.enable: true
       traefik.http.services.api-gateway.loadbalancer.server.port: 3000
       # Requests without a token don't get through. The gateway checks if it is the right one.
-      traefik.http.routers.api.rule: (Host(`${DOMAIN:?}`) || Host(`www.${DOMAIN}`)) && PathPrefix(`/api/`) && HeaderRegexp(`Authorization`, `.`)
+      traefik.http.routers.api.rule: Host(`${DOMAIN:?}`) && PathPrefix(`/api/`) && HeaderRegexp(`Authorization`, `.`)
       traefik.http.routers.api.entrypoints: https
       traefik.http.routers.api.middlewares: api-limit
       # Requests per second for each visitor, and how many can come at once
       traefik.http.middlewares.api-limit.ratelimit.average: 10
       traefik.http.middlewares.api-limit.ratelimit.burst: 30
-      traefik.http.routers.admin.rule: (Host(`${DOMAIN}`) || Host(`www.${DOMAIN}`)) && PathPrefix(`/admin/`)
+      traefik.http.routers.admin.rule: Host(`${DOMAIN}`) && PathPrefix(`/admin/`)
       traefik.http.routers.admin.entrypoints: https
       traefik.http.routers.admin.middlewares: admin-limit
       traefik.http.middlewares.admin-limit.ratelimit.average: 10
@@ -48,6 +48,9 @@ services:
     restart: unless-stopped
     networks:
       - shopping-list-network
+      - traefik
 networks:
   shopping-list-network:
+    external: true
+  traefik:
     external: true

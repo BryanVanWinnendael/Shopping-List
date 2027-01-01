@@ -67,13 +67,15 @@ meant for the App Store**. It is only tested on iOS.
 ## Architecture
 
 The app talks to one **API gateway**, which sends each request to the right service. Only the shopping list goes to Firebase
-directly, so all phones see a change right away.
+directly, so all phones see a change right away. Everything from the internet comes in through **Traefik**, which also shows the
+photos straight from the storage service.
 
 ```mermaid
 flowchart LR
-    App(["App"]) --> Nginx --> Gateway["API gateway"]
-    App <-->|shopping list| Firebase[("Firebase")]
-    App -->|assistant| AI["Groq or OpenRouter"]
+    App(["App"]) <-->|shopping list| Firebase[("Firebase")]
+    App --> Traefik
+    Traefik -->|requests with a token| Gateway["API gateway"]
+    Traefik -->|photos| Storage
 
     subgraph Services
         Gateway --> Products
@@ -84,6 +86,7 @@ flowchart LR
         Products -->|weekly list, reminder| Notifications
     end
 
+    Gateway -->|assistant| AI["Groq or OpenRouter"]
     Products -->|weekly list| Firebase
     Recipes -->|online recipes| Website["Recipe website"]
     Notifications --> Expo["Expo push"]
@@ -95,7 +98,7 @@ All services also send their logs to the logs service.
 | --- | --- |
 | [App](app/README.md) | The iPhone app, made with Expo and React Native. |
 | [Services](services/README.md) | The API gateway and the services behind it, made with Go. |
-| [Traefik](traefik) | The entry from the internet: HTTPS, the domains and a limit on the number of requests. |
+| [Traefik](traefik) | The entry from the internet: HTTPS, the domains and a limit on the number of requests. Other projects on the server can use it too. |
 | Firebase Realtime Database | Keeps the shopping list. |
 | bbolt | A database in a file. The products, recipes and notifications services each have their own. |
 
@@ -171,19 +174,22 @@ minor, major or a version of your own.
 
 ```mermaid
 flowchart LR
-    A(["Deploy<br/>Microservice"]) --> B{"Tests pass?"}
+    A(["Push to main"]) --> B{"Tests pass?"}
+    G(["Deploy<br/>Microservice"]) --> B
     B -->|No| X["Stop"]
     B -->|Yes| C["Raise the<br/>version"]
     C --> D["Build the image and<br/>push it to GHCR"]
     D --> E["Start it on<br/>the server"]
-    E --> F(["Commit<br/>.version"])
+    E --> H{"Does it<br/>answer?"}
+    H -->|Yes| F(["Commit<br/>.version"])
+    H -->|No| I["Go back to the<br/>previous version"]
 ```
 
 A deploy waits until the service answers. When it doesn't within 90 seconds, the previous version comes back and the workflow
 fails. To go back yourself, deploy with a version of your own that exists already: that image isn't built again. The images are
 made for ARM servers (`linux/arm64`).
 
-A changed `docker-compose.yml` isn't copied to the server. Do that yourself, before you push. All services are in the Docker group
+A changed `docker-compose.yml` isn't copied to the server, also not the one of Traefik. Do that yourself, before you push. All services are in the Docker group
 `shopping-list`, so don't use `--remove-orphans` with one of those files: that removes the other services.
 
 ### Checks
@@ -219,7 +225,7 @@ git clone https://github.com/BryanVanWinnendael/shopping-list
 
 ### Prepare the server
 
-1. Create the network once: `docker network create shopping-list-network`.
+1. Create the networks once: `docker network create shopping-list-network` and `docker network create traefik`.
 2. For each service, put its `docker-compose.yml` and `.env` in `~/projects/shopping-list/services/<service>`. The rest of the
    repository isn't needed.
 3. Put the files that the [products service](services/products/README.md#files) needs in its folder.
@@ -242,12 +248,57 @@ can stay open: the script with example data doesn't sign in.
 | `shopping-list.example.com` | API gateway | `/api/`, only with a token, and `/admin/` |
 | `storage.example.com` | storage | `/storage/` |
 
-1. Let both domains, also with `www` in front, point to your server, and open ports 80 and 443.
-2. Put your own domain as `DOMAIN` in the `.env` of the API gateway, and the one for the images in the `.env` of storage.
-3. Put [traefik/docker-compose.yml](traefik/docker-compose.yml) in `~/projects/shopping-list/traefik`, and start it there with
-   `docker compose up -d`.
+```mermaid
+flowchart LR
+    Internet(["Internet"]) -->|ports 80 and 443| Traefik
+    Traefik -->|/api/ and /admin/| Gateway["API gateway"]
+    Traefik -->|/storage/| Storage
+    Traefik -.-> Other["Other projects"]
+    Traefik -->|finds the containers| Socket["docker-socket"]
+    Socket -->|only reads| Docker
 
-To try it next to another web server, give it other ports with the [.env](traefik/.env.example).
+    subgraph Network["Docker network: traefik"]
+        Gateway
+        Storage
+        Other
+    end
+```
+
+Everything else gets a 404, also a request to `/api/` without a token. HTTP always goes to HTTPS, and each visitor can only send a
+number of requests per second. The other services can't be reached from the internet.
+
+1. Let both domains point to your server, and open ports 80 and 443.
+2. Put your own domain as `DOMAIN` in the `.env` of the API gateway, and the one for the images in the `.env` of storage.
+3. Put [traefik/docker-compose.yml](traefik/docker-compose.yml) in `~/projects/traefik`, and start it there with
+   `docker compose up -d`. The certificates are there within a minute. If not, look at `docker logs traefik`.
+
+To try it next to another web server, give it other ports with an [.env](traefik/.env.example). It can't get certificates then.
+
+Traefik isn't part of the deploys. To update it, now and then:
+
+```bash
+cd ~/projects/traefik && docker compose pull && docker compose up -d
+```
+
+#### Another project
+
+Other projects on the server can use the same Traefik. Add this to the service in its `docker-compose.yml`, with a name of its own
+instead of `my-app`, and the port inside the container:
+
+```yaml
+    labels:
+      traefik.enable: true
+      traefik.http.routers.my-app.rule: Host(`my-app.example.com`)
+      traefik.http.routers.my-app.entrypoints: https
+      traefik.http.services.my-app.loadbalancer.server.port: 3000
+    networks:
+      - default
+      - traefik
+
+networks:
+  traefik:
+    external: true
+```
 
 ### Secrets for GitHub Actions
 

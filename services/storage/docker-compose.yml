@@ -18,7 +18,7 @@ services:
     labels:
       traefik.enable: true
       traefik.http.services.storage.loadbalancer.server.port: 3000
-      traefik.http.routers.images.rule: (Host(`${DOMAIN:?}`) || Host(`www.${DOMAIN}`)) && PathPrefix(`/storage/`)
+      traefik.http.routers.images.rule: Host(`${DOMAIN:?}`) && PathPrefix(`/storage/`)
       traefik.http.routers.images.entrypoints: https
       traefik.http.routers.images.middlewares: images-limit
       # Requests per second for each visitor. A list shows many images at once.
@@ -37,6 +37,9 @@ services:
     restart: unless-stopped
     networks:
       - shopping-list-network
+      - traefik
 networks:
   shopping-list-network:
+    external: true
+  traefik:
     external: true

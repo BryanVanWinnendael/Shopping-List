@@ -1,6 +1,6 @@
 # Shopping List - API Gateway
 
-The only service the app talks to. It checks the requests and sends them to the other services. All endpoints are in [routes.go](internal/gateway/routes.go).
+What the app talks to. It checks the requests and sends them to the other services. Only the photos come straight from [storage](../storage/README.md). All endpoints are in [routes.go](internal/gateway/routes.go).
 
 See the [README of the services](../README.md) for how to run and test it.
 
